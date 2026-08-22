@@ -9,16 +9,23 @@ import '../core/settings.dart';
 import '../core/staircase.dart';
 import '../core/strings.dart';
 import '../core/theme.dart';
+import '../drills/aim_hold.dart';
 import '../drills/cyclic_sigh.dart';
+import '../drills/go_no_go.dart';
+import '../drills/multi_object.dart';
 import '../drills/occlusion.dart';
 import '../grounding/breath_pacer.dart';
 import '../grounding/tap_scorer.dart';
 import '../handoff/intention.dart';
 import 'activation_view.dart';
+import 'drills/aim_hold_view.dart';
 import 'drills/cyclic_sigh_view.dart';
+import 'drills/go_no_go_view.dart';
 import 'drills/lights_out_view.dart';
+import 'drills/mot_view.dart';
 import 'drills/occlusion_view.dart';
 import 'drills/pursuit_view.dart';
+import 'drills/tempo_view.dart';
 import 'grounding_view.dart';
 import 'handoff_view.dart';
 
@@ -227,6 +234,7 @@ class _ProtocolRunnerState extends State<ProtocolRunner>
           haptics: widget.haptics,
           phaseElapsedMs: () => _slotElapsed,
           seam: _seam(slot),
+          slotMs: slot.ms,
         );
 
       case DrillIds.lightsOut:
@@ -256,6 +264,63 @@ class _ProtocolRunnerState extends State<ProtocolRunner>
           bounce: slot.param<bool>('bounce', true),
         );
 
+      case DrillIds.goNoGo:
+        final sc = _staircase(
+          DrillIds.goNoGo,
+          min: GoNoGoEngine.minLevel,
+          max: GoNoGoEngine.maxLevel,
+          start: 2,
+        );
+        return GoNoGoView(
+          key: key,
+          palette: palette,
+          haptics: widget.haptics,
+          staircase: sc,
+          median: _reaction,
+          remainingMs: () => _slotRemaining,
+          feints: slot.param<bool>('feints', false),
+        );
+
+      case DrillIds.multiObject:
+        final sc = _staircase(
+          DrillIds.multiObject,
+          min: MotEngine.minLevel,
+          max: MotEngine.maxLevel,
+          start: 2,
+        );
+        return MotView(
+          key: key,
+          palette: palette,
+          haptics: widget.haptics,
+          staircase: sc,
+          remainingMs: () => _slotRemaining,
+        );
+
+      case DrillIds.tempoSync:
+        return TempoView(
+          key: key,
+          palette: palette,
+          haptics: widget.haptics,
+          elapsedMs: _slotElapsed,
+          durationMs: slot.ms,
+          bpm: slot.param<int>('bpm', 120),
+        );
+
+      case DrillIds.aimHold:
+        final sc = _staircase(
+          DrillIds.aimHold,
+          min: AimHoldEngine.minLevel,
+          max: AimHoldEngine.maxLevel,
+          start: 2,
+        );
+        return AimHoldView(
+          key: key,
+          palette: palette,
+          haptics: widget.haptics,
+          staircase: sc,
+          remainingMs: () => _slotRemaining,
+        );
+
       case DrillIds.pursuitHead:
         return PursuitView(
           key: key,
@@ -271,8 +336,10 @@ class _ProtocolRunnerState extends State<ProtocolRunner>
           key: key,
           palette: palette,
           blockMinutes: widget.settings.blockMinutes,
+          showObstacle: widget.recents.showObstacleField,
           onCommitted: (intention) async {
             _persist();
+            await widget.recents.countSession();
             await widget.onCommitted(intention);
           },
         );

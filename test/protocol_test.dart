@@ -46,6 +46,52 @@ void main() {
       expect(repo.byId('quick_ready')!.totalMs, lessThanOrEqualTo(90000));
     });
 
+    test('every engine in the library is used by something', () {
+      final used = <String>{
+        for (final p in repo.ordered)
+          for (final s in p.slots) s.drillId,
+      };
+      expect(
+        DrillIds.all.difference(used),
+        isEmpty,
+        reason: 'an engine no protocol uses is code nobody asked for',
+      );
+    });
+
+    test('the sport track covers more than one shape of sport', () {
+      final sport = repo.forTrack(Track.sport);
+      expect(sport.length, greaterThanOrEqualTo(8));
+      // Interception, aiming, invasion and cadence are different demands and
+      // should not all resolve to the same three drills.
+      final signatures = sport
+          .map((p) => p.slots.map((s) => s.drillId).join('>'))
+          .toSet();
+      expect(signatures.length, sport.length);
+    });
+
+    test('the views have room to run every drill they are given', () {
+      const minimums = {
+        DrillIds.spanPath: 35000,
+        DrillIds.occlusion: 30000,
+        DrillIds.multiObject: 35000,
+        DrillIds.aimHold: 30000,
+        DrillIds.goNoGo: 25000,
+        DrillIds.lightsOut: 20000,
+      };
+      for (final p in repo.ordered) {
+        for (final s in p.slots) {
+          final min = minimums[s.drillId];
+          if (min == null) continue;
+          expect(
+            s.ms,
+            greaterThanOrEqualTo(min),
+            reason: '${p.id}: ${s.drillId} needs ${min}ms to serve a trial '
+                'and close on an easier one',
+          );
+        }
+      }
+    });
+
     test('every protocol names itself and says what it is for', () {
       for (final p in repo.ordered) {
         expect(p.name.trim(), isNotEmpty, reason: p.id);

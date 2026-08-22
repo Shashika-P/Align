@@ -26,6 +26,7 @@ class LockoutService {
   static const _kSetAt = 'lock_set_at_ms';
   static const _kGoal = 'lock_goal';
   static const _kMove = 'lock_first_move';
+  static const _kObstacle = 'lock_obstacle';
   static const _kAskLanded = 'ask_did_it_land';
 
   /// Start a block of [minutes], holding the plan for the return screen.
@@ -35,6 +36,7 @@ class LockoutService {
     await _store.setInt(_kUntil, now + minutes * 60 * 1000);
     await _store.setString(_kGoal, intention.goal);
     await _store.setString(_kMove, intention.firstMove);
+    await _store.setString(_kObstacle, intention.obstacle);
     await _store.setBool(_kAskLanded, true);
   }
 
@@ -55,9 +57,12 @@ class LockoutService {
     return left > 0 ? Duration(milliseconds: left) : Duration.zero;
   }
 
+  /// The plan, held for the block so the re-entry can read it back and the
+  /// return screen can name it. Dropped entirely once the block is answered.
   Intention heldIntention() => Intention(
     goal: _store.getString(_kGoal) ?? '',
     firstMove: _store.getString(_kMove) ?? '',
+    obstacle: _store.getString(_kObstacle) ?? '',
   );
 
   /// "Something came up." One tap, no friction, no guilt copy.
@@ -83,5 +88,6 @@ class LockoutService {
     await _store.remove(_kSetAt);
     await _store.remove(_kGoal);
     await _store.remove(_kMove);
+    await _store.remove(_kObstacle);
   }
 }

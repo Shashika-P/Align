@@ -1,12 +1,18 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
+import '../core/session.dart';
 import '../core/settings.dart';
 import '../core/strings.dart';
 import '../core/theme.dart';
+import '../grounding/breath_pacer.dart';
 import '../lockout/lockout_service.dart';
+import 'grounding_view.dart' show BreathPainter;
+
+enum _Reentry { quiet, offered, breathing, sentence }
 
 /// The black screen.
 ///
@@ -17,6 +23,15 @@ import '../lockout/lockout_service.dart';
 /// INV-5: the exit is always here, in plain words, with no guilt copy. An app
 /// that traps its user is hostile, and a trap gets uninstalled the first time
 /// real life happens.
+///
+/// **The re-entry.** Studying fails at minute eighteen, not minute zero — and
+/// the moment someone picks up the phone mid-block and opens *this* app rather
+/// than a feed is the highest-intent moment in the whole product. Spending it
+/// on a countdown wastes it. So one thing is offered, twice per block at most:
+/// twenty seconds of breathing, then their own sentence read back, then
+/// straight back to black. No new content, no decision, nothing to consume.
+/// Re-reading one's own concrete plan is the documented route to clearing
+/// attention residue, and it is the only engagement this app can honestly want.
 class LockoutScreen extends StatefulWidget {
   const LockoutScreen({
     super.key,
@@ -33,25 +48,37 @@ class LockoutScreen extends StatefulWidget {
   State<LockoutScreen> createState() => _LockoutScreenState();
 }
 
-class _LockoutScreenState extends State<LockoutScreen> {
+class _LockoutScreenState extends State<LockoutScreen>
+    with SingleTickerProviderStateMixin {
   static const _focusChannel = MethodChannel('align/focus');
+
+  /// Two breath cycles at six a minute.
+  static const int _breatheMs = 20000;
+  static const int _sentenceMs = 4500;
+  static const int _maxReentries = 2;
+
+  final BreathPacer _pacer = BreathPacer(Mood.buzzing, windowMs: _breatheMs);
+  final Stopwatch _reentryClock = Stopwatch();
+  final List<Timer> _timers = [];
+  Ticker? _ticker;
   Timer? _tick;
+
   bool _justArrived = true;
+  _Reentry _reentry = _Reentry.quiet;
+  int _reentriesUsed = 0;
 
   @override
   void initState() {
     super.initState();
     // The headline holds for six seconds, then the screen settles into the
-    // quiet countdown. Nothing else ever happens here.
-    Timer(const Duration(seconds: 6), () {
-      if (mounted) setState(() => _justArrived = false);
-    });
+    // quiet countdown. Nothing else ever happens here on its own.
+    _after(6000, () => setState(() => _justArrived = false));
     _tick = Timer.periodic(const Duration(seconds: 20), (_) {
       if (!mounted) return;
       if (!widget.lockout.isLocked) {
         _tick?.cancel();
         widget.onEnded();
-      } else {
+      } else if (_reentry == _Reentry.quiet) {
         setState(() {});
       }
     });
@@ -60,7 +87,51 @@ class _LockoutScreenState extends State<LockoutScreen> {
   @override
   void dispose() {
     _tick?.cancel();
+    _ticker?.dispose();
+    for (final t in _timers) {
+      t.cancel();
+    }
     super.dispose();
+  }
+
+  void _after(int ms, VoidCallback fn) {
+    final t = Timer(Duration(milliseconds: ms), () {
+      if (mounted) fn();
+    });
+    _timers.add(t);
+  }
+
+  void _onScreenTap() {
+    if (_reentry != _Reentry.quiet) return;
+    if (_reentriesUsed >= _maxReentries) return;
+    setState(() => _reentry = _Reentry.offered);
+    // The offer does not linger. If it is not wanted, the screen goes back to
+    // being nothing, which is its job.
+    _after(5000, () {
+      if (_reentry == _Reentry.offered) {
+        setState(() => _reentry = _Reentry.quiet);
+      }
+    });
+  }
+
+  void _startReentry() {
+    _reentriesUsed++;
+    _reentryClock
+      ..reset()
+      ..start();
+    setState(() => _reentry = _Reentry.breathing);
+    _ticker ??= createTicker((_) {
+      if (mounted && _reentry == _Reentry.breathing) setState(() {});
+    });
+    _ticker!.start();
+
+    _after(_breatheMs, () {
+      _ticker?.stop();
+      setState(() => _reentry = _Reentry.sentence);
+    });
+    _after(_breatheMs + _sentenceMs, () {
+      setState(() => _reentry = _Reentry.quiet);
+    });
   }
 
   Future<void> _openFocusSettings() async {
@@ -90,82 +161,164 @@ class _LockoutScreenState extends State<LockoutScreen> {
     return Scaffold(
       backgroundColor: Colors.black,
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 32),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Spacer(),
-              AnimatedSwitcher(
-                duration: const Duration(milliseconds: 900),
-                switchInCurve: kAlignCurve,
-                switchOutCurve: kAlignCurve,
-                child: _justArrived
-                    ? Column(
-                        key: const ValueKey('headline'),
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(S.lockoutHeadline, style: t.displaySmall),
-                          const SizedBox(height: 10),
-                          Text(
-                            S.fill(S.lockoutSee, {
-                              'minutes': _phrase(minutes),
-                            }),
-                            style: t.bodyLarge?.copyWith(
-                              color: Palette.neutral.textDim,
-                            ),
-                          ),
-                        ],
-                      )
-                    : Column(
-                        key: const ValueKey('quiet'),
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            S.fill(S.lockoutRemaining, {
-                              'minutes': _phrase(minutes),
-                            }),
-                            style: t.displaySmall?.copyWith(
-                              color: Palette.neutral.textDim,
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                          Text(
-                            S.lockoutNothingHere,
-                            style: t.bodyMedium?.copyWith(
-                              color: const Color(0xFF41474F),
-                            ),
-                          ),
-                        ],
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: _onScreenTap,
+          child: _reentry == _Reentry.breathing
+              ? _breathing(t)
+              : _reentry == _Reentry.sentence
+                  ? _sentence(t)
+                  : _quiet(t, minutes),
+        ),
+      ),
+    );
+  }
+
+  Widget _breathing(TextTheme t) {
+    final ms = _reentryClock.elapsedMilliseconds;
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: CustomPaint(
+            painter: BreathPainter(
+              value: _pacer.valueAt(ms),
+              palette: Palette.buzzing,
+              reduceMotion: widget.settings.reduceMotion,
+              ripples: const [],
+            ),
+          ),
+        ),
+        Align(
+          alignment: const Alignment(0, 0.78),
+          child: Text(S.reentryBreathe, style: t.bodyMedium),
+        ),
+      ],
+    );
+  }
+
+  Widget _sentence(TextTheme t) {
+    final held = widget.lockout.heldIntention();
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 32),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Their own words, nothing added.
+          Text(held.sentence, style: t.displaySmall),
+          if (held.hasObstacle) ...[
+            const SizedBox(height: 20),
+            Text(
+              held.obstacleSentence,
+              style: t.bodyLarge?.copyWith(color: Palette.neutral.textDim),
+            ),
+          ],
+          const SizedBox(height: 26),
+          Text(
+            S.reentryBack,
+            style: t.bodyMedium?.copyWith(color: const Color(0xFF5A6169)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _quiet(TextTheme t, int minutes) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 32),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Spacer(),
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 900),
+            switchInCurve: kAlignCurve,
+            switchOutCurve: kAlignCurve,
+            child: _justArrived
+                ? Column(
+                    key: const ValueKey('headline'),
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(S.lockoutHeadline, style: t.displaySmall),
+                      const SizedBox(height: 10),
+                      Text(
+                        S.fill(S.lockoutSee, {'minutes': _phrase(minutes)}),
+                        style: t.bodyLarge?.copyWith(
+                          color: Palette.neutral.textDim,
+                        ),
                       ),
-              ),
-              const Spacer(),
-              TextButton(
-                onPressed: _openFocusSettings,
-                style: TextButton.styleFrom(
-                  foregroundColor: const Color(0xFF6E767F),
-                  padding: EdgeInsets.zero,
-                ),
-                child: Text(S.lockoutFocusMode, style: t.bodyMedium),
-              ),
-              const SizedBox(height: 8),
-              TextButton(
-                onPressed: _endEarly,
-                style: TextButton.styleFrom(
-                  foregroundColor: const Color(0xFF5A6169),
-                  padding: EdgeInsets.zero,
-                ),
-                child: Text(
-                  S.lockoutExit,
-                  style: t.bodyMedium?.copyWith(
-                    color: const Color(0xFF5A6169),
+                    ],
+                  )
+                : Column(
+                    key: const ValueKey('quiet'),
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        S.fill(S.lockoutRemaining, {
+                          'minutes': _phrase(minutes),
+                        }),
+                        style: t.displaySmall?.copyWith(
+                          color: Palette.neutral.textDim,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        S.lockoutNothingHere,
+                        style: t.bodyMedium?.copyWith(
+                          color: const Color(0xFF41474F),
+                        ),
+                      ),
+                    ],
+                  ),
+          ),
+          const Spacer(),
+          AnimatedOpacity(
+            duration: const Duration(milliseconds: 500),
+            curve: kAlignCurve,
+            opacity: _reentry == _Reentry.offered ? 1 : 0,
+            child: IgnorePointer(
+              ignoring: _reentry != _Reentry.offered,
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  onPressed: _startReentry,
+                  style: TextButton.styleFrom(
+                    padding: EdgeInsets.zero,
+                    foregroundColor: Palette.buzzing.accent,
+                  ),
+                  child: Text(
+                    S.reentryOffer,
+                    style: t.titleLarge?.copyWith(
+                      color: Palette.buzzing.accent,
+                    ),
                   ),
                 ),
               ),
-              const SizedBox(height: 20),
-            ],
+            ),
           ),
-        ),
+          const SizedBox(height: 10),
+          TextButton(
+            onPressed: _openFocusSettings,
+            style: TextButton.styleFrom(
+              foregroundColor: const Color(0xFF6E767F),
+              padding: EdgeInsets.zero,
+            ),
+            child: Text(S.lockoutFocusMode, style: t.bodyMedium),
+          ),
+          const SizedBox(height: 8),
+          TextButton(
+            onPressed: _endEarly,
+            style: TextButton.styleFrom(
+              foregroundColor: const Color(0xFF5A6169),
+              padding: EdgeInsets.zero,
+            ),
+            child: Text(
+              S.lockoutExit,
+              style: t.bodyMedium?.copyWith(color: const Color(0xFF5A6169)),
+            ),
+          ),
+          const SizedBox(height: 20),
+        ],
       ),
     );
   }

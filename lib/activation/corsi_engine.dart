@@ -44,10 +44,22 @@ class CorsiTrial {
 ///   INV-3  the final trial is at (peakSpan - 1) and is never the session's
 ///          hardest trial
 class CorsiEngine {
-  CorsiEngine({required int startSpan, required this.mood, Random? random})
-    : _random = random ?? Random(),
-      _span = startSpan.clamp(minSpan, maxSpan),
-      _startSpan = startSpan.clamp(minSpan, maxSpan);
+  CorsiEngine({
+    required int startSpan,
+    required this.mood,
+    Random? random,
+    int? closingAtMs,
+  }) : _random = random ?? Random(),
+       _span = startSpan.clamp(minSpan, maxSpan),
+       _startSpan = startSpan.clamp(minSpan, maxSpan),
+       closingAtMs = closingAtMs ?? ProtocolTiming.closingTrialStartMs;
+
+  /// When, within this slot, the closing trial is due. Protocols declare their
+  /// own slot lengths now, so a 50-second span slot must open its closing
+  /// window 15 seconds in from its own end — not from the old fixed 90.
+  /// Without this, any slot shorter than the original Phase 2 would quietly
+  /// stop honouring INV-3.
+  final int closingAtMs;
 
   static const int gridSize = 4;
   static const int cellCount = gridSize * gridSize;
@@ -93,14 +105,14 @@ class CorsiEngine {
 
   /// True if a normal trial still fits before the closing window opens.
   bool hasRoomForTrial(int phaseElapsedMs) {
-    final remaining = ProtocolTiming.closingTrialStartMs - phaseElapsedMs;
+    final remaining = closingAtMs - phaseElapsedMs;
     return remaining >= estimatedTrialMs(_span);
   }
 
   /// Produce the next trial. Pass the elapsed time within Phase 2 so the engine
   /// knows when to hand out the closing trial.
   CorsiTrial nextTrial(int phaseElapsedMs) {
-    if (!_closingIssued && phaseElapsedMs >= ProtocolTiming.closingTrialStartMs) {
+    if (!_closingIssued && phaseElapsedMs >= closingAtMs) {
       return _issueClosingTrial();
     }
     final t = CorsiTrial(

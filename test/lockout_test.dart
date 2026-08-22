@@ -79,6 +79,21 @@ void main() {
     expect(lock.isLocked, isFalse);
   });
 
+  test('the obstacle is held for the block and dropped after it', () async {
+    const withObstacle = Intention(
+      goal: 'Finish chapter 4',
+      firstMove: 'Open to p. 82',
+      obstacle: 'checking my phone',
+    );
+    await lock.begin(withObstacle, 45);
+    // The re-entry reads this back mid-block; it has to still be there.
+    expect(lock.heldIntention().obstacle, 'checking my phone');
+
+    clock.advance(const Duration(minutes: 45));
+    await lock.answerDidItLand(null);
+    expect(lock.heldIntention().obstacle, '');
+  });
+
   group('the plan reads as an implementation intention', () {
     test('cue plus concrete action', () {
       expect(plan.sentence, 'When I sit down, I will open to p. 82.');
@@ -89,6 +104,25 @@ void main() {
       const p = Intention(goal: 'Revise stats', firstMove: '');
       expect(p.sentence, 'When I sit down, I will start on Revise stats.');
       expect(p.isUsable, isTrue);
+    });
+
+    test('the second if-then binds the obstacle to the way back', () {
+      const p = Intention(
+        goal: 'Finish chapter 4',
+        firstMove: 'Open the book to page 82',
+        obstacle: 'I reach for my phone',
+      );
+      expect(
+        p.obstacleSentence,
+        'If I reach for my phone, I will come back to open the book to page 82.',
+      );
+      expect(p.hasObstacle, isTrue);
+    });
+
+    test('no obstacle means no second sentence, not an empty one', () {
+      const p = Intention(goal: 'Revise stats', firstMove: 'Open the deck');
+      expect(p.hasObstacle, isFalse);
+      expect(p.obstacleSentence, '');
     });
 
     test('input is trimmed and capped, never rejected', () {

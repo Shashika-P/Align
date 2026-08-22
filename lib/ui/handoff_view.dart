@@ -22,10 +22,15 @@ class HandoffView extends StatefulWidget {
     required this.palette,
     required this.blockMinutes,
     required this.onCommitted,
+    this.showObstacle = false,
   });
 
   final Palette palette;
   final int blockMinutes;
+
+  /// The third field, from the fourth session onward. See [Intention.obstacle]
+  /// for why it exists and why it waits.
+  final bool showObstacle;
   final Future<void> Function(Intention) onCommitted;
 
   @override
@@ -35,7 +40,9 @@ class HandoffView extends StatefulWidget {
 class _HandoffViewState extends State<HandoffView> {
   final _goal = TextEditingController();
   final _move = TextEditingController();
+  final _obstacle = TextEditingController();
   final _moveFocus = FocusNode();
+  final _obstacleFocus = FocusNode();
   bool _showingSentence = false;
   Intention _intention = Intention.empty;
   Timer? _holdTimer;
@@ -44,7 +51,9 @@ class _HandoffViewState extends State<HandoffView> {
   void dispose() {
     _goal.dispose();
     _move.dispose();
+    _obstacle.dispose();
     _moveFocus.dispose();
+    _obstacleFocus.dispose();
     _holdTimer?.cancel();
     super.dispose();
   }
@@ -53,6 +62,7 @@ class _HandoffViewState extends State<HandoffView> {
     final intention = Intention(
       goal: Intention.sanitize(_goal.text),
       firstMove: Intention.sanitize(_move.text),
+      obstacle: widget.showObstacle ? Intention.sanitize(_obstacle.text) : '',
     );
     // We never block the hand-off on an empty field. Stalling someone at the
     // door is the opposite of this app's job.
@@ -61,7 +71,8 @@ class _HandoffViewState extends State<HandoffView> {
       _showingSentence = true;
     });
     FocusScope.of(context).unfocus();
-    _holdTimer = Timer(const Duration(seconds: 4), () {
+    // A second sentence needs a moment longer to land than one does.
+    _holdTimer = Timer(Duration(seconds: intention.hasObstacle ? 6 : 4), () {
       if (mounted) widget.onCommitted(intention);
     });
   }
@@ -100,8 +111,24 @@ class _HandoffViewState extends State<HandoffView> {
             hint: S.handoffMoveHint,
             palette: widget.palette,
             focusNode: _moveFocus,
-            onSubmitted: (_) => _commit(),
+            onSubmitted: (_) => widget.showObstacle
+                ? _obstacleFocus.requestFocus()
+                : _commit(),
           ),
+          if (widget.showObstacle) ...[
+            const SizedBox(height: 40),
+            Text(S.handoffObstacleTitle, style: t.titleLarge),
+            const SizedBox(height: 6),
+            Text(S.handoffObstacleWhy, style: t.bodyMedium),
+            const SizedBox(height: 14),
+            _Field(
+              controller: _obstacle,
+              hint: S.handoffObstacleHint,
+              palette: widget.palette,
+              focusNode: _obstacleFocus,
+              onSubmitted: (_) => _commit(),
+            ),
+          ],
           const SizedBox(height: 44),
           Align(
             alignment: Alignment.centerRight,
@@ -144,6 +171,12 @@ class _HandoffViewState extends State<HandoffView> {
               Text(_intention.thenLine, style: t.bodyLarge?.copyWith(
                 color: widget.palette.textDim,
               )),
+            ],
+            // The second if-then. One sentence starts the session; this one
+            // saves it.
+            if (_intention.hasObstacle) ...[
+              const SizedBox(height: 30),
+              Text(_intention.obstacleSentence, style: t.titleLarge),
             ],
           ],
         ),

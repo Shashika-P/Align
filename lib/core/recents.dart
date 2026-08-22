@@ -20,6 +20,21 @@ class Recents {
   /// Shown for a week, then it is no longer continuity, it is nagging.
   static const int planFreshnessMs = 7 * 24 * 60 * 60 * 1000;
 
+  static const _kSessions = 'session_count';
+
+  /// How many hand-offs this person has completed.
+  ///
+  /// Used for one thing: the obstacle field appears from the fourth session
+  /// onward. For the first three the ritual is still forming, and a third
+  /// field would be one demand too many at exactly the moment the habit is
+  /// most fragile. It is progressive disclosure, not a level.
+  int get sessionCount => _store.getInt(_kSessions) ?? 0;
+
+  bool get showObstacleField => sessionCount >= 3;
+
+  Future<void> countSession() =>
+      _store.setInt(_kSessions, sessionCount + 1);
+
   String? get lastProtocolId => _store.getString(_kProtocol);
 
   Future<void> setLastProtocol(String id) async {

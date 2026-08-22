@@ -13,11 +13,15 @@ class DrillIds {
   static const lightsOut = 'lights_out';
   static const occlusion = 'occlusion';
   static const pursuitHead = 'pursuit_head';
+  static const goNoGo = 'go_no_go';
+  static const multiObject = 'multi_object';
+  static const tempoSync = 'tempo_sync';
+  static const aimHold = 'aim_hold';
   static const intention = 'intention';
 
-  /// Implemented in this build. The design doc lists four more — go/no-go,
-  /// multi-object tracking, tempo sync, aim & hold — which slot in here
-  /// without touching the loader.
+  /// The complete library. Eleven mechanics compose every protocol in the
+  /// catalogue, and this set is the boundary that keeps a twelfth from being
+  /// added by accident in a JSON file.
   static const all = <String>{
     breathPacer,
     cyclicSigh,
@@ -25,11 +29,22 @@ class DrillIds {
     lightsOut,
     occlusion,
     pursuitHead,
+    goNoGo,
+    multiObject,
+    tempoSync,
+    aimHold,
     intention,
   };
 
   /// Drills that score trials, and therefore must obey INV-3 (end on a win).
-  static const scored = <String>{spanPath, lightsOut, occlusion};
+  static const scored = <String>{
+    spanPath,
+    lightsOut,
+    occlusion,
+    goNoGo,
+    multiObject,
+    aimHold,
+  };
 
   /// Drills that ask nothing of performance. A protocol made only of these is
   /// a Reset, and the stress branch relies on that being possible.

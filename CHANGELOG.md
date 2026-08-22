@@ -1,5 +1,32 @@
 # Changelog
 
+## 2.1.0 — 2026-08-22
+
+The drill library is complete: eleven engines, twenty-two protocols, eleven
+sports.
+
+- **Go / no-go**, with feints for the sports where a feint means something.
+  Not "lights out but harder" — a different system, and the one that matters
+  when the wrong move costs more than a slow one.
+- **Multiple object tracking** — divided attention for invasion sports.
+  Deliberately untimed; hurrying is not the skill.
+- **Tempo sync** — cadence entrainment for run-ups, stroke rates and pacing.
+  Nothing here is scored and nothing gets harder; the parameter is the sport.
+- **Aim and hold** — the quiet-eye drill. Drift restarts the hold silently;
+  the only outcome that exists is a completed one.
+- **The re-entry.** Tapping the lockout screen offers twenty seconds: two
+  breaths, then your own sentence read back, then straight to black. Twice per
+  block at most. The moment someone picks up the phone and opens Align rather
+  than a feed was previously spent on a countdown.
+- **The obstacle line.** A third hand-off field from the fourth session
+  onward, composing a second if–then: *If I reach for my phone, I will come
+  back to opening the book to page 82.* Closes the Wish+Plan → WOOP gap.
+- Corsi's closing window now follows its slot length instead of a fixed 90
+  seconds — without it, any span slot shorter than the original Phase 2 would
+  quietly have stopped honouring INV-3.
+- Protocols: eight study, eleven sport, three quick (including a Pressure
+  protocol carrying the left-hand-squeeze instruction).
+
 ## 2.0.0 — 2026-08-22
 
 Two tracks: Study and Sport. **Protocols are now data, not code** — adding a

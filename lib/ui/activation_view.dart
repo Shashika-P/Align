@@ -26,6 +26,7 @@ class ActivationView extends StatefulWidget {
     required this.haptics,
     required this.phaseElapsedMs,
     required this.seam,
+    this.slotMs = ProtocolTiming.activationMs,
   });
 
   final Palette palette;
@@ -35,6 +36,10 @@ class ActivationView extends StatefulWidget {
   final int Function() phaseElapsedMs;
   final double seam;
 
+  /// How long this span slot runs. The closing trial is scheduled from the
+  /// slot's own end, not from a fixed ninety seconds.
+  final int slotMs;
+
   @override
   State<ActivationView> createState() => _ActivationViewState();
 }
@@ -43,6 +48,7 @@ class _ActivationViewState extends State<ActivationView> {
   late final CorsiEngine _engine = CorsiEngine(
     startSpan: widget.startSpan,
     mood: widget.mood,
+    closingAtMs: widget.slotMs - ProtocolTiming.closingTrialMs,
   );
 
   final List<Timer> _timers = [];

@@ -9,8 +9,9 @@ towards it. Then the phone goes down and the app locks itself out.
 
 Two tracks. **Study** warms up working memory before you read or revise.
 **Sport** warms up whatever the next hour actually asks of you — predicting a
-bounce, reacting to a light, holding a target. Protocols are data, so a sport is
-a JSON edit rather than a screen.
+bounce, reacting to a light, holding a target, keeping three of eight things in
+mind at once. Eleven sports ship; protocols are data, so a twelfth is a JSON
+edit rather than a screen.
 
 The evidence line this product does not cross: **Align is a routine, not
 training.** Pre-performance routines have solid effect sizes and are not
@@ -85,7 +86,7 @@ which is where it should be used.
 | `lib/core/protocol.dart` | Protocol model, and the loader that enforces the invariants now living in JSON. |
 | `lib/ui/protocol_runner.dart` | Runs any protocol. One ticker drives every slot so they cannot drift. |
 | `lib/core/staircase.dart` | 1-up/2-down calibration, and the personal-median tracker INV-6 restricts comparison to. |
-| `lib/drills/` | The engines: lights out, cyclic sigh, occlusion, head coupling. Pure logic, no Flutter. |
+| `lib/drills/` | The eleven engines. Pure logic, no Flutter import, all testable without a device. |
 | `assets/data/protocols.json` | Every protocol. Adding a sport is a content edit. |
 | `lib/core/clock.dart` | Injectable time. Every timing test runs on a `FakeClock`. |
 | `lib/grounding/breath_pacer.dart` | Raised-cosine breath curve; 6 breaths/min when wired, even tempo when foggy. |
@@ -125,7 +126,7 @@ This has to work equally well on day one and after a six-week gap.
 ## Testing
 
 ```bash
-flutter test          # 6 suites: breath, ladder, staircase, protocols, drills, copy
+flutter test          # 7 suites: breath, ladder, staircase, protocols, drills x2, lockout, copy
 python3 tool/simulate_ladder.py
 ```
 

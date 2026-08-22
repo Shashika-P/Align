@@ -80,8 +80,46 @@ class S {
   static const sighIntro = 'Two breaths in, one long one out.';
   static const resetOffer = 'Let’s take the long way in.';
 
+  // --- go / no-go ---
+  static const goNoGoIntro = 'Go on the filled circle. Hold on the hollow one.';
+  static const goNoGoWent = 'Yes, that one.';
+  static const goNoGoHeld = 'Good hold.';
+  static const goNoGoWentOnHold = 'That one was for holding.';
+  static const goNoGoStayed = 'That one was to go.';
+  static const goNoGoClosing = 'One more, go on it.';
+
+  // --- multiple object tracking ---
+  static const motIntro = 'Keep these ones.';
+  static const motMove = 'Follow them.';
+  static const motPick = 'Which ones were marked?';
+  static const motAll = 'All of them.';
+  static const motSome = 'You had {n} of them.';
+  static const motClosing = 'One more, fewer to hold.';
+
+  // --- tempo ---
+  static const tempoIntro = 'Tap with it.';
+  static const tempoLoose = 'It comes together as you go.';
+  static const tempoClose = 'Mostly with it.';
+  static const tempoTight = 'Right on it.';
+
+  // --- aim and hold ---
+  static const aimIntro = 'A finger on the target, and keep it still.';
+  static const aimHolding = 'Hold.';
+  static const aimReady = 'Now let go.';
+  static const aimSent = 'Sent.';
+  static const aimDrift = 'Settle, and start it again.';
+  static const aimClosing = 'One more, a shorter hold.';
+
+  // --- the re-entry ---
+  static const reentryOffer = 'Twenty seconds?';
+  static const reentryBreathe = 'Two breaths.';
+  static const reentryBack = 'Back to it.';
+
   // --- hand-off ---
   static const handoffTitle = 'One thing.';
+  static const handoffObstacleTitle = 'What will pull you away?';
+  static const handoffObstacleHint = 'Checking my phone';
+  static const handoffObstacleWhy = 'Naming it is most of the work.';
   static const handoffSubtitle = 'For the next {minutes} minutes.';
   static const handoffGoalHint = 'Finish chapter 4';
   static const handoffMoveTitle = 'First move?';
