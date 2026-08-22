@@ -1,0 +1,130 @@
+{
+  "_rules": [
+    "Protocols are data. Adding a sport is a content edit; adding a mechanic",
+    "is a code change. ProtocolRepository.validate() enforces the rest:",
+    "slots must sum exactly to totalMs, every protocol ends with exactly one",
+    "intention slot, and any scored drill gets at least 12s so it can close on",
+    "an easier trial (INV-3, peak-end).",
+    "Intention hints must use an EXTERNAL focus - 'watch the seam', never",
+    "'keep your head still'. External focus of attention is one of the three",
+    "factors in OPTIMAL theory and it is free to get right here."
+  ],
+  "protocols": [
+    {
+      "id": "quick_ready",
+      "track": "quick",
+      "name": "Quick ready",
+      "blurb": "Seventy-five seconds. For the thing in ten minutes.",
+      "totalMs": 75000,
+      "slots": [
+        { "drill": "cyclic_sigh", "ms": 27000, "params": { "cycles": 3 } },
+        { "drill": "lights_out", "ms": 26000, "params": { "trials": 4 } },
+        { "drill": "intention", "ms": 22000, "params": {
+            "prompt": "One thing.",
+            "hint": "Say the first sentence out loud." } }
+      ]
+    },
+    {
+      "id": "study_standard",
+      "track": "study",
+      "name": "Study — standard",
+      "blurb": "The default three minutes.",
+      "totalMs": 180000,
+      "slots": [
+        { "drill": "breath_pacer", "ms": 60000, "params": { "inhaleMs": 4000, "exhaleMs": 6000 } },
+        { "drill": "span_path", "ms": 90000, "params": {} },
+        { "drill": "intention", "ms": 30000, "params": {
+            "prompt": "One thing.",
+            "hint": "Open the book to page 82" } }
+      ]
+    },
+    {
+      "id": "study_late_night",
+      "track": "study",
+      "name": "Study — late and tired",
+      "blurb": "For when the problem is flatness, not noise.",
+      "totalMs": 180000,
+      "slots": [
+        { "drill": "breath_pacer", "ms": 40000, "params": { "inhaleMs": 4500, "exhaleMs": 4500 } },
+        { "drill": "lights_out", "ms": 40000, "params": { "trials": 5 } },
+        { "drill": "span_path", "ms": 70000, "params": {} },
+        { "drill": "intention", "ms": 30000, "params": {
+            "prompt": "One thing.",
+            "hint": "The smallest piece that still counts." } }
+      ]
+    },
+    {
+      "id": "study_exam_morning",
+      "track": "study",
+      "name": "Exam morning",
+      "blurb": "Settle first. Everything else after.",
+      "totalMs": 180000,
+      "slots": [
+        { "drill": "cyclic_sigh", "ms": 60000, "params": { "cycles": 6 } },
+        { "drill": "breath_pacer", "ms": 40000, "params": { "inhaleMs": 4000, "exhaleMs": 6000 } },
+        { "drill": "span_path", "ms": 50000, "params": {} },
+        { "drill": "intention", "ms": 30000, "params": {
+            "prompt": "First question you will look at.",
+            "hint": "Read the whole paper before writing anything." } }
+      ]
+    },
+    {
+      "id": "reset",
+      "track": "quick",
+      "name": "The long way in",
+      "blurb": "No drills. Just breathing, then one line.",
+      "totalMs": 90000,
+      "slots": [
+        { "drill": "cyclic_sigh", "ms": 70000, "params": { "cycles": 7 } },
+        { "drill": "intention", "ms": 20000, "params": {
+            "prompt": "One small thing.",
+            "hint": "Something you could finish." } }
+      ]
+    },
+    {
+      "id": "cricket_batting",
+      "track": "sport",
+      "name": "Cricket — batting",
+      "blurb": "For the walk out, or the over before you are in.",
+      "totalMs": 180000,
+      "slots": [
+        { "drill": "breath_pacer", "ms": 45000, "params": { "inhaleMs": 4000, "exhaleMs": 6000 } },
+        { "drill": "pursuit_head", "ms": 35000, "params": { "gyro": true } },
+        { "drill": "occlusion", "ms": 55000, "params": { "bounce": true } },
+        { "drill": "lights_out", "ms": 25000, "params": { "trials": 3 } },
+        { "drill": "intention", "ms": 20000, "params": {
+            "prompt": "One thing to watch.",
+            "hint": "Watch the seam out of the hand." } }
+      ]
+    },
+    {
+      "id": "racing_start",
+      "track": "sport",
+      "name": "Motorsport — the start",
+      "blurb": "Five lights, then a gap you cannot time.",
+      "totalMs": 180000,
+      "slots": [
+        { "drill": "breath_pacer", "ms": 40000, "params": { "inhaleMs": 4000, "exhaleMs": 6000 } },
+        { "drill": "lights_out", "ms": 100000, "params": { "trials": 8 } },
+        { "drill": "intention", "ms": 40000, "params": {
+            "prompt": "One thing for the first lap.",
+            "hint": "Eyes to the apex, not the car ahead." } }
+      ]
+    },
+    {
+      "id": "racket_return",
+      "track": "sport",
+      "name": "Tennis / badminton — the return",
+      "blurb": "Read it early, off the racket.",
+      "totalMs": 180000,
+      "slots": [
+        { "drill": "breath_pacer", "ms": 40000, "params": { "inhaleMs": 4000, "exhaleMs": 6000 } },
+        { "drill": "occlusion", "ms": 80000, "params": { "bounce": false } },
+        { "drill": "lights_out", "ms": 30000, "params": { "trials": 4 } },
+        { "drill": "intention", "ms": 30000, "params": {
+            "prompt": "One thing to watch.",
+            "hint": "Watch the racket face at contact." } }
+      ]
+    }
+  ]
+}

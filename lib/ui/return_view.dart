@@ -29,8 +29,12 @@ class ReturnView extends StatefulWidget {
 class _ReturnViewState extends State<ReturnView> {
   String? _reply;
 
-  Future<void> _answer(bool landed) async {
-    setState(() => _reply = landed ? S.returnAfterYes : S.returnAfterNo);
+  Future<void> _answer(bool? landed) async {
+    setState(() => _reply = switch (landed) {
+      true => S.returnAfterYes,
+      false => S.returnAfterNo,
+      null => S.returnAfterSkip,
+    });
     await widget.lockout.answerDidItLand(landed);
     Timer(const Duration(milliseconds: 1600), () {
       if (mounted) widget.onAnswered();
@@ -87,6 +91,15 @@ class _ReturnViewState extends State<ReturnView> {
                               onTap: () => _answer(false),
                             ),
                           ],
+                        ),
+                        const SizedBox(height: 14),
+                        TextButton(
+                          onPressed: () => _answer(null),
+                          style: TextButton.styleFrom(
+                            padding: EdgeInsets.zero,
+                            foregroundColor: Palette.neutral.textDim,
+                          ),
+                          child: Text(S.returnSkip, style: t.bodyMedium),
                         ),
                       ],
                     ),

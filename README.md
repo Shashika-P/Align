@@ -1,14 +1,25 @@
 # Align
 
-**A three-minute warm-up that hands you off into studying.**
+**A warm-up that hands you off into the thing you are about to do.**
 
 You do not walk into a gym and attempt a max lift cold. Align is the working set
-before the working set: sixty seconds of paced breathing, ninety seconds of a
-light spatial memory task to get working memory online, and thirty seconds to
-write down one thing and the first move towards it. Then the phone goes down and
-the app locks itself out.
+before the working set: a short, fixed routine that lowers arousal, brings the
+relevant system online, and ends by making you name one thing and the first move
+towards it. Then the phone goes down and the app locks itself out.
 
-Full rationale, citations and tuning: [`DESIGN_DOC.md`](DESIGN_DOC.md).
+Two tracks. **Study** warms up working memory before you read or revise.
+**Sport** warms up whatever the next hour actually asks of you — predicting a
+bounce, reacting to a light, holding a target. Protocols are data, so a sport is
+a JSON edit rather than a screen.
+
+The evidence line this product does not cross: **Align is a routine, not
+training.** Pre-performance routines have solid effect sizes and are not
+moderated by what the routine contains. Perceptual drills transferring to real
+sporting performance is a much weaker claim, and we do not make it.
+
+Full rationale and citations: [`DESIGN_DOC.md`](DESIGN_DOC.md) (study),
+[`docs/TRACKS_DESIGN.md`](docs/TRACKS_DESIGN.md) (sport),
+[`docs/PRE_MORTEM.md`](docs/PRE_MORTEM.md) (what will go wrong and the answers).
 Play Store copy: [`STORE_LISTING.md`](STORE_LISTING.md).
 
 ---
@@ -71,7 +82,11 @@ which is where it should be used.
 
 | Path | What lives there |
 |---|---|
-| `lib/core/protocol_engine.dart` | The 180-second state machine. One ticker drives every phase so they cannot drift. |
+| `lib/core/protocol.dart` | Protocol model, and the loader that enforces the invariants now living in JSON. |
+| `lib/ui/protocol_runner.dart` | Runs any protocol. One ticker drives every slot so they cannot drift. |
+| `lib/core/staircase.dart` | 1-up/2-down calibration, and the personal-median tracker INV-6 restricts comparison to. |
+| `lib/drills/` | The engines: lights out, cyclic sigh, occlusion, head coupling. Pure logic, no Flutter. |
+| `assets/data/protocols.json` | Every protocol. Adding a sport is a content edit. |
 | `lib/core/clock.dart` | Injectable time. Every timing test runs on a `FakeClock`. |
 | `lib/grounding/breath_pacer.dart` | Raised-cosine breath curve; 6 breaths/min when wired, even tempo when foggy. |
 | `lib/grounding/tap_scorer.dart` | Turns twelve taps into exactly one number the user never sees. |
@@ -82,11 +97,12 @@ which is where it should be used.
 
 ## The rules that hold the product together
 
-Four invariants. If a future change breaks one, the app still runs and stops
+Six invariants. If a future change breaks one, the app still runs and stops
 working:
 
-1. **Grounding is 60 s and activation is 90 s.** Not configurable, not skippable.
-   A warm-up you can shorten is a decision you have to keep making.
+1. **A protocol runs exactly as long as it declares.** Slots must sum to the
+   total; nothing can be paused, shortened or skipped. A warm-up you can cut
+   short is a decision you have to keep making.
 2. **The ladder never climbs past a span already missed twice.** Difficulty is
    bounded by what the player has demonstrated, never by pushing to failure.
 3. **The last trial is always easier than the peak.** Peak–end: if Phase 2 ends
@@ -95,6 +111,12 @@ working:
 4. **No string judges the person, and nothing is ever red.** Enforced by
    `test/copy_test.dart`, which also bans *dopamine*, *detox*, *cure*, *treat*,
    *ADHD* and *anxiety* — claims we do not make, in the app or the listing.
+5. **No global comparison** (INV-6). Reaction time is shown, and only against
+   this person's own recent median. No grid average, no percentile, no other
+   human.
+6. **No performance claim** (INV-7). Align prepares; it does not train. The
+   evidence that perceptual drills transfer to real sporting performance does
+   not support the claim, and a pre-performance routine does not need it.
 
 And one product rule that is not in code: **no streaks, ever.** A streak turns
 a tool into an obligation, and a broken streak is a reason to delete the app.
@@ -103,7 +125,7 @@ This has to work equally well on day one and after a six-week gap.
 ## Testing
 
 ```bash
-flutter test          # 5 suites: timing, breath, ladder, lockout, copy
+flutter test          # 6 suites: breath, ladder, staircase, protocols, drills, copy
 python3 tool/simulate_ladder.py
 ```
 

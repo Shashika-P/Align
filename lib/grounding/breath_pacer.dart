@@ -9,14 +9,19 @@ import '../core/session.dart';
 ///
 /// Output is 0.0 at the bottom of the exhale and 1.0 at the top of the inhale.
 class BreathPacer {
-  BreathPacer(this.mood);
+  /// [windowMs] is how long this breathing slot runs. It defaults to the
+  /// original 60-second Phase 1, but protocols now declare their own slot
+  /// lengths, and the tap targets have to stop when the slot does.
+  BreathPacer(this.mood, {int? windowMs})
+    : windowMs = windowMs ?? ProtocolTiming.groundingMs;
 
   final Mood mood;
+  final int windowMs;
 
   int get cycleMs => mood.cycleMs;
 
-  /// Number of complete breath cycles inside Phase 1.
-  int get cycleCount => ProtocolTiming.groundingMs ~/ cycleMs;
+  /// Number of complete breath cycles inside this slot.
+  int get cycleCount => windowMs ~/ cycleMs;
 
   /// 0.0 → 1.0 breath fullness at [elapsedMs] since Phase 1 start.
   double valueAt(int elapsedMs) {
@@ -41,9 +46,9 @@ class BreathPacer {
       final base = i * cycleMs;
       targets.add(base + mood.inhaleMs); // peak
       final trough = base + cycleMs;
-      if (trough <= ProtocolTiming.groundingMs) targets.add(trough);
+      if (trough <= windowMs) targets.add(trough);
     }
-    targets.removeWhere((t) => t > ProtocolTiming.groundingMs);
+    targets.removeWhere((t) => t > windowMs);
     return targets;
   }
 

@@ -17,11 +17,17 @@ class MoodView extends StatelessWidget {
     required this.palette,
     required this.settings,
     required this.onChosen,
+    this.onWoundUp,
   });
 
   final Palette palette;
   final Settings settings;
   final void Function(Mood) onChosen;
+
+  /// The third answer does not pick a tempo — it opens the Reset. Offering it
+  /// by hand matters because the person who most needs it is the one any
+  /// inference is most likely to misread.
+  final VoidCallback? onWoundUp;
 
   @override
   Widget build(BuildContext context) {
@@ -51,6 +57,15 @@ class MoodView extends StatelessWidget {
                 color: Palette.foggy.accent,
                 onTap: () => onChosen(Mood.foggy),
               ),
+              if (onWoundUp != null) ...[
+                const SizedBox(height: 20),
+                _MoodButton(
+                  label: S.moodWound,
+                  hint: S.moodWoundHint,
+                  color: palette.textDim,
+                  onTap: onWoundUp!,
+                ),
+              ],
             ],
           ),
         ),

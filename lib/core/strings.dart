@@ -2,36 +2,92 @@
 ///
 /// UX rule 4: nothing here contains failure, score or streak vocabulary.
 /// `test/copy_test.dart` scans this file and fails the build if it does.
-/// The rule exists because the user opens this app on the days when they are
+/// The rule exists because the person opens this app on the days when they are
 /// already telling themselves they are behind, and the app must not join in.
+///
+/// Two further bans arrived with the Sport track:
+///   INV-6  no global comparison. No norm, percentile or leaderboard figure
+///          appears beside anyone's own result.
+///   INV-7  no performance claim. Align prepares; it does not train. The words
+///          *train, improve your, faster reflexes, sharper, boost, enhance
+///          your* are banned outright — the evidence that perceptual drills
+///          transfer to real sporting performance does not support them, and
+///          claiming otherwise is the dopamine mistake in a tracksuit.
 class S {
-  // --- mood ---
-  static const moodQuestion = "How's your head right now?";
+  // --- opening question ---
+  static const moodQuestion = 'How’s your head right now?';
   static const moodBuzzing = 'Buzzing';
   static const moodBuzzingHint = 'thoughts moving fast';
   static const moodFoggy = 'Foggy';
   static const moodFoggyHint = 'slow to get going';
+  static const moodWound = 'Wound up';
+  static const moodWoundHint = 'hard to settle';
 
-  // --- phase 1 ---
+  // --- picker ---
+  static const pickerQuick = 'Quick ready';
+  static const pickerStudy = 'Study';
+  static const pickerSport = 'Sport';
+  static const pickerRecent = 'Where you left off';
+  static const pickerChange = 'Something else';
+  static const pickerFirstRun = 'What are you getting ready for?';
+  static const resumeStarting = 'Starting {name}';
+
+  // --- continuity (v1.1) ---
+  static const continuityLast = 'Last time: {plan}';
+
+  // --- breath ---
   static const groundingHint = 'Tap at the top and the bottom of the breath.';
-  static const groundingHintQuiet = 'Just follow it.';
 
-  // --- phase 2 ---
+  // --- span path ---
   static const activationIntro = 'Watch the path.';
   static const activationRecall = 'Now trace it.';
   static const activationReplay = 'Watch it once more.';
-  static const activationEase = "Let's take that one gently.";
+  static const activationEase = 'Let’s take that one gently.';
   static const activationClosing = 'One more, easy.';
   static const activationNice = 'Yes.';
 
-  // --- phase 3 ---
+  // --- lights out ---
+  static const lightsIntro = 'Wait for the lights to go out.';
+  static const lightsEarly = 'Before the lights. Wait for it.';
+  static const lightsGuess = 'That one was a guess — nobody sees that fast.';
+  static const lightsGood = 'Clean.';
+  static const lightsQuickForYou = 'Quicker than your own usual.';
+  static const lightsMissed = 'Take the next one.';
+  static const lightsUnit = 'ms';
+
+  // --- occlusion ---
+  static const occlusionIntro = 'Watch it out of the hand.';
+  static const occlusionPredict = 'Where does it arrive?';
+  static const occlusionGood = 'Read it well.';
+  static const occlusionLineRight = 'Line was right.';
+  static const occlusionTimingRight = 'Timing was right.';
+  static const occlusionAgain = 'Again.';
+  static const occlusionClosing = 'One more, gently.';
+
+  // --- pursuit / head coupling ---
+  static const pursuitIntroGyro =
+      'Hold the phone up. Keep it pointed at the ball by turning — not with '
+      'your thumb.';
+  static const pursuitIntroTouch = 'Keep your finger on the ball.';
+  static const pursuitHeld = 'You stayed with it.';
+  static const pursuitMost = 'Most of the way with it.';
+  static const pursuitSettles = 'It settles quickly.';
+
+  // --- cyclic sigh / reset ---
+  static const sighInOne = 'In';
+  static const sighInTwo = 'And a little more';
+  static const sighOut = 'Out, slowly';
+  static const sighIntro = 'Two breaths in, one long one out.';
+  static const resetOffer = 'Let’s take the long way in.';
+
+  // --- hand-off ---
   static const handoffTitle = 'One thing.';
   static const handoffSubtitle = 'For the next {minutes} minutes.';
   static const handoffGoalHint = 'Finish chapter 4';
   static const handoffMoveTitle = 'First move?';
   static const handoffMoveHint = 'Open the book to page 82';
   static const handoffMoveWhy = 'The small one. The one that takes ten seconds.';
-  static const handoffConfirm = "I'm ready";
+  static const handoffConfirm = 'I’m ready';
 
   // --- lockout ---
   static const lockoutHeadline = 'Time to run.';
@@ -41,12 +97,14 @@ class S {
   static const lockoutFocusMode = 'Silence notifications';
   static const lockoutNothingHere = 'Nothing here until then.';
 
-  // --- return ---
-  static const returnQuestion = 'Did it land?';
-  static const returnYes = 'Yes';
+  // --- return (v1.1 rewording) ---
+  static const returnQuestion = 'How did that block go?';
+  static const returnYes = 'It went';
   static const returnNo = 'Not really';
+  static const returnSkip = 'Rather not say';
   static const returnAfterYes = 'Good. Same again when you need it.';
   static const returnAfterNo = 'That happens. The next one is its own thing.';
+  static const returnAfterSkip = 'Fair enough.';
 
   // --- settings ---
   static const settingsTitle = 'Align';
@@ -57,8 +115,11 @@ class S {
   static const settingsAbout = 'About';
   static const aboutBody =
       'Three minutes to change gear, then a plan, then the phone goes down.\n\n'
-      'Align does not block other apps. It only closes itself, so the one thing '
-      'you can open right now is the one thing that will not help.\n\n'
+      'Align does not block other apps. It only closes itself, so the one '
+      'thing you can open right now is the one thing that will not help.\n\n'
+      'The sport modes are a warm-up, the same way a few throw-downs before an '
+      'innings are a warm-up. They get you ready for the next hour. They are '
+      'not practice and they do not stand in for it.\n\n'
       'No account. No internet. Nothing leaves this phone.';
 
   static String fill(String template, Map<String, String> values) {

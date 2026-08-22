@@ -73,7 +73,11 @@ class LockoutService {
 
   /// Answer the single return question. Nothing is stored beyond this — no
   /// history, no chart, no streak. UX rule 3.
-  Future<void> answerDidItLand(bool landed) async {
+  ///
+  /// [landed] is null when the person chose "rather not say". All three
+  /// answers do exactly the same thing, which is the point: the question is a
+  /// report on the block, not a verdict on the person.
+  Future<void> answerDidItLand(bool? landed) async {
     await _store.setBool(_kAskLanded, false);
     await _store.remove(_kUntil);
     await _store.remove(_kSetAt);

@@ -1,0 +1,93 @@
+import 'store.dart';
+
+/// What the app remembers between sessions. Deliberately four values.
+///
+/// This is the whole of the v1.1 "continuity line": above the opening question
+/// the app shows *Last time: open the book to page 82.* That is not a
+/// statistic and it is not a streak — it is the thread picked back up, which
+/// is the unfinished-goal pull rather than loss aversion. It is also the
+/// cheapest thing in the roadmap that makes the app feel like it knows you.
+class Recents {
+  Recents(this._store);
+
+  final KeyValueStore _store;
+
+  static const _kProtocol = 'last_protocol_id';
+  static const _kPlan = 'last_plan';
+  static const _kPlanAt = 'last_plan_at_ms';
+  static const _kUseCount = 'protocol_use_count';
+
+  /// Shown for a week, then it is no longer continuity, it is nagging.
+  static const int planFreshnessMs = 7 * 24 * 60 * 60 * 1000;
+
+  String? get lastProtocolId => _store.getString(_kProtocol);
+
+  Future<void> setLastProtocol(String id) async {
+    await _store.setString(_kProtocol, id);
+    final counts = _counts();
+    counts[id] = (counts[id] ?? 0) + 1;
+    await _store.setString(
+      _kUseCount,
+      counts.entries.map((e) => '${e.key}:${e.value}').join(','),
+    );
+  }
+
+  Future<void> setLastPlan(String plan, int nowMs) async {
+    await _store.setString(_kPlan, plan);
+    await _store.setInt(_kPlanAt, nowMs);
+  }
+
+  /// The continuity line, or null when there is nothing recent enough to say.
+  String? lastPlanIfFresh(int nowMs) {
+    final plan = _store.getString(_kPlan);
+    final at = _store.getInt(_kPlanAt);
+    if (plan == null || plan.trim().isEmpty || at == null) return null;
+    if (nowMs - at > planFreshnessMs) return null;
+    return plan.trim();
+  }
+
+  /// Protocol ids, most-used first. Drives the middle of the picker.
+  List<String> mostUsed({int limit = 3}) {
+    final counts = _counts().entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    return counts.take(limit).map((e) => e.key).toList();
+  }
+
+  Map<String, int> _counts() {
+    final raw = _store.getString(_kUseCount);
+    final out = <String, int>{};
+    if (raw == null || raw.isEmpty) return out;
+    for (final part in raw.split(',')) {
+      final bits = part.split(':');
+      if (bits.length != 2) continue;
+      final n = int.tryParse(bits[1]);
+      if (n != null) out[bits[0]] = n;
+    }
+    return out;
+  }
+
+  /// Per-drill staircase state, so the app is calibrated to a person by their
+  /// third session and stays that way.
+  Map<String, dynamic> staircaseFor(String drillId) {
+    final raw = _store.getString('sc_$drillId');
+    if (raw == null) return const {};
+    final out = <String, dynamic>{};
+    for (final part in raw.split(',')) {
+      final bits = part.split(':');
+      if (bits.length != 2) continue;
+      final n = int.tryParse(bits[1]);
+      if (n != null) out[bits[0]] = n;
+    }
+    return out;
+  }
+
+  Future<void> saveStaircase(String drillId, Map<String, int> state) =>
+      _store.setString(
+        'sc_$drillId',
+        state.entries.map((e) => '${e.key}:${e.value}').join(','),
+      );
+
+  String? reactionHistory() => _store.getString('rt_history');
+  Future<void> saveReactionHistory(String encoded) =>
+      _store.setString('rt_history', encoded);
+}

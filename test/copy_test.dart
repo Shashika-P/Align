@@ -41,9 +41,27 @@ void main() {
     'treat',
     'anxiety',
     'adhd',
+    // INV-7: Align prepares; it does not train. The evidence that perceptual
+    // drills transfer to real sporting performance does not support any of
+    // these words, and a pre-performance routine does not need them to work.
+    'train',
+    'improve your',
+    'faster reflexes',
+    'sharper',
+    'boost',
+    'enhance your',
+    'reflexes',
+    // INV-6: no comparison to anyone but the person's own recent self.
+    'average player',
+    'percentile',
+    'world record',
+    'compared to others',
   ];
 
   final literalPattern = RegExp(r"'((?:[^'\\]|\\.)*)'");
+  // Double-quoted strings count too — a rule that only covers one quote style
+  // is a rule with a hole in it.
+  final doubleQuoted = RegExp(r'"((?:[^"\\]|\\.)*)"');
 
   bool isCode(String line) {
     final t = line.trimLeft();
@@ -57,19 +75,31 @@ void main() {
 
   List<String> literalsIn(File f) {
     final code = f.readAsLinesSync().where(isCode).join('\n');
-    return literalPattern
-        .allMatches(code)
-        .map((m) => m.group(1) ?? '')
+    return [
+      ...literalPattern.allMatches(code).map((m) => m.group(1) ?? ''),
+      ...doubleQuoted.allMatches(code).map((m) => m.group(1) ?? ''),
+    ]
         .where((s) => s.trim().isNotEmpty)
         .where((s) => !s.contains('.dart') && !s.startsWith('package:'))
+        .where((s) => !s.startsWith('assets/'))
         .toList();
   }
 
-  Iterable<File> dartFiles(String dir) => Directory(
-    dir,
-  ).listSync(recursive: true).whereType<File>().where(
-    (f) => f.path.endsWith('.dart'),
-  );
+  /// Which files this rule governs: the string table, and anything that can
+  /// actually put text on a screen.
+  ///
+  /// A file that cannot render is not copy — `ProtocolError('slots must sum
+  /// to totalMs')` is a message to whoever edited the JSON, and holding
+  /// developer diagnostics to the tone rules would only teach people to work
+  /// around the test.
+  bool governed(File f) {
+    if (!f.path.endsWith('.dart')) return false;
+    if (f.path.endsWith('strings.dart')) return true;
+    return f.readAsStringSync().contains("package:flutter/material.dart");
+  }
+
+  Iterable<File> dartFiles(String dir) =>
+      Directory(dir).listSync(recursive: true).whereType<File>().where(governed);
 
   test('no user-visible string judges the person', () {
     final offences = <String>[];
@@ -118,8 +148,55 @@ void main() {
       S.returnNo,
       S.returnAfterYes,
       S.returnAfterNo,
+      S.returnSkip,
+      S.lightsIntro,
+      S.lightsEarly,
+      S.lightsGuess,
+      S.lightsGood,
+      S.occlusionIntro,
+      S.occlusionPredict,
+      S.occlusionGood,
+      S.pursuitHeld,
+      S.sighInOne,
+      S.sighInTwo,
+      S.sighOut,
+      S.resetOffer,
+      S.pickerQuick,
+      S.pickerStudy,
+      S.pickerSport,
     ];
     expect(values.toSet().length, values.length);
+  });
+
+  test('INV-7: the sport copy promises preparation, never improvement', () {
+    // The one place the app talks about what the sport modes are for. If this
+    // ever starts claiming a training effect, the claim outruns the evidence.
+    final about = S.aboutBody.toLowerCase();
+    expect(about.contains('warm-up'), isTrue);
+    expect(
+      about.contains('not practice'),
+      isTrue,
+      reason: 'the disclaimer is the feature, not the small print',
+    );
+  });
+
+  test('the sub-100ms message explains rather than accuses', () {
+    // Formula 1 calls this a jump start. Align says something true about the
+    // nervous system instead, because the person did not cheat — they guessed.
+    expect(S.lightsGuess.toLowerCase().contains('guess'), isTrue);
+    expect(S.lightsGuess.toLowerCase().contains('false start'), isFalse);
+    expect(S.lightsGuess.contains('!'), isFalse);
+  });
+
+  test('the reset is offered as a door, not a diagnosis', () {
+    final offer = S.resetOffer.toLowerCase();
+    for (final word in ['stress', 'anxious', 'calm down', 'you seem']) {
+      expect(
+        offer.contains(word),
+        isFalse,
+        reason: 'the app never tells anyone how they are feeling',
+      );
+    }
   });
 
   test('the two return answers are worded as equals', () {
