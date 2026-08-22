@@ -1,0 +1,48 @@
+import 'package:flutter/foundation.dart';
+
+import 'store.dart';
+
+/// Persisted preferences. Deliberately short.
+class Settings extends ChangeNotifier {
+  Settings(this._store);
+
+  final KeyValueStore _store;
+
+  static const _kBlock = 'block_minutes';
+  static const _kSound = 'sound_on';
+  static const _kHaptics = 'haptics_on';
+  static const _kReduceMotion = 'reduce_motion';
+
+  static const blockOptions = [25, 45, 50, 90];
+
+  /// 45 minutes: long enough to get somewhere, short enough to agree to.
+  int get blockMinutes => _store.getInt(_kBlock) ?? 45;
+
+  /// UX rule 7: half of studying happens where you cannot make noise.
+  bool get soundOn => _store.getBool(_kSound) ?? false;
+
+  bool get hapticsOn => _store.getBool(_kHaptics) ?? true;
+
+  /// User override; the platform's own reduce-motion flag also applies.
+  bool get reduceMotion => _store.getBool(_kReduceMotion) ?? false;
+
+  Future<void> setBlockMinutes(int m) async {
+    await _store.setInt(_kBlock, m);
+    notifyListeners();
+  }
+
+  Future<void> setSound(bool v) async {
+    await _store.setBool(_kSound, v);
+    notifyListeners();
+  }
+
+  Future<void> setHaptics(bool v) async {
+    await _store.setBool(_kHaptics, v);
+    notifyListeners();
+  }
+
+  Future<void> setReduceMotion(bool v) async {
+    await _store.setBool(_kReduceMotion, v);
+    notifyListeners();
+  }
+}

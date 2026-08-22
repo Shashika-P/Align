@@ -1,0 +1,24 @@
+name: align
+description: A three-minute warm-up that hands you off into studying.
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  # Color.withValues() needs Dart 3.6 / Flutter 3.27 or newer.
+  sdk: ">=3.6.0 <4.0.0"
+  flutter: ">=3.27.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  shared_preferences: ^2.2.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
+  # No image assets anywhere in this app. Every visual is a CustomPainter, so
+  # the whole palette can follow the user's mood choice and the APK stays tiny.
