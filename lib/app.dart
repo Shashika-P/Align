@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import 'core/clock.dart';
+import 'core/first_moves.dart';
 import 'core/haptics.dart';
 import 'core/protocol.dart';
 import 'core/recents.dart';
@@ -105,6 +106,7 @@ class _AlignRootState extends State<AlignRoot> {
   void _begin(Protocol p) {
     _resumeTimer?.cancel();
     widget.recents.setLastProtocol(p.id);
+    widget.recents.markUsed(p.id, widget.clock.nowMillis());
     setState(() {
       _protocol = p;
       // The opening question belongs to the study track. Someone opening the
@@ -128,7 +130,13 @@ class _AlignRootState extends State<AlignRoot> {
         ? intention.firstMove.trim()
         : intention.goal.trim();
     await widget.recents.setLastPlan(plan, widget.clock.nowMillis());
-    await widget.lockout.begin(intention, widget.settings.blockMinutes);
+    await widget.lockout.begin(
+      intention,
+      widget.settings.blockMinutes,
+      // Which question the block earns at the end. Declared per protocol,
+      // because recall is not the right closing question for every subject.
+      closingKind: _protocol?.closingKind ?? 'recall',
+    );
     if (mounted) setState(() {});
   }
 
@@ -143,8 +151,13 @@ class _AlignRootState extends State<AlignRoot> {
         onEnded: _refresh,
       );
     }
-    if (widget.lockout.shouldAskDidItLand) {
-      return ReturnView(lockout: widget.lockout, onAnswered: _refresh);
+    if (widget.lockout.hasClosingQuestion) {
+      return ReturnView(
+        lockout: widget.lockout,
+        onAnswered: _refresh,
+        onRecalled: (recall) =>
+            widget.recents.setLastRecall(recall, widget.clock.nowMillis()),
+      );
     }
 
     final protocol = _protocol;
@@ -196,6 +209,11 @@ class _AlignRootState extends State<AlignRoot> {
           mood: _mood,
           onCommitted: _commit,
           onSwitchToReset: _switchToReset,
+          onLeave: () => setState(() => _stage = _Stage.picker),
+          spacedGap: FirstMoves.isSpacedGap(
+            widget.recents.lastUsedAt(protocol.id),
+            widget.clock.nowMillis(),
+          ),
         );
     }
   }

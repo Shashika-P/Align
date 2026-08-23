@@ -20,7 +20,9 @@ sporting performance is a much weaker claim, and we do not make it.
 
 Full rationale and citations: [`DESIGN_DOC.md`](DESIGN_DOC.md) (study),
 [`docs/TRACKS_DESIGN.md`](docs/TRACKS_DESIGN.md) (sport),
-[`docs/PRE_MORTEM.md`](docs/PRE_MORTEM.md) (what will go wrong and the answers).
+[`docs/PRE_MORTEM.md`](docs/PRE_MORTEM.md) (what will go wrong and the answers),
+[`docs/LEARNING_LAYER.md`](docs/LEARNING_LAYER.md) (what the study evidence
+supports, and the two places it changed the app).
 Play Store copy: [`STORE_LISTING.md`](STORE_LISTING.md).
 
 ---
@@ -93,12 +95,13 @@ which is where it should be used.
 | `lib/grounding/tap_scorer.dart` | Turns twelve taps into exactly one number the user never sees. |
 | `lib/activation/corsi_engine.dart` | The span ladder. Bounded by success, never by failure. |
 | `lib/lockout/lockout_service.dart` | Self-lockout, with an exit that always works. |
+| `lib/core/first_moves.dart` | The one-tap suggestions and the fluency guard. The learning layer's whole surface. |
 | `lib/core/strings.dart` | Every user-visible string. Scanned by a test. |
 | `tool/simulate_ladder.py` | 32 000 simulated Phase 2s. Run it after touching the ladder. |
 
 ## The rules that hold the product together
 
-Six invariants. If a future change breaks one, the app still runs and stops
+Seven invariants. If a future change breaks one, the app still runs and stops
 working:
 
 1. **A protocol runs exactly as long as it declares.** Slots must sum to the
@@ -119,6 +122,11 @@ working:
    evidence that perceptual drills transfer to real sporting performance does
    not support the claim, and a pre-performance routine does not need it.
 
+7. **The app never lectures.** Informing students about better technique is
+   documented as insufficient on its own, so there is no tutorial and no tips
+   screen. There is one dim line under one field, and four suggestions that
+   make the good move cost a single tap.
+
 And one product rule that is not in code: **no streaks, ever.** A streak turns
 a tool into an obligation, and a broken streak is a reason to delete the app.
 This has to work equally well on day one and after a six-week gap.
@@ -126,7 +134,7 @@ This has to work equally well on day one and after a six-week gap.
 ## Testing
 
 ```bash
-flutter test          # 7 suites: breath, ladder, staircase, protocols, drills x2, lockout, copy
+flutter test          # 8 suites: breath, ladder, staircase, protocols, drills x2, first moves, lockout, copy
 python3 tool/simulate_ladder.py
 ```
 

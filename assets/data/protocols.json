@@ -12,7 +12,12 @@
     "",
     "Intention hints must use an EXTERNAL focus - 'watch the seam', never",
     "'keep your head still'. External focus of attention is one of the three",
-    "factors in OPTIMAL theory and it is free to get right at authoring time."
+    "factors in OPTIMAL theory and it is free to get right at authoring time.",
+    "",
+    "Each intention slot also declares 'moves' (which one-tap first moves to",
+    "offer) and 'closing' (which question the block earns at the end:",
+    "recall, stuck, or none). Both are validated by the loader. Maths gets",
+    "'problems'/'stuck' rather than recall on purpose - see docs/LEARNING_LAYER.md."
   ],
   "protocols": [
     {
@@ -22,11 +27,30 @@
       "blurb": "Seventy-five seconds. For the thing in ten minutes.",
       "totalMs": 75000,
       "slots": [
-        { "drill": "cyclic_sigh", "ms": 27000, "params": { "cycles": 3 } },
-        { "drill": "lights_out", "ms": 26000, "params": { "trials": 4 } },
-        { "drill": "intention", "ms": 22000, "params": {
+        {
+          "drill": "cyclic_sigh",
+          "ms": 27000,
+          "params": {
+            "cycles": 3
+          }
+        },
+        {
+          "drill": "lights_out",
+          "ms": 26000,
+          "params": {
+            "trials": 4
+          }
+        },
+        {
+          "drill": "intention",
+          "ms": 22000,
+          "params": {
             "prompt": "One thing.",
-            "hint": "Say the first sentence out loud." } }
+            "hint": "Say the first sentence out loud.",
+            "moves": "recall",
+            "closing": "none"
+          }
+        }
       ]
     },
     {
@@ -36,10 +60,23 @@
       "blurb": "No drills. Just breathing, then one line.",
       "totalMs": 90000,
       "slots": [
-        { "drill": "cyclic_sigh", "ms": 70000, "params": { "cycles": 7 } },
-        { "drill": "intention", "ms": 20000, "params": {
+        {
+          "drill": "cyclic_sigh",
+          "ms": 70000,
+          "params": {
+            "cycles": 7
+          }
+        },
+        {
+          "drill": "intention",
+          "ms": 20000,
+          "params": {
             "prompt": "One small thing.",
-            "hint": "Something you could finish." } }
+            "hint": "Something you could finish.",
+            "moves": "recall",
+            "closing": "none"
+          }
+        }
       ]
     },
     {
@@ -49,13 +86,25 @@
       "blurb": "For the exam hall, the final, the penalty.",
       "totalMs": 60000,
       "slots": [
-        { "drill": "cyclic_sigh", "ms": 40000, "params": { "cycles": 4 } },
-        { "drill": "intention", "ms": 20000, "params": {
+        {
+          "drill": "cyclic_sigh",
+          "ms": 40000,
+          "params": {
+            "cycles": 4
+          }
+        },
+        {
+          "drill": "intention",
+          "ms": 20000,
+          "params": {
             "prompt": "One thing to look at first.",
-            "hint": "Squeeze something in your left hand for thirty seconds." } }
+            "hint": "Squeeze something in your left hand for thirty seconds.",
+            "moves": "exam",
+            "closing": "none"
+          }
+        }
       ]
     },
-
     {
       "id": "study_standard",
       "track": "study",
@@ -63,11 +112,29 @@
       "blurb": "The default three minutes.",
       "totalMs": 180000,
       "slots": [
-        { "drill": "breath_pacer", "ms": 60000, "params": { "inhaleMs": 4000, "exhaleMs": 6000 } },
-        { "drill": "span_path", "ms": 90000, "params": {} },
-        { "drill": "intention", "ms": 30000, "params": {
+        {
+          "drill": "breath_pacer",
+          "ms": 60000,
+          "params": {
+            "inhaleMs": 4000,
+            "exhaleMs": 6000
+          }
+        },
+        {
+          "drill": "span_path",
+          "ms": 90000,
+          "params": {}
+        },
+        {
+          "drill": "intention",
+          "ms": 30000,
+          "params": {
             "prompt": "One thing.",
-            "hint": "Open the book to page 82" } }
+            "hint": "Write down what I already know about it",
+            "moves": "recall",
+            "closing": "recall"
+          }
+        }
       ]
     },
     {
@@ -77,11 +144,29 @@
       "blurb": "Long, quiet, and nothing to react to.",
       "totalMs": 180000,
       "slots": [
-        { "drill": "breath_pacer", "ms": 80000, "params": { "inhaleMs": 4000, "exhaleMs": 6000 } },
-        { "drill": "span_path", "ms": 60000, "params": {} },
-        { "drill": "intention", "ms": 40000, "params": {
+        {
+          "drill": "breath_pacer",
+          "ms": 80000,
+          "params": {
+            "inhaleMs": 4000,
+            "exhaleMs": 6000
+          }
+        },
+        {
+          "drill": "span_path",
+          "ms": 60000,
+          "params": {}
+        },
+        {
+          "drill": "intention",
+          "ms": 40000,
+          "params": {
             "prompt": "One thing.",
-            "hint": "Read to the end of the section before stopping." } }
+            "hint": "Say what the last section argued, then read on",
+            "moves": "recall",
+            "closing": "recall"
+          }
+        }
       ]
     },
     {
@@ -91,11 +176,29 @@
       "blurb": "More working memory, because that is the bottleneck.",
       "totalMs": 180000,
       "slots": [
-        { "drill": "breath_pacer", "ms": 40000, "params": { "inhaleMs": 4000, "exhaleMs": 6000 } },
-        { "drill": "span_path", "ms": 100000, "params": {} },
-        { "drill": "intention", "ms": 40000, "params": {
+        {
+          "drill": "breath_pacer",
+          "ms": 40000,
+          "params": {
+            "inhaleMs": 4000,
+            "exhaleMs": 6000
+          }
+        },
+        {
+          "drill": "span_path",
+          "ms": 100000,
+          "params": {}
+        },
+        {
+          "drill": "intention",
+          "ms": 40000,
+          "params": {
             "prompt": "One thing.",
-            "hint": "Write out question one before reading question two." } }
+            "hint": "Write out question one before reading question two.",
+            "moves": "problems",
+            "closing": "stuck"
+          }
+        }
       ]
     },
     {
@@ -105,11 +208,29 @@
       "blurb": "A rehearsal-shaped warm-up for a rehearsal-shaped task.",
       "totalMs": 180000,
       "slots": [
-        { "drill": "breath_pacer", "ms": 40000, "params": { "inhaleMs": 4000, "exhaleMs": 6000 } },
-        { "drill": "span_path", "ms": 90000, "params": {} },
-        { "drill": "intention", "ms": 50000, "params": {
+        {
+          "drill": "breath_pacer",
+          "ms": 40000,
+          "params": {
+            "inhaleMs": 4000,
+            "exhaleMs": 6000
+          }
+        },
+        {
+          "drill": "span_path",
+          "ms": 90000,
+          "params": {}
+        },
+        {
+          "drill": "intention",
+          "ms": 50000,
+          "params": {
             "prompt": "One set to get through.",
-            "hint": "Cover the answer before you look." } }
+            "hint": "Cover the answer before you look.",
+            "moves": "language",
+            "closing": "recall"
+          }
+        }
       ]
     },
     {
@@ -119,11 +240,29 @@
       "blurb": "Arousal down. The blank page is the enemy.",
       "totalMs": 180000,
       "slots": [
-        { "drill": "breath_pacer", "ms": 90000, "params": { "inhaleMs": 4000, "exhaleMs": 6000 } },
-        { "drill": "span_path", "ms": 40000, "params": {} },
-        { "drill": "intention", "ms": 50000, "params": {
+        {
+          "drill": "breath_pacer",
+          "ms": 90000,
+          "params": {
+            "inhaleMs": 4000,
+            "exhaleMs": 6000
+          }
+        },
+        {
+          "drill": "span_path",
+          "ms": 40000,
+          "params": {}
+        },
+        {
+          "drill": "intention",
+          "ms": 50000,
+          "params": {
             "prompt": "The first sentence.",
-            "hint": "Write it badly. You can fix it after." } }
+            "hint": "Write it badly. You can fix it after.",
+            "moves": "writing",
+            "closing": "stuck"
+          }
+        }
       ]
     },
     {
@@ -133,12 +272,36 @@
       "blurb": "For when the problem is flatness, not noise.",
       "totalMs": 180000,
       "slots": [
-        { "drill": "breath_pacer", "ms": 40000, "params": { "inhaleMs": 4500, "exhaleMs": 4500 } },
-        { "drill": "lights_out", "ms": 40000, "params": { "trials": 5 } },
-        { "drill": "span_path", "ms": 70000, "params": {} },
-        { "drill": "intention", "ms": 30000, "params": {
+        {
+          "drill": "breath_pacer",
+          "ms": 40000,
+          "params": {
+            "inhaleMs": 4500,
+            "exhaleMs": 4500
+          }
+        },
+        {
+          "drill": "lights_out",
+          "ms": 40000,
+          "params": {
+            "trials": 5
+          }
+        },
+        {
+          "drill": "span_path",
+          "ms": 70000,
+          "params": {}
+        },
+        {
+          "drill": "intention",
+          "ms": 30000,
+          "params": {
             "prompt": "One thing.",
-            "hint": "The smallest piece that still counts." } }
+            "hint": "The smallest piece that still counts",
+            "moves": "recall",
+            "closing": "recall"
+          }
+        }
       ]
     },
     {
@@ -148,12 +311,36 @@
       "blurb": "Settle first. Everything else after.",
       "totalMs": 180000,
       "slots": [
-        { "drill": "cyclic_sigh", "ms": 60000, "params": { "cycles": 6 } },
-        { "drill": "breath_pacer", "ms": 40000, "params": { "inhaleMs": 4000, "exhaleMs": 6000 } },
-        { "drill": "span_path", "ms": 50000, "params": {} },
-        { "drill": "intention", "ms": 30000, "params": {
+        {
+          "drill": "cyclic_sigh",
+          "ms": 60000,
+          "params": {
+            "cycles": 6
+          }
+        },
+        {
+          "drill": "breath_pacer",
+          "ms": 40000,
+          "params": {
+            "inhaleMs": 4000,
+            "exhaleMs": 6000
+          }
+        },
+        {
+          "drill": "span_path",
+          "ms": 50000,
+          "params": {}
+        },
+        {
+          "drill": "intention",
+          "ms": 30000,
+          "params": {
             "prompt": "First question you will look at.",
-            "hint": "Read the whole paper before writing anything." } }
+            "hint": "Read the whole paper before writing anything.",
+            "moves": "exam",
+            "closing": "recall"
+          }
+        }
       ]
     },
     {
@@ -163,13 +350,26 @@
       "blurb": "Forty-five seconds to pick the thread up again.",
       "totalMs": 45000,
       "slots": [
-        { "drill": "breath_pacer", "ms": 25000, "params": { "inhaleMs": 4000, "exhaleMs": 6000 } },
-        { "drill": "intention", "ms": 20000, "params": {
+        {
+          "drill": "breath_pacer",
+          "ms": 25000,
+          "params": {
+            "inhaleMs": 4000,
+            "exhaleMs": 6000
+          }
+        },
+        {
+          "drill": "intention",
+          "ms": 20000,
+          "params": {
             "prompt": "Where were you?",
-            "hint": "The next line, not the next chapter." } }
+            "hint": "The next line, not the next chapter.",
+            "moves": "recall",
+            "closing": "none"
+          }
+        }
       ]
     },
-
     {
       "id": "cricket_batting",
       "track": "sport",
@@ -177,13 +377,45 @@
       "blurb": "For the walk out, or the over before you are in.",
       "totalMs": 180000,
       "slots": [
-        { "drill": "breath_pacer", "ms": 40000, "params": { "inhaleMs": 4000, "exhaleMs": 6000 } },
-        { "drill": "pursuit_head", "ms": 30000, "params": { "gyro": true } },
-        { "drill": "occlusion", "ms": 55000, "params": { "bounce": true } },
-        { "drill": "lights_out", "ms": 35000, "params": { "trials": 5 } },
-        { "drill": "intention", "ms": 20000, "params": {
+        {
+          "drill": "breath_pacer",
+          "ms": 40000,
+          "params": {
+            "inhaleMs": 4000,
+            "exhaleMs": 6000
+          }
+        },
+        {
+          "drill": "pursuit_head",
+          "ms": 30000,
+          "params": {
+            "gyro": true
+          }
+        },
+        {
+          "drill": "occlusion",
+          "ms": 55000,
+          "params": {
+            "bounce": true
+          }
+        },
+        {
+          "drill": "lights_out",
+          "ms": 35000,
+          "params": {
+            "trials": 5
+          }
+        },
+        {
+          "drill": "intention",
+          "ms": 20000,
+          "params": {
             "prompt": "One thing to watch.",
-            "hint": "Watch the seam out of the hand." } }
+            "hint": "Watch the seam out of the hand.",
+            "moves": "sport",
+            "closing": "none"
+          }
+        }
       ]
     },
     {
@@ -193,13 +425,41 @@
       "blurb": "Rhythm first. Catching is divided attention.",
       "totalMs": 180000,
       "slots": [
-        { "drill": "breath_pacer", "ms": 35000, "params": { "inhaleMs": 4000, "exhaleMs": 6000 } },
-        { "drill": "tempo_sync", "ms": 35000, "params": { "bpm": 150 } },
-        { "drill": "multi_object", "ms": 55000, "params": {} },
-        { "drill": "aim_hold", "ms": 35000, "params": {} },
-        { "drill": "intention", "ms": 20000, "params": {
+        {
+          "drill": "breath_pacer",
+          "ms": 35000,
+          "params": {
+            "inhaleMs": 4000,
+            "exhaleMs": 6000
+          }
+        },
+        {
+          "drill": "tempo_sync",
+          "ms": 35000,
+          "params": {
+            "bpm": 150
+          }
+        },
+        {
+          "drill": "multi_object",
+          "ms": 55000,
+          "params": {}
+        },
+        {
+          "drill": "aim_hold",
+          "ms": 35000,
+          "params": {}
+        },
+        {
+          "drill": "intention",
+          "ms": 20000,
+          "params": {
             "prompt": "One thing for the first over.",
-            "hint": "Land it on the same spot twice." } }
+            "hint": "Land it on the same spot twice.",
+            "moves": "sport",
+            "closing": "none"
+          }
+        }
       ]
     },
     {
@@ -209,12 +469,38 @@
       "blurb": "Five lights, then a gap you cannot time.",
       "totalMs": 180000,
       "slots": [
-        { "drill": "breath_pacer", "ms": 40000, "params": { "inhaleMs": 4000, "exhaleMs": 6000 } },
-        { "drill": "lights_out", "ms": 60000, "params": { "trials": 6 } },
-        { "drill": "go_no_go", "ms": 45000, "params": { "feints": false } },
-        { "drill": "intention", "ms": 35000, "params": {
+        {
+          "drill": "breath_pacer",
+          "ms": 40000,
+          "params": {
+            "inhaleMs": 4000,
+            "exhaleMs": 6000
+          }
+        },
+        {
+          "drill": "lights_out",
+          "ms": 60000,
+          "params": {
+            "trials": 6
+          }
+        },
+        {
+          "drill": "go_no_go",
+          "ms": 45000,
+          "params": {
+            "feints": false
+          }
+        },
+        {
+          "drill": "intention",
+          "ms": 35000,
+          "params": {
             "prompt": "One thing for the first lap.",
-            "hint": "Eyes to the apex, not the car ahead." } }
+            "hint": "Eyes to the apex, not the car ahead.",
+            "moves": "sport",
+            "closing": "none"
+          }
+        }
       ]
     },
     {
@@ -224,12 +510,38 @@
       "blurb": "Read it early, off the racket.",
       "totalMs": 180000,
       "slots": [
-        { "drill": "breath_pacer", "ms": 35000, "params": { "inhaleMs": 4000, "exhaleMs": 6000 } },
-        { "drill": "occlusion", "ms": 60000, "params": { "bounce": false } },
-        { "drill": "go_no_go", "ms": 45000, "params": { "feints": true } },
-        { "drill": "intention", "ms": 40000, "params": {
+        {
+          "drill": "breath_pacer",
+          "ms": 35000,
+          "params": {
+            "inhaleMs": 4000,
+            "exhaleMs": 6000
+          }
+        },
+        {
+          "drill": "occlusion",
+          "ms": 60000,
+          "params": {
+            "bounce": false
+          }
+        },
+        {
+          "drill": "go_no_go",
+          "ms": 45000,
+          "params": {
+            "feints": true
+          }
+        },
+        {
+          "drill": "intention",
+          "ms": 40000,
+          "params": {
             "prompt": "One thing to watch.",
-            "hint": "Watch the racket face at contact." } }
+            "hint": "Watch the racket face at contact.",
+            "moves": "sport",
+            "closing": "none"
+          }
+        }
       ]
     },
     {
@@ -239,12 +551,36 @@
       "blurb": "Nine other people, three of whom matter.",
       "totalMs": 180000,
       "slots": [
-        { "drill": "breath_pacer", "ms": 35000, "params": { "inhaleMs": 4000, "exhaleMs": 6000 } },
-        { "drill": "multi_object", "ms": 60000, "params": {} },
-        { "drill": "go_no_go", "ms": 45000, "params": { "feints": true } },
-        { "drill": "intention", "ms": 40000, "params": {
+        {
+          "drill": "breath_pacer",
+          "ms": 35000,
+          "params": {
+            "inhaleMs": 4000,
+            "exhaleMs": 6000
+          }
+        },
+        {
+          "drill": "multi_object",
+          "ms": 60000,
+          "params": {}
+        },
+        {
+          "drill": "go_no_go",
+          "ms": 45000,
+          "params": {
+            "feints": true
+          }
+        },
+        {
+          "drill": "intention",
+          "ms": 40000,
+          "params": {
             "prompt": "One thing for the first ten minutes.",
-            "hint": "Find the space before the ball arrives." } }
+            "hint": "Find the space before the ball arrives.",
+            "moves": "sport",
+            "closing": "none"
+          }
+        }
       ]
     },
     {
@@ -254,12 +590,36 @@
       "blurb": "Commit early, then stop moving.",
       "totalMs": 180000,
       "slots": [
-        { "drill": "breath_pacer", "ms": 45000, "params": { "inhaleMs": 4000, "exhaleMs": 6000 } },
-        { "drill": "aim_hold", "ms": 70000, "params": {} },
-        { "drill": "tempo_sync", "ms": 25000, "params": { "bpm": 60 } },
-        { "drill": "intention", "ms": 40000, "params": {
+        {
+          "drill": "breath_pacer",
+          "ms": 45000,
+          "params": {
+            "inhaleMs": 4000,
+            "exhaleMs": 6000
+          }
+        },
+        {
+          "drill": "aim_hold",
+          "ms": 70000,
+          "params": {}
+        },
+        {
+          "drill": "tempo_sync",
+          "ms": 25000,
+          "params": {
+            "bpm": 60
+          }
+        },
+        {
+          "drill": "intention",
+          "ms": 40000,
+          "params": {
             "prompt": "One thing for the first shot.",
-            "hint": "Send it to the target, and look at it until it lands." } }
+            "hint": "Send it to the target, and look at it until it lands.",
+            "moves": "sport",
+            "closing": "none"
+          }
+        }
       ]
     },
     {
@@ -269,12 +629,38 @@
       "blurb": "The gun, and the hundred milliseconds nobody can beat.",
       "totalMs": 180000,
       "slots": [
-        { "drill": "breath_pacer", "ms": 35000, "params": { "inhaleMs": 4000, "exhaleMs": 6000 } },
-        { "drill": "lights_out", "ms": 70000, "params": { "trials": 8 } },
-        { "drill": "tempo_sync", "ms": 35000, "params": { "bpm": 170 } },
-        { "drill": "intention", "ms": 40000, "params": {
+        {
+          "drill": "breath_pacer",
+          "ms": 35000,
+          "params": {
+            "inhaleMs": 4000,
+            "exhaleMs": 6000
+          }
+        },
+        {
+          "drill": "lights_out",
+          "ms": 70000,
+          "params": {
+            "trials": 8
+          }
+        },
+        {
+          "drill": "tempo_sync",
+          "ms": 35000,
+          "params": {
+            "bpm": 170
+          }
+        },
+        {
+          "drill": "intention",
+          "ms": 40000,
+          "params": {
             "prompt": "One thing off the blocks.",
-            "hint": "Drive the track away, and stay low longer than feels right." } }
+            "hint": "Drive the track away, and stay low longer than feels right.",
+            "moves": "sport",
+            "closing": "none"
+          }
+        }
       ]
     },
     {
@@ -284,12 +670,38 @@
       "blurb": "Feints, because a fight is an inhibition problem.",
       "totalMs": 180000,
       "slots": [
-        { "drill": "breath_pacer", "ms": 35000, "params": { "inhaleMs": 4000, "exhaleMs": 6000 } },
-        { "drill": "go_no_go", "ms": 75000, "params": { "feints": true } },
-        { "drill": "lights_out", "ms": 30000, "params": { "trials": 4 } },
-        { "drill": "intention", "ms": 40000, "params": {
+        {
+          "drill": "breath_pacer",
+          "ms": 35000,
+          "params": {
+            "inhaleMs": 4000,
+            "exhaleMs": 6000
+          }
+        },
+        {
+          "drill": "go_no_go",
+          "ms": 75000,
+          "params": {
+            "feints": true
+          }
+        },
+        {
+          "drill": "lights_out",
+          "ms": 30000,
+          "params": {
+            "trials": 4
+          }
+        },
+        {
+          "drill": "intention",
+          "ms": 40000,
+          "params": {
             "prompt": "One thing for the first round.",
-            "hint": "Watch the chest, not the hands." } }
+            "hint": "Watch the chest, not the hands.",
+            "moves": "sport",
+            "closing": "none"
+          }
+        }
       ]
     },
     {
@@ -299,12 +711,36 @@
       "blurb": "Get onto the cadence before it matters.",
       "totalMs": 180000,
       "slots": [
-        { "drill": "breath_pacer", "ms": 40000, "params": { "inhaleMs": 4000, "exhaleMs": 6000 } },
-        { "drill": "tempo_sync", "ms": 70000, "params": { "bpm": 170 } },
-        { "drill": "aim_hold", "ms": 30000, "params": {} },
-        { "drill": "intention", "ms": 40000, "params": {
+        {
+          "drill": "breath_pacer",
+          "ms": 40000,
+          "params": {
+            "inhaleMs": 4000,
+            "exhaleMs": 6000
+          }
+        },
+        {
+          "drill": "tempo_sync",
+          "ms": 70000,
+          "params": {
+            "bpm": 170
+          }
+        },
+        {
+          "drill": "aim_hold",
+          "ms": 30000,
+          "params": {}
+        },
+        {
+          "drill": "intention",
+          "ms": 40000,
+          "params": {
             "prompt": "One thing for the first kilometre.",
-            "hint": "Hold the pace you could hold twice as long." } }
+            "hint": "Hold the pace you could hold twice as long.",
+            "moves": "sport",
+            "closing": "none"
+          }
+        }
       ]
     },
     {
@@ -314,13 +750,43 @@
       "blurb": "Your own median, and nobody else's.",
       "totalMs": 180000,
       "slots": [
-        { "drill": "breath_pacer", "ms": 30000, "params": { "inhaleMs": 4000, "exhaleMs": 6000 } },
-        { "drill": "lights_out", "ms": 40000, "params": { "trials": 5 } },
-        { "drill": "go_no_go", "ms": 40000, "params": { "feints": true } },
-        { "drill": "multi_object", "ms": 40000, "params": {} },
-        { "drill": "intention", "ms": 30000, "params": {
+        {
+          "drill": "breath_pacer",
+          "ms": 30000,
+          "params": {
+            "inhaleMs": 4000,
+            "exhaleMs": 6000
+          }
+        },
+        {
+          "drill": "lights_out",
+          "ms": 40000,
+          "params": {
+            "trials": 5
+          }
+        },
+        {
+          "drill": "go_no_go",
+          "ms": 40000,
+          "params": {
+            "feints": true
+          }
+        },
+        {
+          "drill": "multi_object",
+          "ms": 40000,
+          "params": {}
+        },
+        {
+          "drill": "intention",
+          "ms": 30000,
+          "params": {
             "prompt": "One thing for the first game.",
-            "hint": "Watch the minimap on every reload." } }
+            "hint": "Watch the minimap on every reload.",
+            "moves": "sport",
+            "closing": "none"
+          }
+        }
       ]
     },
     {
@@ -330,12 +796,36 @@
       "blurb": "Because the routine matters more than what is in it.",
       "totalMs": 180000,
       "slots": [
-        { "drill": "breath_pacer", "ms": 45000, "params": { "inhaleMs": 4000, "exhaleMs": 6000 } },
-        { "drill": "lights_out", "ms": 40000, "params": { "trials": 5 } },
-        { "drill": "aim_hold", "ms": 55000, "params": {} },
-        { "drill": "intention", "ms": 40000, "params": {
+        {
+          "drill": "breath_pacer",
+          "ms": 45000,
+          "params": {
+            "inhaleMs": 4000,
+            "exhaleMs": 6000
+          }
+        },
+        {
+          "drill": "lights_out",
+          "ms": 40000,
+          "params": {
+            "trials": 5
+          }
+        },
+        {
+          "drill": "aim_hold",
+          "ms": 55000,
+          "params": {}
+        },
+        {
+          "drill": "intention",
+          "ms": 40000,
+          "params": {
             "prompt": "One thing to hold on to.",
-            "hint": "The first thing you will look at when it starts." } }
+            "hint": "The first thing you will look at when it starts.",
+            "moves": "sport",
+            "closing": "none"
+          }
+        }
       ]
     }
   ]

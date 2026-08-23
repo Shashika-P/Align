@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'first_moves.dart';
+
 /// Which half of the app a protocol belongs to.
 enum Track { study, sport, quick }
 
@@ -94,6 +96,20 @@ class Protocol {
   final String blurb;
   final int totalMs;
   final List<DrillSlot> slots;
+
+  /// The intention slot, which every protocol has exactly one of.
+  DrillSlot get intentionSlot =>
+      slots.firstWhere((s) => s.drillId == DrillIds.intention);
+
+  /// Which set of one-tap first moves this protocol offers, and which question
+  /// the block earns at the end. Both are content decisions, so both live in
+  /// the JSON beside the protocol they belong to.
+  String get moveSet => intentionSlot.param<String>('moves', 'recall');
+  String get closingKind => intentionSlot.param<String>('closing', 'recall');
+  String? get moveHint {
+    final h = intentionSlot.param<String>('hint', '');
+    return h.isEmpty ? null : h;
+  }
 
   /// True when nothing here measures the person. Used by the stress branch.
   bool get isRestorative =>
@@ -211,6 +227,21 @@ class ProtocolRepository {
       throw ProtocolError(
         '${p.id}: slots sum to ${sum}ms but totalMs is ${p.totalMs}ms',
       );
+    }
+
+    // The learning layer is content too, so it is validated like content.
+    // A typo in "moves" would silently fall back to the generic set and the
+    // maths protocol would start suggesting recall, which is precisely the
+    // borrowing this app is not allowed to do.
+    final intention = p.slots.last;
+    final moves = intention.param<String>('moves', 'recall');
+    if (!MoveSets.all.contains(moves)) {
+      throw ProtocolError('${p.id}: unknown move set "$moves"');
+    }
+    const closings = {'recall', 'stuck', 'none'};
+    final closing = intention.param<String>('closing', 'recall');
+    if (!closings.contains(closing)) {
+      throw ProtocolError('${p.id}: unknown closing question "$closing"');
     }
 
     // Every protocol ends by handing off. Without this a warm-up is just a

@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:align/core/first_moves.dart';
 import 'package:align/core/strings.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -94,7 +95,10 @@ void main() {
   /// around the test.
   bool governed(File f) {
     if (!f.path.endsWith('.dart')) return false;
+    // The string table and the first-move library are both copy, whether or
+    // not they import Flutter.
     if (f.path.endsWith('strings.dart')) return true;
+    if (f.path.endsWith('first_moves.dart')) return true;
     return f.readAsStringSync().contains("package:flutter/material.dart");
   }
 
@@ -143,12 +147,13 @@ void main() {
       S.handoffMoveTitle,
       S.lockoutHeadline,
       S.lockoutExit,
-      S.returnQuestion,
-      S.returnYes,
-      S.returnNo,
-      S.returnAfterYes,
-      S.returnAfterNo,
-      S.returnSkip,
+      S.closingRecallTitle,
+      S.closingStuckTitle,
+      S.closingSkip,
+      S.closingDone,
+      S.movesLabel,
+      S.movesIllusion,
+      S.leaveProtocol,
       S.lightsIntro,
       S.lightsEarly,
       S.lightsGuess,
@@ -199,13 +204,38 @@ void main() {
     }
   });
 
-  test('the two return answers are worded as equals', () {
-    // One of them is not the good one. If the copy ever starts congratulating
-    // "Yes" and consoling "Not really", the question becomes a test.
-    expect(S.returnAfterYes.length, lessThan(60));
-    expect(S.returnAfterNo.length, lessThan(60));
-    expect(S.returnAfterNo.toLowerCase().contains('sorry'), isFalse);
-    expect(S.returnAfterYes.toLowerCase().contains('well done'), isFalse);
+  test('the closing question is about the material, not the person', () {
+    // It replaced "Did it land?" for exactly this reason.
+    for (final line in [S.closingRecallTitle, S.closingRecallBody,
+        S.closingStuckTitle, S.closingStuckBody]) {
+      final l = line.toLowerCase();
+      for (final word in ['did you', 'were you', 'productive', 'well']) {
+        expect(l.contains(word), isFalse, reason: '"$line" contains "$word"');
+      }
+    }
+  });
+
+  test('coming up empty is offered without a verdict attached', () {
+    final skip = S.closingSkip.toLowerCase();
+    for (final word in ['sorry', 'nothing learned', 'again', 'shame']) {
+      expect(skip.contains(word), isFalse);
+    }
+  });
+
+  test('the first-move suggestions ask for retrieval, not rereading', () {
+    // The old default hint was "Open the book to page 82" — a cue for the
+    // lowest-utility technique in the literature, sitting in the one field
+    // that decides what the next hour looks like.
+    expect(FirstMoves.looksPassive(S.handoffMoveHint), isFalse);
+    for (final set in MoveSets.all) {
+      for (final move in FirstMoves.forSet(set)) {
+        expect(
+          FirstMoves.looksPassive(move.text),
+          isFalse,
+          reason: 'suggested move "${move.text}" is a passive cue',
+        );
+      }
+    }
   });
 
   test('templates fill cleanly and leave no placeholder behind', () {

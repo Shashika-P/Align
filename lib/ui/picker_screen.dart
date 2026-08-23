@@ -10,13 +10,15 @@ import 'settings_screen.dart';
 /// The picker, without becoming a menu.
 ///
 /// UX rule 1 still stands: a menu is a decision, and decisions are the thing
-/// being removed. So the default path has none — a cold open goes straight
-/// into the protocol you used last, behind a card you can tap once to change.
-/// Do the same thing every day and you never see this screen.
+/// being removed. So the default path has none — a cold open goes straight into
+/// the protocol you used last, behind a card you can tap once to change. Do the
+/// same thing every day and you never see this screen.
 ///
-/// When you do see it: Quick ready first, then what you actually use, then the
-/// two tracks. Never an alphabetical list of twenty things.
-class PickerScreen extends StatelessWidget {
+/// When you do see it, it is **two levels deep at most**. The first level is
+/// three things: what you were doing, quick ready, and the two tracks. A single
+/// scroll of twenty-two rows was the exact menu this rule exists to prevent —
+/// it shipped in v2 and it was wrong.
+class PickerScreen extends StatefulWidget {
   const PickerScreen({
     super.key,
     required this.repository,
@@ -33,60 +35,26 @@ class PickerScreen extends StatelessWidget {
   final void Function(Protocol) onChosen;
 
   @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    final palette = Palette.neutral;
-    final quick = repository.forTrack(Track.quick);
-    final used = recents
-        .mostUsed()
-        .map(repository.byId)
-        .whereType<Protocol>()
-        .where((p) => p.track != Track.quick)
-        .toList();
-    final lastPlan = recents.lastPlanIfFresh(nowMs);
+  State<PickerScreen> createState() => _PickerScreenState();
+}
 
+class _PickerScreenState extends State<PickerScreen> {
+  Track? _open;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = Palette.neutral;
     return Scaffold(
       backgroundColor: palette.background,
       body: SafeArea(
         child: Stack(
           children: [
-            ListView(
-              padding: const EdgeInsets.fromLTRB(28, 28, 28, 40),
-              children: [
-                if (lastPlan != null) ...[
-                  Text(
-                    S.fill(S.continuityLast, {'plan': lastPlan}),
-                    style: t.bodyMedium?.copyWith(
-                      color: palette.textDim.withValues(alpha: 0.7),
-                    ),
-                  ),
-                  const SizedBox(height: 22),
-                ],
-                Text(S.pickerFirstRun, style: t.displaySmall),
-                const SizedBox(height: 28),
-
-                _Header(S.pickerQuick, palette),
-                for (final p in quick)
-                  _Row(palette: palette, protocol: p, onTap: onChosen,
-                      emphasised: p.id == 'quick_ready'),
-
-                if (used.isNotEmpty) ...[
-                  const SizedBox(height: 26),
-                  _Header(S.pickerRecent, palette),
-                  for (final p in used)
-                    _Row(palette: palette, protocol: p, onTap: onChosen),
-                ],
-
-                const SizedBox(height: 26),
-                _Header(S.pickerStudy, palette),
-                for (final p in repository.forTrack(Track.study))
-                  _Row(palette: palette, protocol: p, onTap: onChosen),
-
-                const SizedBox(height: 26),
-                _Header(S.pickerSport, palette),
-                for (final p in repository.forTrack(Track.sport))
-                  _Row(palette: palette, protocol: p, onTap: onChosen),
-              ],
+            AnimatedSwitcher(
+              duration: kFade,
+              switchInCurve: kAlignCurve,
+              child: _open == null
+                  ? _topLevel(context, palette)
+                  : _trackLevel(context, palette, _open!),
             ),
             Positioned(
               top: 4,
@@ -95,7 +63,7 @@ class PickerScreen extends StatelessWidget {
                 icon: Icon(Icons.circle_outlined, size: 16, color: palette.grid),
                 onPressed: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
-                    builder: (_) => SettingsScreen(settings: settings),
+                    builder: (_) => SettingsScreen(settings: widget.settings),
                   ),
                 ),
               ),
@@ -105,6 +73,142 @@ class PickerScreen extends StatelessWidget {
       ),
     );
   }
+
+  Widget _topLevel(BuildContext context, Palette palette) {
+    final t = Theme.of(context).textTheme;
+    final quick = widget.repository.byId('quick_ready');
+    final used = widget.recents
+        .mostUsed(limit: 2)
+        .map(widget.repository.byId)
+        .whereType<Protocol>()
+        .toList();
+
+    // Two possible continuity lines, and the retrieval one wins when it
+    // exists: what a person produced last time is worth more to them than what
+    // they intended to do.
+    final recall = widget.recents.lastRecallIfFresh(widget.nowMs);
+    final plan = widget.recents.lastPlanIfFresh(widget.nowMs);
+
+    return ListView(
+      key: const ValueKey('top'),
+      padding: const EdgeInsets.fromLTRB(28, 34, 28, 40),
+      children: [
+        if (recall != null)
+          _Continuity(S.fill(S.continuityRecall, {'recall': '“$recall”'}), palette)
+        else if (plan != null)
+          _Continuity(S.fill(S.continuityLast, {'plan': plan}), palette),
+        Text(S.pickerFirstRun, style: t.displaySmall),
+        const SizedBox(height: 26),
+
+        if (quick != null)
+          _Row(
+            palette: palette,
+            title: quick.name,
+            blurb: quick.blurb,
+            trailing: _duration(quick.totalMs),
+            emphasised: true,
+            onTap: () => widget.onChosen(quick),
+          ),
+
+        if (used.isNotEmpty) ...[
+          const SizedBox(height: 22),
+          _Header(S.pickerRecent, palette),
+          for (final p in used)
+            _Row(
+              palette: palette,
+              title: p.name,
+              blurb: p.blurb,
+              trailing: _duration(p.totalMs),
+              onTap: () => widget.onChosen(p),
+            ),
+        ],
+
+        const SizedBox(height: 22),
+        _Row(
+          palette: palette,
+          title: S.pickerStudy,
+          blurb: S.pickerStudyBlurb,
+          trailing: '${widget.repository.forTrack(Track.study).length}',
+          onTap: () => setState(() => _open = Track.study),
+        ),
+        _Row(
+          palette: palette,
+          title: S.pickerSport,
+          blurb: S.pickerSportBlurb,
+          trailing: '${widget.repository.forTrack(Track.sport).length}',
+          onTap: () => setState(() => _open = Track.sport),
+        ),
+      ],
+    );
+  }
+
+  Widget _trackLevel(BuildContext context, Palette palette, Track track) {
+    final t = Theme.of(context).textTheme;
+    final items = [
+      ...widget.repository.forTrack(track),
+      // The two quiet ones live at the bottom of the study list, where someone
+      // who needs them will find them without having to be told they might.
+      if (track == Track.study)
+        ...widget.repository
+            .forTrack(Track.quick)
+            .where((p) => p.id != 'quick_ready'),
+    ];
+
+    return ListView(
+      key: ValueKey('track_${track.name}'),
+      padding: const EdgeInsets.fromLTRB(28, 20, 28, 40),
+      children: [
+        TextButton(
+          onPressed: () => setState(() => _open = null),
+          style: TextButton.styleFrom(
+            padding: EdgeInsets.zero,
+            alignment: Alignment.centerLeft,
+            foregroundColor: palette.textDim,
+          ),
+          child: Text(S.pickerBack, style: t.bodyMedium),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          track == Track.study ? S.pickerStudy : S.pickerSport,
+          style: t.displaySmall,
+        ),
+        const SizedBox(height: 22),
+        for (final p in items)
+          _Row(
+            palette: palette,
+            title: p.name,
+            blurb: p.blurb,
+            trailing: _duration(p.totalMs),
+            onTap: () => widget.onChosen(p),
+          ),
+      ],
+    );
+  }
+
+  static String _duration(int totalMs) {
+    final seconds = (totalMs / 1000).round();
+    if (seconds < 60) return '${seconds}s';
+    final m = seconds ~/ 60;
+    final s = seconds % 60;
+    return s == 0 ? '${m}m' : '${m}m ${s}s';
+  }
+}
+
+class _Continuity extends StatelessWidget {
+  const _Continuity(this.text, this.palette);
+  final String text;
+  final Palette palette;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 22),
+    child: Text(
+      text,
+      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+        color: palette.textDim.withValues(alpha: 0.7),
+      ),
+    ),
+  );
 }
 
 class _Header extends StatelessWidget {
@@ -128,24 +232,27 @@ class _Header extends StatelessWidget {
 class _Row extends StatelessWidget {
   const _Row({
     required this.palette,
-    required this.protocol,
+    required this.title,
+    required this.blurb,
+    required this.trailing,
     required this.onTap,
     this.emphasised = false,
   });
 
   final Palette palette;
-  final Protocol protocol;
-  final void Function(Protocol) onTap;
+  final String title;
+  final String blurb;
+  final String trailing;
+  final VoidCallback onTap;
   final bool emphasised;
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    final seconds = (protocol.totalMs / 1000).round();
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: InkWell(
-        onTap: () => onTap(protocol),
+        onTap: onTap,
         borderRadius: BorderRadius.circular(16),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
@@ -162,31 +269,24 @@ class _Row extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Expanded(child: Text(protocol.name, style: t.titleLarge)),
+                  Expanded(child: Text(title, style: t.titleLarge)),
                   Text(
-                    _duration(seconds),
+                    trailing,
                     style: t.bodyMedium?.copyWith(
                       color: palette.textDim.withValues(alpha: 0.55),
                     ),
                   ),
                 ],
               ),
-              if (protocol.blurb.isNotEmpty) ...[
+              if (blurb.isNotEmpty) ...[
                 const SizedBox(height: 5),
-                Text(protocol.blurb, style: t.bodyMedium),
+                Text(blurb, style: t.bodyMedium),
               ],
             ],
           ),
         ),
       ),
     );
-  }
-
-  static String _duration(int seconds) {
-    if (seconds < 60) return '${seconds}s';
-    final m = seconds ~/ 60;
-    final s = seconds % 60;
-    return s == 0 ? '${m}m' : '${m}m ${s}s';
   }
 }
 

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../core/first_moves.dart';
 import '../core/strings.dart';
 import '../core/theme.dart';
 import '../handoff/intention.dart';
@@ -23,6 +24,9 @@ class HandoffView extends StatefulWidget {
     required this.blockMinutes,
     required this.onCommitted,
     this.showObstacle = false,
+    this.moveSet = MoveSets.recall,
+    this.spacedGap = false,
+    this.hint,
   });
 
   final Palette palette;
@@ -31,6 +35,18 @@ class HandoffView extends StatefulWidget {
   /// The third field, from the fourth session onward. See [Intention.obstacle]
   /// for why it exists and why it waits.
   final bool showObstacle;
+
+  /// Which set of one-tap first moves to offer. Declared per protocol, because
+  /// the right first move for a maths sheet is not the right one for a
+  /// vocabulary list.
+  final String moveSet;
+
+  /// True when this protocol was last run two or more days ago, which promotes
+  /// a spacing move to the front of the list.
+  final bool spacedGap;
+
+  /// Placeholder for the first-move field, from the protocol.
+  final String? hint;
   final Future<void> Function(Intention) onCommitted;
 
   @override
@@ -38,6 +54,13 @@ class HandoffView extends StatefulWidget {
 }
 
 class _HandoffViewState extends State<HandoffView> {
+  @override
+  void initState() {
+    super.initState();
+    // The note under the field follows what is actually in the field.
+    _move.addListener(() => setState(() {}));
+  }
+
   final _goal = TextEditingController();
   final _move = TextEditingController();
   final _obstacle = TextEditingController();
@@ -108,12 +131,61 @@ class _HandoffViewState extends State<HandoffView> {
           const SizedBox(height: 14),
           _Field(
             controller: _move,
-            hint: S.handoffMoveHint,
+            hint: widget.hint ?? S.handoffMoveHint,
             palette: widget.palette,
             focusNode: _moveFocus,
             onSubmitted: (_) => widget.showObstacle
                 ? _obstacleFocus.requestFocus()
                 : _commit(),
+          ),
+          // The note appears at the moment the choice is being made, never in
+          // an onboarding screen, and it never blocks anything.
+          AnimatedSize(
+            duration: kFade,
+            curve: kAlignCurve,
+            alignment: Alignment.topLeft,
+            child: FirstMoves.looksPassive(_move.text)
+                ? Padding(
+                    padding: const EdgeInsets.only(top: 10),
+                    child: Text(
+                      S.movesIllusion,
+                      style: t.bodyMedium?.copyWith(
+                        color: widget.palette.textDim.withValues(alpha: 0.75),
+                      ),
+                    ),
+                  )
+                : const SizedBox(width: double.infinity, height: 0),
+          ),
+          const SizedBox(height: 18),
+          // Reducing the effort of the good move to a single tap is one of only
+          // two interventions shown to change what students actually do.
+          Text(
+            widget.spacedGap ? S.movesSpacedGap : S.movesLabel,
+            style: t.bodyMedium?.copyWith(
+              color: widget.palette.textDim.withValues(alpha: 0.55),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final m in FirstMoves.forSet(
+                widget.moveSet,
+                spacedGap: widget.spacedGap,
+              ))
+                _MoveChip(
+                  move: m,
+                  palette: widget.palette,
+                  onTap: () {
+                    _move.text = m.text;
+                    _move.selection = TextSelection.collapsed(
+                      offset: m.text.length,
+                    );
+                    FocusScope.of(context).unfocus();
+                  },
+                ),
+            ],
           ),
           if (widget.showObstacle) ...[
             const SizedBox(height: 40),
@@ -179,6 +251,42 @@ class _HandoffViewState extends State<HandoffView> {
               Text(_intention.obstacleSentence, style: t.titleLarge),
             ],
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A one-tap first move. Tapping fills the field; the person can still type
+/// anything they like over it, which keeps the choice theirs — and having a
+/// choice is itself an active ingredient, not decoration.
+class _MoveChip extends StatelessWidget {
+  const _MoveChip({
+    required this.move,
+    required this.palette,
+    required this.onTap,
+  });
+
+  final FirstMove move;
+  final Palette palette;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: palette.accentDim),
+        ),
+        child: Text(
+          move.text,
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+            color: palette.text.withValues(alpha: 0.9),
+          ),
         ),
       ),
     );

@@ -49,6 +49,8 @@ class ProtocolRunner extends StatefulWidget {
     required this.mood,
     required this.onCommitted,
     required this.onSwitchToReset,
+    required this.onLeave,
+    this.spacedGap = false,
   });
 
   final Protocol protocol;
@@ -58,6 +60,14 @@ class ProtocolRunner extends StatefulWidget {
   final Mood mood;
   final Future<void> Function(Intention) onCommitted;
   final VoidCallback onSwitchToReset;
+
+  /// INV-5 says there is always a working exit. Until now the protocol itself
+  /// did not have one — three minutes with no way out is a trap, however
+  /// short.
+  final VoidCallback onLeave;
+
+  /// True when this protocol was last run two or more days ago.
+  final bool spacedGap;
 
   @override
   State<ProtocolRunner> createState() => _ProtocolRunnerState();
@@ -162,6 +172,29 @@ class _ProtocolRunnerState extends State<ProtocolRunner>
                 switchInCurve: kAlignCurve,
                 switchOutCurve: kAlignCurve,
                 child: _viewForSlot(palette),
+              ),
+            ),
+            // INV-5. Small, dim, always there, and it costs nothing to take.
+            Positioned(
+              top: 2,
+              left: 4,
+              child: TextButton(
+                onPressed: widget.onLeave,
+                style: TextButton.styleFrom(
+                  foregroundColor: palette.textDim.withValues(alpha: 0.45),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                child: Text(
+                  S.leaveProtocol,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: palette.textDim.withValues(alpha: 0.45),
+                  ),
+                ),
               ),
             ),
             if (_resetOffered && !_isIntentionSlot)
@@ -337,6 +370,9 @@ class _ProtocolRunnerState extends State<ProtocolRunner>
           palette: palette,
           blockMinutes: widget.settings.blockMinutes,
           showObstacle: widget.recents.showObstacleField,
+          moveSet: widget.protocol.moveSet,
+          hint: widget.protocol.moveHint,
+          spacedGap: widget.spacedGap,
           onCommitted: (intention) async {
             _persist();
             await widget.recents.countSession();

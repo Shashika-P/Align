@@ -30,10 +30,36 @@ class S {
   static const pickerRecent = 'Where you left off';
   static const pickerChange = 'Something else';
   static const pickerFirstRun = 'What are you getting ready for?';
+  static const pickerStudyBlurb = 'Reading, problems, memorising, exams.';
+  static const pickerSportBlurb = 'From cricket to esports.';
+  static const pickerBack = 'Back';
   static const resumeStarting = 'Starting {name}';
 
   // --- continuity (v1.1) ---
   static const continuityLast = 'Last time: {plan}';
+
+  /// The personalised feedback loop. Carpenter's review found that telling
+  /// students a technique works does not change what they do — but showing
+  /// them what it produced for them does. This line is that, and it is the
+  /// only evidence the app ever offers.
+  static const continuityRecall = 'Last time you finished with: {recall}';
+
+  // --- first moves ---
+  static const movesLabel = 'Or take one of these';
+  static const movesIllusion = 'Reading it again feels like more than it is.';
+  static const movesSpacedGap = 'It has been a few days. Old material first is '
+      'worth more than new.';
+
+  // --- the closing retrieval ---
+  static const closingRecallTitle = 'Without looking.';
+  static const closingRecallBody =
+      'One thing you can say now that you could not an hour ago.';
+  static const closingRecallHint = 'A sentence is plenty';
+  static const closingStuckTitle = 'One line.';
+  static const closingStuckBody = 'Which step did you get stuck on?';
+  static const closingStuckHint = 'So next time starts there';
+  static const closingSkip = 'Nothing comes to mind';
+  static const closingDone = 'That is the part that stays.';
 
   // --- breath ---
   static const groundingHint = 'Tap at the top and the bottom of the breath.';
@@ -123,9 +149,15 @@ class S {
   static const handoffSubtitle = 'For the next {minutes} minutes.';
   static const handoffGoalHint = 'Finish chapter 4';
   static const handoffMoveTitle = 'First move?';
-  static const handoffMoveHint = 'Open the book to page 82';
+  // Not "open the book to page 82" any more. That was a cue for rereading —
+  // rated low utility, and the thing people already do too much of.
+  static const handoffMoveHint = 'Write down what I already remember';
   static const handoffMoveWhy = 'The small one. The one that takes ten seconds.';
   static const handoffConfirm = 'I’m ready';
+
+  /// INV-5, applied to the protocol itself. Three minutes with no way out is
+  /// a trap, however short a one.
+  static const leaveProtocol = 'Not now';
 
   // --- lockout ---
   static const lockoutHeadline = 'Time to run.';
@@ -135,14 +167,12 @@ class S {
   static const lockoutFocusMode = 'Silence notifications';
   static const lockoutNothingHere = 'Nothing here until then.';
 
-  // --- return (v1.1 rewording) ---
-  static const returnQuestion = 'How did that block go?';
-  static const returnYes = 'It went';
-  static const returnNo = 'Not really';
-  static const returnSkip = 'Rather not say';
-  static const returnAfterYes = 'Good. Same again when you need it.';
-  static const returnAfterNo = 'That happens. The next one is its own thing.';
-  static const returnAfterSkip = 'Fair enough.';
+  // --- return: the closing retrieval ---
+  //
+  // This replaced "Did it land?" outright. That question put a verdict on the
+  // person at the moment they were most likely to be tired of themselves, and
+  // it produced nothing. This one is about the material, and what it produces
+  // is the only evidence the app ever shows anybody.
 
   // --- settings ---
   static const settingsTitle = 'Align';

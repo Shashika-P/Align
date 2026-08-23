@@ -1,5 +1,38 @@
 # Changelog
 
+## 3.0.0 — 2026-08-22
+
+The learning layer. Align was a good answer to *starting* and did nothing about
+the forty-five minutes after the hand-off — which is where the study evidence
+actually lives. Full reasoning in `docs/LEARNING_LAYER.md`.
+
+- **One-tap first moves.** Four suggestions above the first-move field,
+  matched to the protocol. Telling students what works is documented as *not
+  sufficient*; reducing the effort of doing it is one of only two things that
+  moved behaviour, so the good move is now already written.
+- **The default placeholder changed.** It was "Open the book to page 82" — a
+  cue for rereading, rated low utility, sitting in the one field that decides
+  what the next hour looks like.
+- **The fluency guard.** One dim line under the field when what has been typed
+  looks like rereading. Never blocks, never red, and it distinguishes
+  rereading from a first reading, which an earlier draft did not.
+- **The closing retrieval replaces "Did it land?"** entirely. Post-testing beat
+  pre-testing in a head-to-head (d = 0.74 against 0.35, with transfer 0.32
+  against −0.01), so the retrieval goes at the end of the block, not the start.
+  The question is now about the material rather than the person.
+- **The feedback loop.** What you retrieved comes back once at the top of the
+  next session. Personalised feedback is the other of the two interventions
+  that worked.
+- **Domain-specific sets.** Maths gets no retrieval suggestion at all —
+  retrieval for mathematics came out at g = 0.18 with a CI crossing zero — and
+  ends with "which step did you get stuck on?" instead. Enforced by a test.
+- **Spacing.** A two-day gap since the last run of a protocol promotes a
+  spacing move to the front of the suggestions.
+- **The picker is two levels.** v2 shipped twenty-two protocols in one scroll,
+  which is exactly the menu UX rule 1 exists to prevent.
+- **A running protocol has an exit.** INV-5 promised one; only the lockout
+  screen had it. Three minutes with no way out is still a trap.
+
 ## 2.1.0 — 2026-08-22
 
 The drill library is complete: eleven engines, twenty-two protocols, eleven

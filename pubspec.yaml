@@ -1,7 +1,7 @@
 name: align
 description: A warm-up that hands you off into the thing you are about to do.
 publish_to: 'none'
-version: 2.1.0+3
+version: 3.0.0+4
 
 environment:
   # Color.withValues() needs Dart 3.6 / Flutter 3.27 or newer.

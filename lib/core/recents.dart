@@ -52,6 +52,60 @@ class Recents {
     await _store.setInt(_kPlanAt, nowMs);
   }
 
+  static const _kRecall = 'last_recall';
+  static const _kRecallAt = 'last_recall_at_ms';
+  static const _kUsedAt = 'protocol_used_at';
+
+  /// What the person retrieved at the end of the last block.
+  ///
+  /// This is the feedback half of the only two interventions that have been
+  /// shown to change study behaviour: reduce the effort, then show the person
+  /// what it produced *for them*. It is not a score and there is no history —
+  /// one line, from the last block, shown once.
+  Future<void> setLastRecall(String recall, int nowMs) async {
+    await _store.setString(_kRecall, recall);
+    await _store.setInt(_kRecallAt, nowMs);
+  }
+
+  String? lastRecallIfFresh(int nowMs) {
+    final r = _store.getString(_kRecall);
+    final at = _store.getInt(_kRecallAt);
+    if (r == null || r.trim().isEmpty || at == null) return null;
+    if (nowMs - at > planFreshnessMs) return null;
+    return r.trim();
+  }
+
+  /// When each protocol was last run, so the app can tell a same-day repeat
+  /// from a genuine gap. Distributed practice is one of only two techniques
+  /// rated high utility, and a gap is exactly when it becomes the best
+  /// available move.
+  int? lastUsedAt(String protocolId) {
+    final raw = _store.getString(_kUsedAt);
+    if (raw == null) return null;
+    for (final part in raw.split(',')) {
+      final bits = part.split(':');
+      if (bits.length == 2 && bits[0] == protocolId) return int.tryParse(bits[1]);
+    }
+    return null;
+  }
+
+  Future<void> markUsed(String protocolId, int nowMs) async {
+    final raw = _store.getString(_kUsedAt) ?? '';
+    final entries = <String, int>{};
+    for (final part in raw.split(',')) {
+      final bits = part.split(':');
+      if (bits.length == 2) {
+        final v = int.tryParse(bits[1]);
+        if (v != null) entries[bits[0]] = v;
+      }
+    }
+    entries[protocolId] = nowMs;
+    await _store.setString(
+      _kUsedAt,
+      entries.entries.map((e) => '${e.key}:${e.value}').join(','),
+    );
+  }
+
   /// The continuity line, or null when there is nothing recent enough to say.
   String? lastPlanIfFresh(int nowMs) {
     final plan = _store.getString(_kPlan);

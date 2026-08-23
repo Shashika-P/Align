@@ -27,16 +27,22 @@ class LockoutService {
   static const _kGoal = 'lock_goal';
   static const _kMove = 'lock_first_move';
   static const _kObstacle = 'lock_obstacle';
+  static const _kClosing = 'lock_closing_kind';
   static const _kAskLanded = 'ask_did_it_land';
 
   /// Start a block of [minutes], holding the plan for the return screen.
-  Future<void> begin(Intention intention, int minutes) async {
+  Future<void> begin(
+    Intention intention,
+    int minutes, {
+    String closingKind = 'recall',
+  }) async {
     final now = _clock.nowMillis();
     await _store.setInt(_kSetAt, now);
     await _store.setInt(_kUntil, now + minutes * 60 * 1000);
     await _store.setString(_kGoal, intention.goal);
     await _store.setString(_kMove, intention.firstMove);
     await _store.setString(_kObstacle, intention.obstacle);
+    await _store.setString(_kClosing, closingKind);
     await _store.setBool(_kAskLanded, true);
   }
 
@@ -72,22 +78,33 @@ class LockoutService {
     await _store.setBool(_kAskLanded, false);
   }
 
-  /// True once the block has run its course and the return question is due.
-  bool get shouldAskDidItLand =>
+  /// Which closing question this block earned. Recall for most material;
+  /// something else where the recall evidence does not reach. See
+  /// `docs/LEARNING_LAYER.md`.
+  String get closingKind => _store.getString(_kClosing) ?? 'recall';
+
+  /// True once the block has run its course and the closing question is due.
+  /// A protocol whose closing kind is "none" still passes through here — the
+  /// return screen finishes it silently rather than asking.
+  bool get hasClosingQuestion =>
       (_store.getBool(_kAskLanded) ?? false) && !isLocked;
 
-  /// Answer the single return question. Nothing is stored beyond this — no
-  /// history, no chart, no streak. UX rule 3.
+  /// Close out the block. Nothing is stored beyond the one line the person
+  /// retrieved — no history, no chart, no streak. UX rule 3.
   ///
-  /// [landed] is null when the person chose "rather not say". All three
-  /// answers do exactly the same thing, which is the point: the question is a
-  /// report on the block, not a verdict on the person.
-  Future<void> answerDidItLand(bool? landed) async {
+  /// The old version of this asked "did it land?", which put a verdict on the
+  /// person at the one moment they were most likely to be tired of themselves.
+  /// The closing question is now about the material instead, which is both
+  /// kinder and the higher-value question: post-testing beat pre-testing
+  /// (d = 0.74 against 0.35) in a direct comparison, so the retrieval belongs
+  /// at the end of the block rather than the start.
+  Future<void> finishReturn() async {
     await _store.setBool(_kAskLanded, false);
     await _store.remove(_kUntil);
     await _store.remove(_kSetAt);
     await _store.remove(_kGoal);
     await _store.remove(_kMove);
     await _store.remove(_kObstacle);
+    await _store.remove(_kClosing);
   }
 }

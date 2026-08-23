@@ -18,7 +18,7 @@ void main() {
   test('a fresh install is not locked', () {
     expect(lock.isLocked, isFalse);
     expect(lock.remaining(), Duration.zero);
-    expect(lock.shouldAskDidItLand, isFalse);
+    expect(lock.hasClosingQuestion, isFalse);
   });
 
   test('the block runs its length and then releases', () async {
@@ -30,7 +30,7 @@ void main() {
 
     clock.advance(const Duration(seconds: 1));
     expect(lock.isLocked, isFalse);
-    expect(lock.shouldAskDidItLand, isTrue);
+    expect(lock.hasClosingQuestion, isTrue);
   });
 
   test('INV-5: the exit always works and asks nothing on the way out', () async {
@@ -40,7 +40,7 @@ void main() {
 
     expect(lock.isLocked, isFalse);
     expect(
-      lock.shouldAskDidItLand,
+      lock.hasClosingQuestion,
       isFalse,
       reason: 'leaving early is not something to be questioned about',
     );
@@ -51,11 +51,11 @@ void main() {
     expect(lock.heldIntention().goal, 'Finish chapter 4');
 
     clock.advance(const Duration(minutes: 25));
-    await lock.answerDidItLand(true);
+    await lock.finishReturn();
 
     expect(lock.heldIntention().goal, '');
     expect(
-      lock.shouldAskDidItLand,
+      lock.hasClosingQuestion,
       isFalse,
       reason: 'no history, no chart, no streak — UX rule 3',
     );
@@ -90,7 +90,7 @@ void main() {
     expect(lock.heldIntention().obstacle, 'checking my phone');
 
     clock.advance(const Duration(minutes: 45));
-    await lock.answerDidItLand(null);
+    await lock.finishReturn();
     expect(lock.heldIntention().obstacle, '');
   });
 
