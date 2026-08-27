@@ -23,6 +23,7 @@ import 'ui/onboarding_screen.dart';
 import 'ui/picker_screen.dart';
 import 'ui/protocol_runner.dart';
 import 'ui/return_view.dart';
+import 'ui/why_screen.dart';
 
 class AlignApp extends StatelessWidget {
   const AlignApp({
@@ -79,7 +80,7 @@ class AlignApp extends StatelessWidget {
   );
 }
 
-enum _Stage { firstRun, resume, picker, mood, running, cueAsk }
+enum _Stage { firstRun, resume, picker, mood, running, why, cueAsk }
 
 /// Decides what a cold open shows.
 ///
@@ -242,6 +243,20 @@ class _AlignRootState extends State<AlignRoot> {
   bool get _cueIsDue =>
       widget.cue.shouldAsk(blocksCompleted: widget.ledger.blocks);
 
+  /// Offered once, unprompted, after the first block anybody finishes.
+  ///
+  /// It takes precedence over the cue question, and the cue waits a block
+  /// because of it. The reward for finishing an hour should be an explanation,
+  /// not a queue of two things the app wants.
+  bool get _whyIsDue => !widget.settings.seenWhy && widget.ledger.blocks >= 1;
+
+  /// Whichever screen the finished block has earned, in order.
+  _Stage get _afterBlock => _whyIsDue
+      ? _Stage.why
+      : _cueIsDue
+          ? _Stage.cueAsk
+          : _Stage.picker;
+
   void _refresh() => setState(() {});
 
   @override
@@ -270,9 +285,20 @@ class _AlignRootState extends State<AlignRoot> {
         lockout: widget.lockout,
         onAnswered: () {
           if (!mounted) return;
-          setState(() => _stage = _cueIsDue ? _Stage.cueAsk : _Stage.picker);
+          setState(() => _stage = _afterBlock);
         },
         onRecalled: _recorded,
+      );
+    }
+
+    if (_stage == _Stage.why) {
+      return WhyScreen(
+        reduceMotion: widget.settings.reduceMotion,
+        onDone: () async {
+          await widget.settings.markWhySeen();
+          if (!mounted) return;
+          setState(() => _stage = _cueIsDue ? _Stage.cueAsk : _Stage.picker);
+        },
       );
     }
 
@@ -292,6 +318,7 @@ class _AlignRootState extends State<AlignRoot> {
 
     switch (_stage) {
       case _Stage.firstRun:
+      case _Stage.why:
       case _Stage.cueAsk:
       case _Stage.picker:
         return PickerScreen(

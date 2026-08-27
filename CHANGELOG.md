@@ -1,5 +1,43 @@
 # Changelog
 
+## 5.1.0 — 2026-08-27
+
+The last big item on the not-built list, and the sequencing rule it forced.
+
+**"The switch you did not make."** Offered once, unprompted, after the first
+block anybody finishes: three short passages on task-set reconfiguration
+(Rogers & Monsell) and attention residue (Leroy), and what the three minutes
+actually did about them. 161 words. Both mechanisms are attributed, because an
+explanation that names its sources is the thing people pass on and an
+unattributed one is a wellness slogan.
+
+The order is the whole design. Every app in this category opens with its
+explanation — a neuroscience carousel in front of somebody who has felt nothing
+yet and is looking for the skip button. Told there it is a claim to be taken on
+trust; told after an hour that already happened it is an account of something
+the person recognises. It is also the app's most plausible organic-growth
+surface, for a reason unrelated to growth: insight gets screenshotted,
+instruction gets skipped.
+
+It ends on *"Nothing about you changed. The switch happened somewhere it cost
+less."* That is the honest account of what Align does, it is sufficient, and a
+test now asserts the sentence is still there — this is the one screen in the
+app where every persuasive thing that could be said is a sentence INV-7
+forbids.
+
+**The cue now waits for the second block.** Both post-block screens were
+landing on the same person on the same evening, which turns the reward for
+finishing an hour into a queue of two things the app wants. The first block
+earns the explanation; the cue question waits. That also puts the question to
+somebody who has already come back once without being asked — the only person
+whose yes is worth having, since a cue accepted by someone who never returns is
+just a notification nobody wanted.
+
+**Also:** the explanation lives permanently in settings afterwards. Something
+the app says once and can never be asked to repeat is a thing people write
+reviews about. It is deliberately *not* offered on a cold open, even when still
+owed: someone opening Align is opening it to start.
+
 ## 5.0.0 — 2026-08-27
 
 The three levers that were named as missing, plus a correction to how a block

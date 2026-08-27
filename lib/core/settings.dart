@@ -13,6 +13,7 @@ class Settings extends ChangeNotifier {
   static const _kHaptics = 'haptics_on';
   static const _kReduceMotion = 'reduce_motion';
   static const _kSeenFirstRun = 'seen_first_run';
+  static const _kSeenWhy = 'seen_why';
 
   static const blockOptions = [25, 45, 50, 90];
 
@@ -32,6 +33,16 @@ class Settings extends ChangeNotifier {
 
   Future<void> markFirstRunSeen() async {
     await _store.setBool(_kSeenFirstRun, true);
+    notifyListeners();
+  }
+
+  /// The explanation screen is offered once, unprompted, after a block has
+  /// actually been finished. After that it stays in settings and is never
+  /// pushed at anybody again.
+  bool get seenWhy => _store.getBool(_kSeenWhy) ?? false;
+
+  Future<void> markWhySeen() async {
+    await _store.setBool(_kSeenWhy, true);
     notifyListeners();
   }
 

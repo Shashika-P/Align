@@ -241,6 +241,50 @@ class S {
   static const settingsHaptics = 'Vibration';
   static const settingsReduceMotion = 'Reduce motion';
   static const settingsAbout = 'About';
+  static const settingsWhy = 'Read why this works';
+
+  // --- why it works: offered once, after a block has been finished ---
+  //
+  // Placed *after* the experience on purpose. Told first, this is a claim
+  // somebody has to take on trust and skip past to reach the app. Told after
+  // an hour they actually got through, it is an explanation of something they
+  // have already felt — and an explanation is the part people screenshot.
+  //
+  // The last two sentences of `whyThree` are the ones that keep INV-7. The
+  // honest account of Align is that it moved a cost, not that it changed
+  // anybody, and the moment the app starts implying otherwise it has joined
+  // the category it was written against.
+  static const whyTitle = 'The switch you did not make';
+  static const whyKicker = 'Two minutes of reading, offered once.';
+
+  static const whyOneLabel = 'the switch';
+  static const whyOne =
+      'Moving between two kinds of task is not a decision, it is a '
+      'reconfiguration. Rogers and Monsell timed it: even when people knew '
+      'the switch was coming and were given time to prepare, the first '
+      'stretch after it stayed slower than the rest. That cost is usually '
+      'paid inside the first ten minutes of studying, while you are already '
+      'trying to work.';
+
+  static const whyTwoLabel = 'the residue';
+  static const whyTwo =
+      'Leroy named the other half of it. Part of your attention stays with '
+      'the previous task, particularly when you left that task unfinished, '
+      'so opening a book straight after a phone is not a beginning. It is a '
+      'second task running on whatever capacity the first one did not give '
+      'back.';
+
+  static const whyThreeLabel = 'the three minutes';
+  static const whyThree =
+      'The warm-up moved that reconfiguration to before the hour instead of '
+      'inside it, and the sentence you wrote gave the first minute somewhere '
+      'to go. Nothing about you changed. The switch happened somewhere it '
+      'cost less.';
+
+  static const whyFooter =
+      'That is the whole idea. There is nothing else here to unlock.';
+  static const whyClose = 'Back';
+
   static const aboutBody =
       'Three minutes to change gear, then a plan, then the phone goes down.\n\n'
       'Align does not block other apps. It only closes itself, so the one '

@@ -8,6 +8,7 @@ import '../core/strings.dart';
 import '../core/theme.dart';
 import 'fx/atmosphere.dart';
 import 'fx/effects.dart';
+import 'why_screen.dart';
 
 /// Four choices and a paragraph. Anything more would be a menu.
 class SettingsScreen extends StatefulWidget {
@@ -167,6 +168,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ],
 
               const SizedBox(height: 30),
+              const Hairline(palette: palette),
+              const SizedBox(height: 20),
+              // Offered once after the first block, and it lives here
+              // afterwards. Something the app said once and can never be asked
+              // to say again is a thing people ask about in reviews.
+              Press(
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => WhyScreen(
+                      reduceMotion: s.reduceMotion,
+                      onDone: () => Navigator.of(context).pop(),
+                    ),
+                  ),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  child: Text(S.settingsWhy, style: t.bodyLarge),
+                ),
+              ),
+              const SizedBox(height: 22),
               const Hairline(palette: palette),
               const SizedBox(height: 20),
               Text(S.settingsAbout, style: t.labelSmall),

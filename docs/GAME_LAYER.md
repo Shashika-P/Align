@@ -220,17 +220,21 @@ month of retention.
 
 Ordered by how much each would move the number:
 
-1. **The "why that worked" screen** after the first block — three short
-   paragraphs on task-set switching and attention residue, offered *after* the
-   experience. Most likely organic-growth surface in the app, because insight is
-   what gets screenshotted and instruction is what gets skipped.
-2. **Task-based blocks** ("until it's done") — the top request from the
+1. **Task-based blocks** ("until it's done") — the top request from the
    neurodivergent-user research.
-3. **Phase 2 mechanic rotation** — the answer to the documented three-week
+2. **Phase 2 mechanic rotation** — the answer to the documented three-week
    habituation curve.
-4. **A real typeface.** Everything here is set in the platform default. A
+3. **A real typeface.** Everything here is set in the platform default. A
    licensed variable font is roughly 200 KB and is the last obvious step
    between this and looking expensive.
+
+**Built in v5.1: the "why that worked" screen** (`lib/ui/why_screen.dart`).
+Three passages on task-set reconfiguration and attention residue, offered once
+after the first finished block and permanently available in settings after
+that. It ends on *"Nothing about you changed. The switch happened somewhere it
+cost less"* — the only account of itself INV-7 permits, and the reason a test
+now guards that sentence. Building it also moved the cue question to the second
+block, so the two post-block screens stop landing on the same evening.
 
 ---
 

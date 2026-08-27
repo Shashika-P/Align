@@ -51,9 +51,16 @@ class DailyCue {
   int? get hour => _store.getInt(_kHour);
   int? get minute => _store.getInt(_kMinute);
 
-  /// True once someone has finished a block and has never been asked.
+  /// Asked after the **second** finished block, not the first.
+  ///
+  /// The first block already earns one unprompted screen — the explanation in
+  /// `why_screen.dart` — and stacking a permissions-shaped question behind it
+  /// turns the reward for finishing into a queue. Waiting one more block also
+  /// puts the question to somebody who has already come back once without
+  /// being asked, which is the only person whose yes means anything: a cue
+  /// accepted by someone who never returns is a notification nobody wanted.
   bool shouldAsk({required int blocksCompleted}) =>
-      !hasBeenAsked && blocksCompleted >= 1;
+      !hasBeenAsked && blocksCompleted >= 2;
 
   Future<void> _init() async {
     if (_ready) return;
