@@ -8,6 +8,7 @@ import 'core/audio.dart';
 import 'core/clock.dart';
 import 'core/cue.dart';
 import 'core/home_shortcut.dart';
+import 'core/intent_router.dart';
 import 'core/ledger.dart';
 import 'core/protocol.dart';
 import 'core/recents.dart';
@@ -30,6 +31,14 @@ Future<void> main() async {
   // edit quietly break them.
   final repository = ProtocolRepository.parse(source);
 
+  // Same contract as the protocol file: a taxonomy that points at a protocol
+  // which does not exist is a build error, caught here, rather than a text
+  // field that silently stops routing on somebody's phone.
+  final router = IntentRouter.parse(
+    await rootBundle.loadString('assets/data/taxonomy.json'),
+  );
+  router.validateAgainst(repository.ordered.map((p) => p.id).toSet());
+
   final store = await PrefsStore.open();
   final clock = SystemClock();
   final settings = Settings(store);
@@ -49,6 +58,7 @@ Future<void> main() async {
       ledger: Ledger(store),
       lockout: LockoutService(store: store, clock: clock),
       repository: repository,
+      router: router,
       audio: audio,
       cue: DailyCue(store),
     ),

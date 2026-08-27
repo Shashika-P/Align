@@ -30,6 +30,7 @@ class HandoffView extends StatefulWidget {
     this.moveSet = MoveSets.recall,
     this.spacedGap = false,
     this.hint,
+    this.target = '',
   });
 
   final Palette palette;
@@ -50,6 +51,17 @@ class HandoffView extends StatefulWidget {
 
   /// Placeholder for the first-move field, from the protocol.
   final String? hint;
+
+  /// What the person typed on the way in, carried through the warm-up in their
+  /// own words.
+  ///
+  /// It arrives here rather than being asked for again. Masicampo & Baumeister
+  /// found that what stops an unfinished goal intruding is *having a plan for
+  /// it*, not finishing it — so the sooner the target is written down the
+  /// sooner it stops competing for the three minutes, and re-asking three
+  /// minutes later would undo that. This is also the half of the if-then that
+  /// Gollwitzer's structure needs a subject for.
+  final String target;
   final Future<void> Function(Intention) onCommitted;
 
   @override
@@ -60,6 +72,10 @@ class _HandoffViewState extends State<HandoffView> {
   @override
   void initState() {
     super.initState();
+    // Pre-filled, not locked. Somebody who typed "calculus" in the corridor
+    // and has since decided it is really the past paper should be able to say
+    // so without deleting anything twice.
+    _goal.text = widget.target.trim();
     // The note under the field follows what is actually in the field.
     _move.addListener(() => setState(() {}));
   }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/cue.dart';
+import '../core/intent_router.dart';
 import '../core/ledger.dart';
 import '../core/motion.dart';
 import '../core/protocol.dart';
@@ -8,6 +9,7 @@ import '../core/recents.dart';
 import '../core/settings.dart';
 import '../core/strings.dart';
 import '../core/theme.dart';
+import '../handoff/intention.dart';
 import 'fx/atmosphere.dart';
 import 'fx/effects.dart';
 import 'ledger_screen.dart';
@@ -33,6 +35,7 @@ class PickerScreen extends StatefulWidget {
     required this.ledger,
     this.cue,
     required this.nowMs,
+    required this.router,
     required this.onChosen,
   });
 
@@ -42,7 +45,11 @@ class PickerScreen extends StatefulWidget {
   final Ledger ledger;
   final DailyCue? cue;
   final int nowMs;
-  final void Function(Protocol) onChosen;
+  final IntentRouter router;
+
+  /// The protocol, and whatever the person typed on the way to choosing it.
+  /// The text is carried whether or not it did the choosing.
+  final void Function(Protocol, String target) onChosen;
 
   @override
   State<PickerScreen> createState() => _PickerScreenState();
@@ -50,6 +57,27 @@ class PickerScreen extends StatefulWidget {
 
 class _PickerScreenState extends State<PickerScreen> {
   Track? _open;
+  final _target = TextEditingController();
+  RouteMatch? _match;
+
+  String get _typed => _target.text.trim();
+
+  @override
+  void dispose() {
+    _target.dispose();
+    super.dispose();
+  }
+
+  /// Re-routed on every keystroke, because a few hundred string comparisons
+  /// against a bundled table is not work. The result appearing *while* they
+  /// type is most of why this reads as intelligent rather than as a search box.
+  ///
+  /// Unconditionally `setState`, deliberately. An earlier version only rebuilt
+  /// when the matched protocol changed, which is wrong twice: the first
+  /// character typed leaves the match null and would never have shown the
+  /// no-match line, and refining "cricket" to "indoor cricket" keeps the same
+  /// protocol while changing the words quoted underneath it.
+  void _reroute(String text) => setState(() => _match = widget.router.route(text));
 
   @override
   Widget build(BuildContext context) {
@@ -119,8 +147,18 @@ class _PickerScreenState extends State<PickerScreen> {
           _Continuity(S.fill(S.continuityRecall, {'recall': '“$recall”'}), palette)
         else if (plan != null)
           _Continuity(S.fill(S.continuityLast, {'plan': plan}), palette),
-        Text(S.pickerFirstRun, style: t.displaySmall),
+        _TargetField(
+          controller: _target,
+          palette: palette,
+          match: _match,
+          matchedProtocol:
+              _match == null ? null : widget.repository.byId(_match!.protocolId),
+          onChanged: _reroute,
+          onStart: (p) => widget.onChosen(p, _typed),
+        ),
         const SizedBox(height: 26),
+        const Hairline(palette: palette),
+        const SizedBox(height: 22),
 
         if (quick != null)
           _Row(
@@ -129,7 +167,7 @@ class _PickerScreenState extends State<PickerScreen> {
             blurb: quick.blurb,
             trailing: _duration(quick.totalMs),
             emphasised: true,
-            onTap: () => widget.onChosen(quick),
+            onTap: () => widget.onChosen(quick, _typed),
           ),
 
         if (used.isNotEmpty) ...[
@@ -141,7 +179,7 @@ class _PickerScreenState extends State<PickerScreen> {
               title: p.name,
               blurb: p.blurb,
               trailing: _duration(p.totalMs),
-              onTap: () => widget.onChosen(p),
+              onTap: () => widget.onChosen(p, _typed),
             ),
         ],
 
@@ -228,7 +266,7 @@ class _PickerScreenState extends State<PickerScreen> {
             title: p.name,
             blurb: p.blurb,
             trailing: _duration(p.totalMs),
-            onTap: () => widget.onChosen(p),
+            onTap: () => widget.onChosen(p, _typed),
           ),
       ],
     );
@@ -390,6 +428,123 @@ class ResumeCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// One field, and whatever it resolved to.
+///
+/// The design rule this obeys is that **the route is always visible and always
+/// one tap from being overruled**. A router the person cannot see is a router
+/// they cannot trust, and the first time it guesses wrong silently is the last
+/// time they type into it. So the match is stated in plain words, the words
+/// that caused it are quoted underneath, and the whole list is still sitting
+/// below this field — untyped, this screen is exactly what it was before.
+class _TargetField extends StatelessWidget {
+  const _TargetField({
+    required this.controller,
+    required this.palette,
+    required this.match,
+    required this.matchedProtocol,
+    required this.onChanged,
+    required this.onStart,
+  });
+
+  final TextEditingController controller;
+  final Palette palette;
+  final RouteMatch? match;
+  final Protocol? matchedProtocol;
+  final ValueChanged<String> onChanged;
+  final void Function(Protocol) onStart;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final typed = controller.text.trim();
+    final found = matchedProtocol;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // This is the screen's headline now, not a field label. The picker
+        // used to open with "What are you getting ready for?" and then ask
+        // essentially the same question again twelve pixels lower; one of them
+        // had to go, and the one attached to an input is the useful one.
+        Text(S.targetLabel, style: t.displaySmall),
+        const SizedBox(height: 18),
+        Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(Radii.card),
+            color: palette.surface,
+            border: Border.all(
+              color: found != null
+                  ? palette.accent.withValues(alpha: 0.4)
+                  : palette.stroke,
+            ),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: TextField(
+            controller: controller,
+            onChanged: onChanged,
+            textInputAction: TextInputAction.done,
+            textCapitalization: TextCapitalization.sentences,
+            maxLength: Intention.maxLength,
+            style: t.bodyLarge,
+            cursorColor: palette.accent,
+            decoration: InputDecoration(
+              border: InputBorder.none,
+              counterText: '',
+              hintText: S.targetHint,
+              hintStyle: t.bodyLarge?.copyWith(color: palette.textDim),
+              contentPadding: const EdgeInsets.symmetric(vertical: 16),
+            ),
+          ),
+        ),
+
+        if (typed.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          if (found != null) ...[
+            Text(
+              S.fill(S.targetRouted, {'name': found.name}),
+              style: t.bodyLarge,
+            ),
+            const SizedBox(height: 3),
+            Text(
+              S.fill(S.targetRoutedWhy, {'keyword': match!.keyword}),
+              style: t.bodyMedium?.copyWith(color: palette.textDim),
+            ),
+            const SizedBox(height: 14),
+            Press(
+              primary: true,
+              onTap: () => onStart(found),
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(vertical: 18),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(Radii.card),
+                  color: palette.accent.withValues(alpha: 0.14),
+                  border: Border.all(
+                    color: palette.accent.withValues(alpha: 0.45),
+                  ),
+                ),
+                child: Center(
+                  child: Text(
+                    S.targetGo,
+                    style: t.titleLarge?.copyWith(color: palette.accent),
+                  ),
+                ),
+              ),
+            ),
+          ] else
+            // Not an apology and not an error. It says what will happen next,
+            // which is that the list below does the choosing and the words are
+            // kept either way.
+            Text(
+              S.targetUnknown,
+              style: t.bodyMedium?.copyWith(color: palette.textDim),
+            ),
+        ],
+      ],
     );
   }
 }

@@ -1,5 +1,47 @@
 # Changelog
 
+## 5.2.0 — 2026-08-27
+
+Say it instead of finding it. Full reasoning in `docs/INTENT_ROUTER.md`.
+
+**One field at the top of the picker: "What are you about to work on?"** Type
+"operational research" and the problem-sets protocol is set up before you
+finish the word; type "indoor cricket" and it is the batting drill. 419
+keywords across 20 routes in `assets/data/taxonomy.json`, 11 KB, matched
+on-device in a few hundred string comparisons. No network, no model, no
+latency, and nothing typed leaves the phone.
+
+This **replaces** the choosing rather than sitting in front of it. Twenty-two
+protocols is a good library and a bad menu, and a person who already knows what
+they are about to do should not have to work out which of our names describes
+it. Type nothing and the screen is exactly what it was.
+
+**What the field is for, and what it is not.** The tempting claim is affect
+labelling. It is the wrong citation: that literature is about naming *emotions*
+and "Excel Solver optimisation" contains none. What does apply is Masicampo &
+Baumeister — an unfinished goal keeps intruding until a **plan** is made, and
+their participants stopped being distracted the moment they wrote down how they
+would meet it, task still unfinished. So the text is carried through the warm-up
+and pre-filled into the hand-off rather than being asked for again three minutes
+later, which would undo the thing that just worked.
+
+**The router is built to decline.** No match returns nothing and the list is
+shown. A menu cannot be wrong; a confident mis-route can, and it spends trust at
+the exact moment the app is being relied on. Word boundaries throughout, so
+"start studying" cannot reach the racing grid — seven such traps are in the
+tests. Longest match wins, so "read the problem set" goes to maths. State
+outranks subject: "overwhelmed" gets the Reset whatever else is in the sentence.
+And whatever it picks is stated on screen with the words that caused it quoted
+underneath, one tap from being overruled.
+
+**The keywords turned out to be copy.** The screen quotes the matched words
+back, so every keyword is a string the app can be caught displaying beside a
+protocol name. The INV-7 ban list found three on its first pass — `aim
+training`, `ranked`, `training session` — all reading as Align endorsing a
+training claim rather than repeating a word somebody typed. Reworded, and
+`copy_test` now scans the taxonomy. That is the third surface the tone rules
+have had to grow into this week.
+
 ## 5.1.0 — 2026-08-27
 
 The last big item on the not-built list, and the sequencing rule it forced.

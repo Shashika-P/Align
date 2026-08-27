@@ -337,6 +337,30 @@ void main() {
       expect(offences, isEmpty, reason: offences.join('\n'));
     });
 
+    test('the routing keywords are copy the moment they are matched', () {
+      // `targetRoutedWhy` quotes the keyword back on screen — *from "aim
+      // training"* — so every one of these is a string the app can be caught
+      // displaying next to a protocol name. This found three on the first run
+      // ("aim training", "ranked", "training session"), all of which read as
+      // the app endorsing a training claim rather than repeating a word
+      // somebody typed. INV-7 is not a rule that survives exceptions.
+      final tax = jsonDecode(
+        File('assets/data/taxonomy.json').readAsStringSync(),
+      ) as Map<String, dynamic>;
+      final offences = <String>[];
+      for (final route in tax['routes'] as List) {
+        final r = route as Map<String, dynamic>;
+        for (final keyword in r['any'] as List) {
+          for (final word in banned) {
+            if ((keyword as String).contains(word)) {
+              offences.add('${r['protocol']}: "$keyword" contains "$word"');
+            }
+          }
+        }
+      }
+      expect(offences, isEmpty, reason: offences.join('\n'));
+    });
+
     test('no protocol shouts either', () {
       for (final entry in visibleText()) {
         expect(

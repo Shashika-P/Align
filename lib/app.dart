@@ -8,6 +8,7 @@ import 'core/cue.dart';
 import 'core/first_moves.dart';
 import 'core/home_shortcut.dart';
 import 'core/haptics.dart';
+import 'core/intent_router.dart';
 import 'core/ledger.dart';
 import 'core/protocol.dart';
 import 'core/recents.dart';
@@ -34,6 +35,7 @@ class AlignApp extends StatelessWidget {
     required this.ledger,
     required this.lockout,
     required this.repository,
+    required this.router,
     required this.audio,
     required this.cue,
   });
@@ -44,6 +46,7 @@ class AlignApp extends StatelessWidget {
   final Ledger ledger;
   final LockoutService lockout;
   final ProtocolRepository repository;
+  final IntentRouter router;
   final AudioService audio;
   final DailyCue cue;
 
@@ -74,6 +77,7 @@ class AlignApp extends StatelessWidget {
       ledger: ledger,
       lockout: lockout,
       repository: repository,
+      router: router,
       audio: audio,
       cue: cue,
     ),
@@ -96,6 +100,7 @@ class AlignRoot extends StatefulWidget {
     required this.ledger,
     required this.lockout,
     required this.repository,
+    required this.router,
     required this.audio,
     required this.cue,
   });
@@ -106,6 +111,7 @@ class AlignRoot extends StatefulWidget {
   final Ledger ledger;
   final LockoutService lockout;
   final ProtocolRepository repository;
+  final IntentRouter router;
   final AudioService audio;
   final DailyCue cue;
 
@@ -118,6 +124,11 @@ class _AlignRootState extends State<AlignRoot> {
   _Stage _stage = _Stage.picker;
   Protocol? _protocol;
   Mood _mood = Mood.buzzing;
+
+  /// What the person typed on the way in, if anything. Held for one protocol
+  /// and handed to the hand-off; never persisted, because a target is about
+  /// this hour and stale ones are worse than none.
+  String _target = '';
   Timer? _resumeTimer;
   StreamSubscription<bool>? _widgetTaps;
 
@@ -179,8 +190,9 @@ class _AlignRootState extends State<AlignRoot> {
     super.dispose();
   }
 
-  void _begin(Protocol p) {
+  void _begin(Protocol p, [String target = '']) {
     _resumeTimer?.cancel();
+    _target = target;
     widget.recents.setLastProtocol(p.id);
     widget.recents.markUsed(p.id, widget.clock.nowMillis());
     setState(() {
@@ -328,6 +340,7 @@ class _AlignRootState extends State<AlignRoot> {
           ledger: widget.ledger,
           cue: widget.cue,
           nowMs: widget.clock.nowMillis(),
+          router: widget.router,
           onChosen: _begin,
         );
 
@@ -364,6 +377,7 @@ class _AlignRootState extends State<AlignRoot> {
           onCommitted: _commit,
           onSwitchToReset: _switchToReset,
           onLeave: () => setState(() => _stage = _Stage.picker),
+          target: _target,
           spacedGap: FirstMoves.isSpacedGap(
             widget.recents.lastUsedAt(protocol.id),
             widget.clock.nowMillis(),

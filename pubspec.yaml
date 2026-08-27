@@ -1,7 +1,7 @@
 name: align
 description: A warm-up that hands you off into the thing you are about to do.
 publish_to: 'none'
-version: 5.1.0+7
+version: 5.2.0+8
 
 environment:
   # Color.withValues() needs Dart 3.6 / Flutter 3.27 or newer.
@@ -41,6 +41,7 @@ flutter:
     # Protocols are data. Adding a sport is a content edit; adding a mechanic
     # is a code change.
     - assets/data/protocols.json
+    - assets/data/taxonomy.json
     # Ten synthesised tones, 761 KB, one pentatonic scale. Regenerate with
     # `python3 tool/make_audio.py`.
     - assets/audio/

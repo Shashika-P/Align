@@ -53,6 +53,7 @@ class ProtocolRunner extends StatefulWidget {
     required this.onCommitted,
     required this.onSwitchToReset,
     required this.onLeave,
+    this.target = '',
     this.spacedGap = false,
   });
 
@@ -71,6 +72,9 @@ class ProtocolRunner extends StatefulWidget {
 
   /// True when this protocol was last run two or more days ago.
   final bool spacedGap;
+
+  /// What the person typed on the way in. Carried, not re-asked.
+  final String target;
 
   @override
   State<ProtocolRunner> createState() => _ProtocolRunnerState();
@@ -401,6 +405,7 @@ class _ProtocolRunnerState extends State<ProtocolRunner>
           moveSet: widget.protocol.moveSet,
           hint: widget.protocol.moveHint,
           spacedGap: widget.spacedGap,
+          target: widget.target,
           onCommitted: (intention) async {
             _persist();
             widget.haptics.commit();

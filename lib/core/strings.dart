@@ -28,7 +28,6 @@ class S {
   static const pickerSport = 'Sport';
   static const pickerRecent = 'Where you left off';
   static const pickerChange = 'Something else';
-  static const pickerFirstRun = 'What are you getting ready for?';
   static const pickerStudyBlurb = 'Reading, problems, memorising, exams.';
   static const pickerSportBlurb = 'From cricket to esports.';
   static const pickerBack = 'Back';
@@ -240,6 +239,21 @@ class S {
   static const settingsSound = 'Sound';
   static const settingsHaptics = 'Vibration';
   static const settingsReduceMotion = 'Reduce motion';
+  // --- the target field: say it, do not find it in a list ---
+  //
+  // Twenty-two protocols is a good library and a bad menu. The question is
+  // deliberately about the work rather than about the app: "Which warm-up?"
+  // asks somebody to know how Align is organised, and "What are you about to
+  // work on?" asks them something they already know the answer to.
+  static const targetLabel = 'What are you about to work on?';
+  static const targetHint = 'Calculus past paper. Batting. Thesis chapter.';
+  static const targetGo = 'Start';
+  static const targetRouted = 'Set up for {name}.';
+  static const targetRoutedWhy = 'from “{keyword}”';
+  static const targetUnknown =
+      'Nothing here matched that, so pick where to start and it will be '
+      'carried through either way.';
+
   static const settingsAbout = 'About';
   static const settingsWhy = 'Read why this works';
 
