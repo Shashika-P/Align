@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'app.dart';
+import 'core/audio.dart';
 import 'core/clock.dart';
+import 'core/ledger.dart';
 import 'core/protocol.dart';
 import 'core/recents.dart';
 import 'core/settings.dart';
@@ -26,14 +30,23 @@ Future<void> main() async {
 
   final store = await PrefsStore.open();
   final clock = SystemClock();
+  final settings = Settings(store);
+
+  // Warmed here rather than on first play, so the opening tone of a session is
+  // never the one that stutters. Failures are swallowed inside the service —
+  // the app is complete in silence.
+  final audio = AudioService(settings);
+  unawaited(audio.warmUp());
 
   runApp(
     AlignApp(
       clock: clock,
-      settings: Settings(store),
+      settings: settings,
       recents: Recents(store),
+      ledger: Ledger(store),
       lockout: LockoutService(store: store, clock: clock),
       repository: repository,
+      audio: audio,
     ),
   );
 }

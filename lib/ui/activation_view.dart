@@ -120,7 +120,7 @@ class _ActivationViewState extends State<ActivationView> {
   void _onCell(int cell) {
     if (_stage != _Stage.recall) return;
     final trial = _trial!;
-    widget.haptics.tick();
+    widget.haptics.cell();
     setState(() => _taps.add(cell));
     if (_taps.length < trial.cells.length) return;
 

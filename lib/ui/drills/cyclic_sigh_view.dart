@@ -44,7 +44,7 @@ class _CyclicSighViewState extends State<CyclicSighView> {
       case SighPhase.firstInhale:
         widget.haptics.breathTrough();
       case SighPhase.secondInhale:
-        widget.haptics.tick();
+        widget.haptics.sighTop();
       case SighPhase.exhale:
         widget.haptics.breathPeak();
       case SighPhase.rest:

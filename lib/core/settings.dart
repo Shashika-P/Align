@@ -12,6 +12,7 @@ class Settings extends ChangeNotifier {
   static const _kSound = 'sound_on';
   static const _kHaptics = 'haptics_on';
   static const _kReduceMotion = 'reduce_motion';
+  static const _kSeenFirstRun = 'seen_first_run';
 
   static const blockOptions = [25, 45, 50, 90];
 
@@ -25,6 +26,14 @@ class Settings extends ChangeNotifier {
 
   /// User override; the platform's own reduce-motion flag also applies.
   bool get reduceMotion => _store.getBool(_kReduceMotion) ?? false;
+
+  /// The first-run screen is shown once, ever. There is no "replay the tour".
+  bool get seenFirstRun => _store.getBool(_kSeenFirstRun) ?? false;
+
+  Future<void> markFirstRunSeen() async {
+    await _store.setBool(_kSeenFirstRun, true);
+    notifyListeners();
+  }
 
   Future<void> setBlockMinutes(int m) async {
     await _store.setInt(_kBlock, m);

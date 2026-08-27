@@ -108,7 +108,7 @@ class _MotViewState extends State<MotView> with SingleTickerProviderStateMixin {
   void _tapDot(int index) {
     if (_stage != _Mot.choosing) return;
     final trial = _trial!;
-    widget.haptics.tick();
+    widget.haptics.cell();
     setState(() {
       if (_chosen.contains(index)) {
         _chosen.remove(index);

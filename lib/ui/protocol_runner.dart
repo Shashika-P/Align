@@ -6,6 +6,7 @@ import '../core/protocol.dart';
 import '../core/recents.dart';
 import '../core/session.dart';
 import '../core/settings.dart';
+import '../core/motion.dart';
 import '../core/staircase.dart';
 import '../core/strings.dart';
 import '../core/theme.dart';
@@ -26,6 +27,8 @@ import 'drills/mot_view.dart';
 import 'drills/occlusion_view.dart';
 import 'drills/pursuit_view.dart';
 import 'drills/tempo_view.dart';
+import 'fx/atmosphere.dart';
+import 'fx/effects.dart';
 import 'grounding_view.dart';
 import 'handoff_view.dart';
 
@@ -90,6 +93,7 @@ class _ProtocolRunnerState extends State<ProtocolRunner>
   void initState() {
     super.initState();
     _reaction.restore(widget.recents.reactionHistory());
+    widget.haptics.enter();
     _clock.start();
     _ticker = createTicker((_) {
       if (!mounted) return;
@@ -128,8 +132,23 @@ class _ProtocolRunnerState extends State<ProtocolRunner>
   bool get _isIntentionSlot => _slot.drillId == DrillIds.intention;
 
   Palette get _palette => widget.protocol.track == Track.sport
-      ? Palette.buzzing
+      ? Palette.sport
       : Palette.of(widget.mood);
+
+  /// How loud the room should be for the drill that is running. The breathing
+  /// slots sit at zero; the reaction drills lift the background a little. It is
+  /// not a mode change and nobody will point at it — it is the difference
+  /// between a screen that has one temperature and a screen that has two.
+  double get _energy => switch (_slot.drillId) {
+    DrillIds.cyclicSigh => 0.0,
+    DrillIds.breathPacer => 0.08,
+    DrillIds.intention => 0.15,
+    DrillIds.pursuitHead => 0.45,
+    DrillIds.spanPath || DrillIds.multiObject || DrillIds.aimHold => 0.55,
+    DrillIds.occlusion => 0.7,
+    DrillIds.lightsOut || DrillIds.goNoGo => 0.95,
+    _ => 0.35,
+  };
 
   bool get _reduceMotion =>
       widget.settings.reduceMotion ||
@@ -163,14 +182,25 @@ class _ProtocolRunnerState extends State<ProtocolRunner>
 
     return Scaffold(
       backgroundColor: palette.background,
-      body: SafeArea(
+      body: Atmosphere(
+        palette: palette,
+        energy: _energy,
+        reduceMotion: _reduceMotion,
+        child: SafeArea(
         child: Stack(
           children: [
             Positioned.fill(
               child: AnimatedSwitcher(
-                duration: kFade,
-                switchInCurve: kAlignCurve,
-                switchOutCurve: kAlignCurve,
+                duration: Motion.screen,
+                switchInCurve: Motion.settle,
+                switchOutCurve: Motion.exit,
+                // Crossing over rather than out-then-in: the old slot is still
+                // leaving while the new one arrives, which is what stops a
+                // three-minute protocol feeling like five separate screens.
+                layoutBuilder: (current, previous) => Stack(
+                  alignment: Alignment.center,
+                  children: [...previous, if (current != null) current],
+                ),
                 child: _viewForSlot(palette),
               ),
             ),
@@ -178,21 +208,18 @@ class _ProtocolRunnerState extends State<ProtocolRunner>
             Positioned(
               top: 2,
               left: 4,
-              child: TextButton(
-                onPressed: widget.onLeave,
-                style: TextButton.styleFrom(
-                  foregroundColor: palette.textDim.withValues(alpha: 0.45),
+              child: Press(
+                onTap: widget.onLeave,
+                child: Padding(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
+                    horizontal: 16,
+                    vertical: 12,
                   ),
-                  minimumSize: Size.zero,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-                child: Text(
-                  S.leaveProtocol,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: palette.textDim.withValues(alpha: 0.45),
+                  child: Text(
+                    S.leaveProtocol,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: palette.textDim.withValues(alpha: 0.42),
+                    ),
                   ),
                 ),
               ),
@@ -219,6 +246,7 @@ class _ProtocolRunnerState extends State<ProtocolRunner>
                 ),
               ),
           ],
+        ),
         ),
       ),
     );
@@ -375,6 +403,7 @@ class _ProtocolRunnerState extends State<ProtocolRunner>
           spacedGap: widget.spacedGap,
           onCommitted: (intention) async {
             _persist();
+            widget.haptics.commit();
             await widget.recents.countSession();
             await widget.onCommitted(intention);
           },

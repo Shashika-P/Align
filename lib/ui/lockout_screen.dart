@@ -10,6 +10,8 @@ import '../core/strings.dart';
 import '../core/theme.dart';
 import '../grounding/breath_pacer.dart';
 import '../lockout/lockout_service.dart';
+import 'fx/atmosphere.dart';
+import 'fx/effects.dart';
 import 'grounding_view.dart' show BreathPainter;
 
 enum _Reentry { quiet, offered, breathing, sentence }
@@ -160,7 +162,14 @@ class _LockoutScreenState extends State<LockoutScreen>
 
     return Scaffold(
       backgroundColor: Colors.black,
-      body: SafeArea(
+      // The block screen is the one place that stays nearly black: a person
+      // glancing at their phone mid-study should find nothing here worth
+      // looking at for a second time.
+      body: Atmosphere(
+        palette: Palette.neutral,
+        energy: _reentry == _Reentry.breathing ? 0.35 : 0.0,
+        reduceMotion: widget.settings.reduceMotion,
+        child: SafeArea(
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: _onScreenTap,
@@ -169,6 +178,7 @@ class _LockoutScreenState extends State<LockoutScreen>
               : _reentry == _Reentry.sentence
                   ? _sentence(t)
                   : _quiet(t, minutes),
+        ),
         ),
       ),
     );
@@ -280,16 +290,15 @@ class _LockoutScreenState extends State<LockoutScreen>
               ignoring: _reentry != _Reentry.offered,
               child: Align(
                 alignment: Alignment.centerLeft,
-                child: TextButton(
-                  onPressed: _startReentry,
-                  style: TextButton.styleFrom(
-                    padding: EdgeInsets.zero,
-                    foregroundColor: Palette.buzzing.accent,
-                  ),
-                  child: Text(
-                    S.reentryOffer,
-                    style: t.titleLarge?.copyWith(
-                      color: Palette.buzzing.accent,
+                child: Press(
+                  onTap: _startReentry,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    child: Text(
+                      S.reentryOffer,
+                      style: t.titleLarge?.copyWith(
+                        color: Palette.buzzing.accent,
+                      ),
                     ),
                   ),
                 ),
@@ -297,24 +306,30 @@ class _LockoutScreenState extends State<LockoutScreen>
             ),
           ),
           const SizedBox(height: 10),
-          TextButton(
-            onPressed: _openFocusSettings,
-            style: TextButton.styleFrom(
-              foregroundColor: const Color(0xFF6E767F),
-              padding: EdgeInsets.zero,
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Press(
+              onTap: _openFocusSettings,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Text(
+                  S.lockoutFocusMode,
+                  style: t.bodyMedium?.copyWith(color: const Color(0xFF6E767F)),
+                ),
+              ),
             ),
-            child: Text(S.lockoutFocusMode, style: t.bodyMedium),
           ),
-          const SizedBox(height: 8),
-          TextButton(
-            onPressed: _endEarly,
-            style: TextButton.styleFrom(
-              foregroundColor: const Color(0xFF5A6169),
-              padding: EdgeInsets.zero,
-            ),
-            child: Text(
-              S.lockoutExit,
-              style: t.bodyMedium?.copyWith(color: const Color(0xFF5A6169)),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Press(
+              onTap: _endEarly,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Text(
+                  S.lockoutExit,
+                  style: t.bodyMedium?.copyWith(color: const Color(0xFF5A6169)),
+                ),
+              ),
             ),
           ),
           const SizedBox(height: 20),

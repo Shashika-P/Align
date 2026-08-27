@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
 
+import '../core/ledger.dart';
+import '../core/motion.dart';
 import '../core/protocol.dart';
 import '../core/recents.dart';
 import '../core/settings.dart';
 import '../core/strings.dart';
 import '../core/theme.dart';
+import 'fx/atmosphere.dart';
+import 'fx/effects.dart';
+import 'ledger_screen.dart';
 import 'settings_screen.dart';
 
 /// The picker, without becoming a menu.
@@ -24,6 +29,7 @@ class PickerScreen extends StatefulWidget {
     required this.repository,
     required this.recents,
     required this.settings,
+    required this.ledger,
     required this.nowMs,
     required this.onChosen,
   });
@@ -31,6 +37,7 @@ class PickerScreen extends StatefulWidget {
   final ProtocolRepository repository;
   final Recents recents;
   final Settings settings;
+  final Ledger ledger;
   final int nowMs;
   final void Function(Protocol) onChosen;
 
@@ -44,14 +51,21 @@ class _PickerScreenState extends State<PickerScreen> {
   @override
   Widget build(BuildContext context) {
     final palette = Palette.neutral;
+    final reduce = widget.settings.reduceMotion ||
+        (MediaQuery.maybeOf(context)?.disableAnimations ?? false);
+
     return Scaffold(
       backgroundColor: palette.background,
-      body: SafeArea(
+      body: Atmosphere(
+        palette: palette,
+        reduceMotion: reduce,
+        child: SafeArea(
         child: Stack(
           children: [
             AnimatedSwitcher(
-              duration: kFade,
-              switchInCurve: kAlignCurve,
+              duration: Motion.screen,
+              switchInCurve: Motion.settle,
+              switchOutCurve: Motion.exit,
               child: _open == null
                   ? _topLevel(context, palette)
                   : _trackLevel(context, palette, _open!),
@@ -60,7 +74,11 @@ class _PickerScreenState extends State<PickerScreen> {
               top: 4,
               right: 4,
               child: IconButton(
-                icon: Icon(Icons.circle_outlined, size: 16, color: palette.grid),
+                icon: Icon(
+                  Icons.circle_outlined,
+                  size: 15,
+                  color: palette.stroke,
+                ),
                 onPressed: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (_) => SettingsScreen(settings: widget.settings),
@@ -69,6 +87,7 @@ class _PickerScreenState extends State<PickerScreen> {
               ),
             ),
           ],
+          ),
         ),
       ),
     );
@@ -138,6 +157,33 @@ class _PickerScreenState extends State<PickerScreen> {
           trailing: '${widget.repository.forTrack(Track.sport).length}',
           onTap: () => setState(() => _open = Track.sport),
         ),
+
+        if (!widget.ledger.isEmpty) ...[
+          const SizedBox(height: 30),
+          Hairline(palette: palette),
+          const SizedBox(height: 18),
+          Press(
+            scale: 0.012,
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => LedgerScreen(
+                  ledger: widget.ledger,
+                  nowMs: widget.nowMs,
+                ),
+              ),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(S.ledgerOpen, style: t.bodyMedium),
+                  Text('${widget.ledger.blocks}', style: t.labelSmall),
+                ],
+              ),
+            ),
+          ),
+        ],
       ],
     );
   }
@@ -251,17 +297,20 @@ class _Row extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
-      child: InkWell(
+      child: Press(
+        scale: 0.02,
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(Radii.card),
+            color: emphasised
+                ? palette.accent.withValues(alpha: 0.06)
+                : palette.surface.withValues(alpha: 0.45),
             border: Border.all(
               color: emphasised
-                  ? palette.accent.withValues(alpha: 0.45)
-                  : palette.grid,
+                  ? palette.accent.withValues(alpha: 0.42)
+                  : palette.stroke,
             ),
           ),
           child: Column(
@@ -307,27 +356,34 @@ class ResumeCard extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     return Scaffold(
       backgroundColor: Palette.neutral.background,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 32),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                S.fill(S.resumeStarting, {'name': protocol.name}),
-                style: t.displaySmall,
-              ),
-              const SizedBox(height: 24),
-              TextButton(
-                onPressed: onChange,
-                style: TextButton.styleFrom(
-                  padding: EdgeInsets.zero,
-                  foregroundColor: Palette.neutral.textDim,
+      body: Atmosphere(
+        palette: Palette.neutral,
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 32),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Arrive(
+                  child: Text(
+                    S.fill(S.resumeStarting, {'name': protocol.name}),
+                    style: t.displaySmall,
+                  ),
                 ),
-                child: Text(S.pickerChange, style: t.bodyMedium),
-              ),
-            ],
+                const SizedBox(height: 20),
+                Arrive(
+                  delay: const Duration(milliseconds: 220),
+                  child: Press(
+                    onTap: onChange,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      child: Text(S.pickerChange, style: t.bodyMedium),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

@@ -46,6 +46,8 @@ class _LightsOutViewState extends State<LightsOutView>
 
   int _done = 0;
   bool _awaitingTap = false;
+  bool _announcedOut = false;
+  int _lastLit = 0;
   String _message = S.lightsIntro;
   int? _lastRt;
 
@@ -54,6 +56,21 @@ class _LightsOutViewState extends State<LightsOutView>
     super.initState();
     _ticker = createTicker((_) {
       if (!mounted) return;
+      // Fire the start signal exactly once per trial, from the tick that first
+      // crosses lights-out rather than from a timer that could drift past it.
+      final ms = _trialClock.elapsedMilliseconds;
+      if (_awaitingTap && !_announcedOut && _engine.isOut(ms)) {
+        _announcedOut = true;
+        widget.haptics.lightsOut();
+      }
+      // Each light gets its own mark as it comes on, so the sequence is felt
+      // and not only seen. Detected here rather than in build(), because build
+      // must not have side effects.
+      final lit = _awaitingTap && !_engine.isOut(ms) ? _engine.litCount(ms) : 0;
+      if (lit != _lastLit) {
+        if (lit > _lastLit) widget.haptics.tick();
+        _lastLit = lit;
+      }
       setState(() {});
       if (_awaitingTap &&
           _engine.isOut(_trialClock.elapsedMilliseconds) &&
@@ -94,6 +111,8 @@ class _LightsOutViewState extends State<LightsOutView>
       ..start();
     setState(() {
       _awaitingTap = true;
+      _announcedOut = false;
+      _lastLit = 0;
       _message = S.lightsIntro;
       _lastRt = null;
     });

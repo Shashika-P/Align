@@ -1,39 +1,85 @@
 import 'package:flutter/services.dart';
 
+import 'audio.dart';
 import 'settings.dart';
 
-/// Haptics carry tempo, not feedback.
+/// Touch and sound, fired together.
 ///
-/// UX rule 6: nothing above `mediumImpact`. In Phase 1 the pulse is doing real
-/// work — it lets the pacing land with the phone face-down in a palm, and it
-/// lets the user close their eyes without losing the beat.
+/// These were two systems and are now one, because they are one thing: a cue
+/// arriving in a body. Every call site already held a `Haptics`, so folding the
+/// sound pack in here gave the whole app audio without changing a single drill
+/// signature — and, more importantly, it makes it impossible to add a haptic
+/// later and forget the tone that belongs with it.
+///
+/// The rules both halves obey:
+///
+///   * **Nothing above `mediumImpact`.** These are cues, not rewards.
+///   * **Sound is off by default and mixed, never exclusive.** See
+///     `lib/core/audio.dart` — Align must not silence someone's music.
+///   * **Nothing plays that the person did not cause or the protocol did not
+///     schedule.** No idle chimes, no attention-getting.
 class Haptics {
-  Haptics(this._settings);
+  Haptics(this._settings, [this._audio]);
 
   final Settings _settings;
+  final AudioService? _audio;
 
-  /// Bottom of the exhale. The heavier of the two, like a resting heartbeat.
+  /// Bottom of the exhale. The heavier of the two, like a resting heartbeat,
+  /// under a long low pad.
   void breathTrough() {
-    if (!_settings.hapticsOn) return;
-    HapticFeedback.mediumImpact();
+    if (_settings.hapticsOn) HapticFeedback.mediumImpact();
+    _audio?.breathOut();
   }
 
   /// Top of the inhale.
   void breathPeak() {
-    if (!_settings.hapticsOn) return;
-    HapticFeedback.lightImpact();
+    if (_settings.hapticsOn) HapticFeedback.lightImpact();
+    _audio?.breathIn();
   }
 
-  /// A cell lighting up, or being tapped.
+  /// The second, smaller inhale of a cyclic sigh — the part that does the work,
+  /// so it gets its own mark rather than sharing the inhale's.
+  void sighTop() {
+    if (_settings.hapticsOn) HapticFeedback.selectionClick();
+    _audio?.sighTop();
+  }
+
+  /// A cell lighting, a tap landing, a beat passing.
   void tick() {
-    if (!_settings.hapticsOn) return;
-    HapticFeedback.selectionClick();
+    if (_settings.hapticsOn) HapticFeedback.selectionClick();
+    _audio?.tick();
   }
 
-  /// A sequence completed. Still light — this is not a reward, and if it feels
-  /// like one the user will want to stay for another.
-  void settle() {
-    if (!_settings.hapticsOn) return;
-    HapticFeedback.lightImpact();
+  /// A grid cell being chosen. Warmer than a tick, because the person did it.
+  void cell() {
+    if (_settings.hapticsOn) HapticFeedback.selectionClick();
+    _audio?.cell();
   }
+
+  /// A trial completed. Still light — this is not a reward, and if it feels
+  /// like one the person will want to stay for another.
+  void settle() {
+    if (_settings.hapticsOn) HapticFeedback.lightImpact();
+    _audio?.settle();
+  }
+
+  /// The lights going out. The one genuinely percussive moment in the app, and
+  /// it is percussive because a start signal that is soft is not a start
+  /// signal.
+  void lightsOut() {
+    if (_settings.hapticsOn) HapticFeedback.mediumImpact();
+    _audio?.lightsOut();
+  }
+
+  /// The plan committed. The largest sound the app makes, once per session.
+  void commit() {
+    if (_settings.hapticsOn) HapticFeedback.mediumImpact();
+    _audio?.commit();
+  }
+
+  /// A protocol beginning.
+  void enter() => _audio?.enter();
+
+  /// A block beginning, or the app closing itself.
+  void close() => _audio?.close();
 }

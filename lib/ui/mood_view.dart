@@ -4,13 +4,18 @@ import '../core/session.dart';
 import '../core/settings.dart';
 import '../core/strings.dart';
 import '../core/theme.dart';
+import 'fx/atmosphere.dart';
+import 'fx/effects.dart';
 import 'settings_screen.dart';
 
-/// The only choice in the entire app. Two taps, about three seconds.
+/// The only choice in the study track. Two taps, about three seconds.
 ///
 /// It exists because "I can't start" arrives in two opposite states: wired off
 /// a feed, or flat and foggy. Yerkes–Dodson says both ends fail, and a warm-up
 /// that only calms will put a foggy student to sleep.
+///
+/// The two options carry the colour they will turn the app, so the choice is
+/// legible before it is made rather than explained after.
 class MoodView extends StatelessWidget {
   const MoodView({
     super.key,
@@ -31,59 +36,89 @@ class MoodView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 32),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.start,
+    final t = Theme.of(context).textTheme;
+    final reduce = settings.reduceMotion ||
+        (MediaQuery.maybeOf(context)?.disableAnimations ?? false);
+
+    return Scaffold(
+      backgroundColor: palette.background,
+      body: Atmosphere(
+        palette: palette,
+        energy: 0.1,
+        reduceMotion: reduce,
+        child: SafeArea(
+          child: Stack(
             children: [
-              Text(
-                S.moodQuestion,
-                style: Theme.of(context).textTheme.displaySmall,
-              ),
-              const SizedBox(height: 48),
-              _MoodButton(
-                label: S.moodBuzzing,
-                hint: S.moodBuzzingHint,
-                color: Palette.buzzing.accent,
-                onTap: () => onChosen(Mood.buzzing),
-              ),
-              const SizedBox(height: 20),
-              _MoodButton(
-                label: S.moodFoggy,
-                hint: S.moodFoggyHint,
-                color: Palette.foggy.accent,
-                onTap: () => onChosen(Mood.foggy),
-              ),
-              if (onWoundUp != null) ...[
-                const SizedBox(height: 20),
-                _MoodButton(
-                  label: S.moodWound,
-                  hint: S.moodWoundHint,
-                  color: palette.textDim,
-                  onTap: onWoundUp!,
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 30),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Arrive(
+                      reduceMotion: reduce,
+                      child: Text(S.moodQuestion, style: t.displaySmall),
+                    ),
+                    const SizedBox(height: 40),
+                    Arrive(
+                      delay: const Duration(milliseconds: 120),
+                      reduceMotion: reduce,
+                      child: _MoodButton(
+                        label: S.moodBuzzing,
+                        hint: S.moodBuzzingHint,
+                        colour: Palette.buzzing.accent,
+                        onTap: () => onChosen(Mood.buzzing),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Arrive(
+                      delay: const Duration(milliseconds: 200),
+                      reduceMotion: reduce,
+                      child: _MoodButton(
+                        label: S.moodFoggy,
+                        hint: S.moodFoggyHint,
+                        colour: Palette.foggy.accent,
+                        onTap: () => onChosen(Mood.foggy),
+                      ),
+                    ),
+                    if (onWoundUp != null) ...[
+                      const SizedBox(height: 12),
+                      Arrive(
+                        delay: const Duration(milliseconds: 280),
+                        reduceMotion: reduce,
+                        child: _MoodButton(
+                          label: S.moodWound,
+                          hint: S.moodWoundHint,
+                          colour: palette.textDim,
+                          onTap: onWoundUp!,
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
-              ],
+              ),
+              // Settings live behind a small dot, not a menu. It should be
+              // possible to use this app for months without finding it.
+              Positioned(
+                top: 4,
+                right: 4,
+                child: IconButton(
+                  icon: Icon(
+                    Icons.circle_outlined,
+                    size: 15,
+                    color: palette.stroke,
+                  ),
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => SettingsScreen(settings: settings),
+                    ),
+                  ),
+                ),
+              ),
             ],
           ),
         ),
-        // Settings live behind a small dot, not a menu. It should be possible
-        // to use this app for months without ever finding it.
-        Positioned(
-          top: 8,
-          right: 8,
-          child: IconButton(
-            icon: Icon(Icons.circle_outlined, size: 16, color: palette.grid),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => SettingsScreen(settings: settings),
-              ),
-            ),
-          ),
-        ),
-      ],
+      ),
     );
   }
 }
@@ -92,45 +127,54 @@ class _MoodButton extends StatelessWidget {
   const _MoodButton({
     required this.label,
     required this.hint,
-    required this.color,
+    required this.colour,
     required this.onTap,
   });
 
   final String label;
   final String hint;
-  final Color color;
+  final Color colour;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
     return Semantics(
       button: true,
       label: '$label, $hint',
-      child: InkWell(
+      child: Press(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(18),
         child: Container(
           width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 22),
+          padding: const EdgeInsets.fromLTRB(22, 22, 22, 22),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: color.withValues(alpha: 0.35)),
+            borderRadius: BorderRadius.circular(Radii.card),
+            color: colour.withValues(alpha: 0.05),
+            border: Border.all(color: colour.withValues(alpha: 0.32)),
           ),
           child: Row(
             children: [
-              Container(
-                width: 10,
-                height: 10,
-                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+              Halo(
+                colour: colour,
+                intensity: 0.35,
+                blur: 14,
+                child: Container(
+                  width: 9,
+                  height: 9,
+                  decoration: BoxDecoration(
+                    color: colour,
+                    shape: BoxShape.circle,
+                  ),
+                ),
               ),
               const SizedBox(width: 16),
-              Text(label, style: Theme.of(context).textTheme.titleLarge),
+              Text(label, style: t.titleLarge),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
                   hint,
                   textAlign: TextAlign.right,
-                  style: Theme.of(context).textTheme.bodyMedium,
+                  style: t.bodyMedium,
                 ),
               ),
             ],

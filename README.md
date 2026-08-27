@@ -22,7 +22,8 @@ Full rationale and citations: [`DESIGN_DOC.md`](DESIGN_DOC.md) (study),
 [`docs/TRACKS_DESIGN.md`](docs/TRACKS_DESIGN.md) (sport),
 [`docs/PRE_MORTEM.md`](docs/PRE_MORTEM.md) (what will go wrong and the answers),
 [`docs/LEARNING_LAYER.md`](docs/LEARNING_LAYER.md) (what the study evidence
-supports, and the two places it changed the app).
+supports), [`docs/GAME_LAYER.md`](docs/GAME_LAYER.md) (what Align takes from
+games, what it refuses, and the $2M reason).
 Play Store copy: [`STORE_LISTING.md`](STORE_LISTING.md).
 
 ---
@@ -97,11 +98,16 @@ which is where it should be used.
 | `lib/lockout/lockout_service.dart` | Self-lockout, with an exit that always works. |
 | `lib/core/first_moves.dart` | The one-tap suggestions and the fluency guard. The learning layer's whole surface. |
 | `lib/core/strings.dart` | Every user-visible string. Scanned by a test. |
+| `lib/core/motion.dart` | Durations and curves, grouped by what the movement is. Nothing overshoots. |
+| `lib/core/audio.dart` | Ten cues, mixed never exclusive. Synthesised by `tool/make_audio.py`. |
+| `lib/core/ledger.dart` | What you were able to say at the end of a block. The streak mechanic, pointed elsewhere. |
+| `lib/ui/fx/atmosphere.dart` | Aurora, grain and vignette. The whole depth budget. |
+| `tool/check_dart.py` | Bracket balance and duplicate arguments, for a session with no Dart toolchain. |
 | `tool/simulate_ladder.py` | 32 000 simulated Phase 2s. Run it after touching the ladder. |
 
 ## The rules that hold the product together
 
-Seven invariants. If a future change breaks one, the app still runs and stops
+Eight invariants. If a future change breaks one, the app still runs and stops
 working:
 
 1. **A protocol runs exactly as long as it declares.** Slots must sum to the
@@ -122,7 +128,10 @@ working:
    evidence that perceptual drills transfer to real sporting performance does
    not support the claim, and a pre-performance routine does not need it.
 
-7. **The app never lectures.** Informing students about better technique is
+7. **Nothing accumulates except what you learned.** No streak, no XP, no
+   league, no chart. The Ledger holds sentences, and a gap costs nothing. See
+   `docs/GAME_LAYER.md` for why this is the moat rather than the handicap.
+8. **The app never lectures.** Informing students about better technique is
    documented as insufficient on its own, so there is no tutorial and no tips
    screen. There is one dim line under one field, and four suggestions that
    make the good move cost a single tap.
@@ -134,7 +143,9 @@ This has to work equally well on day one and after a six-week gap.
 ## Testing
 
 ```bash
-flutter test          # 8 suites: breath, ladder, staircase, protocols, drills x2, first moves, lockout, copy
+flutter test          # 10 suites
+python3 tool/check_dart.py lib    # structure, before you have a toolchain
+python3 tool/make_audio.py        # regenerate the sound pack
 python3 tool/simulate_ladder.py
 ```
 

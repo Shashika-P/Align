@@ -174,6 +174,35 @@ class S {
   // it produced nothing. This one is about the material, and what it produces
   // is the only evidence the app ever shows anybody.
 
+  // --- first run ---
+  //
+  // Not a carousel. One screen, two switches, one button, and then the
+  // protocol — which is the actual onboarding, because the protocol explains
+  // itself faster than any screen describing it could.
+  static const onboardTitle = 'Three minutes, then you start.';
+  static const onboardBody =
+      'Align gets you ready for the thing you are about to do, then closes '
+      'itself so you can go and do it.';
+  static const onboardSoundWhy =
+      'Ten quiet tones. They mix with whatever you are already playing.';
+  static const onboardHapticsWhy =
+      'Keeps the tempo when the screen is face down.';
+  static const onboardStart = 'Begin';
+
+  // --- the ledger ---
+  static const ledgerTitle = 'What you have kept';
+  static const ledgerOpen = 'What you have kept';
+  static const ledgerEmpty =
+      'This fills up with whatever you can say at the end of a block. Nothing '
+      'here is counted, compared, or taken away.';
+  static const ledgerTally = '{blocks} blocks · {time}';
+  static const ledgerClear = 'Clear what you have kept';
+  static const settingsClearSure = 'Tap again and it is gone';
+  static const ledgerToday = 'today';
+  static const ledgerYesterday = 'yesterday';
+  static const ledgerDaysAgo = '{n} days ago';
+  static const ledgerWeeksAgo = '{n} weeks ago';
+
   // --- settings ---
   static const settingsTitle = 'Align';
   static const settingsBlock = 'Block length';

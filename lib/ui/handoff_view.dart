@@ -3,8 +3,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../core/first_moves.dart';
+import '../core/motion.dart';
 import '../core/strings.dart';
 import '../core/theme.dart';
+import 'fx/effects.dart';
 import '../handoff/intention.dart';
 
 /// Phase 3. Two fields, then one sentence, then black.
@@ -106,7 +108,15 @@ class _HandoffViewState extends State<HandoffView> {
 
     final t = Theme.of(context).textTheme;
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(32, 40, 32, 32),
+      // The keyboard covers the confirm button on a short phone unless the
+      // scroll view is told about it. This is the single most common way a
+      // form feels broken, and it costs one line.
+      padding: EdgeInsets.fromLTRB(
+        32,
+        40,
+        32,
+        32 + MediaQuery.of(context).viewInsets.bottom,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -202,20 +212,24 @@ class _HandoffViewState extends State<HandoffView> {
             ),
           ],
           const SizedBox(height: 44),
-          Align(
-            alignment: Alignment.centerRight,
-            child: TextButton(
-              onPressed: _commit,
-              style: TextButton.styleFrom(
-                foregroundColor: widget.palette.accent,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 26,
-                  vertical: 16,
+          Press(
+            onTap: _commit,
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 19),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(Radii.card),
+                color: widget.palette.accent.withValues(alpha: 0.13),
+                border: Border.all(
+                  color: widget.palette.accent.withValues(alpha: 0.45),
                 ),
               ),
-              child: Text(S.handoffConfirm, style: t.titleLarge?.copyWith(
-                color: widget.palette.accent,
-              )),
+              child: Center(
+                child: Text(
+                  S.handoffConfirm,
+                  style: t.titleLarge?.copyWith(color: widget.palette.accent),
+                ),
+              ),
             ),
           ),
         ],
@@ -232,23 +246,27 @@ class _HandoffViewState extends State<HandoffView> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            AnimatedOpacity(
-              duration: const Duration(milliseconds: 700),
-              curve: kAlignCurve,
-              opacity: 1,
+            Arrive(
               child: Text(_intention.sentence, style: t.displaySmall),
             ),
             if (_intention.thenLine.isNotEmpty) ...[
               const SizedBox(height: 18),
-              Text(_intention.thenLine, style: t.bodyLarge?.copyWith(
-                color: widget.palette.textDim,
-              )),
+              Arrive(
+                delay: const Duration(milliseconds: 400),
+                child: Text(
+                  _intention.thenLine,
+                  style: t.bodyLarge?.copyWith(color: widget.palette.textDim),
+                ),
+              ),
             ],
             // The second if-then. One sentence starts the session; this one
             // saves it.
             if (_intention.hasObstacle) ...[
               const SizedBox(height: 30),
-              Text(_intention.obstacleSentence, style: t.titleLarge),
+              Arrive(
+                delay: const Duration(milliseconds: 900),
+                child: Text(_intention.obstacleSentence, style: t.titleLarge),
+              ),
             ],
           ],
         ),
@@ -273,13 +291,14 @@ class _MoveChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    return Press(
+      scale: 0.035,
       onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 11),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(Radii.chip),
+          color: palette.surface.withValues(alpha: 0.5),
           border: Border.all(color: palette.accentDim),
         ),
         child: Text(

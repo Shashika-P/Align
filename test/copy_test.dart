@@ -169,6 +169,11 @@ void main() {
       S.pickerQuick,
       S.pickerStudy,
       S.pickerSport,
+      S.onboardTitle,
+      S.onboardStart,
+      S.ledgerTitle,
+      S.ledgerEmpty,
+      S.ledgerClear,
     ];
     expect(values.toSet().length, values.length);
   });
@@ -235,6 +240,37 @@ void main() {
           reason: 'suggested move "${move.text}" is a passive cue',
         );
       }
+    }
+  });
+
+  test('the Ledger is a record, never a target', () {
+    // The whole reason this screen is allowed to exist. If any of these words
+    // turn up in it, the streak mechanic has come back in through the window.
+    final ledgerCopy = [
+      S.ledgerTitle,
+      S.ledgerEmpty,
+      S.ledgerTally,
+      S.ledgerOpen,
+    ].join(' ').toLowerCase();
+    for (final word in [
+      'streak', 'goal', 'target', 'daily', 'keep it up', 'don\'t break',
+      'in a row', 'best', 'record', 'progress',
+    ]) {
+      expect(
+        ledgerCopy.contains(word),
+        isFalse,
+        reason: 'the Ledger copy contains "$word"',
+      );
+    }
+  });
+
+  test('the first run asks rather than announces', () {
+    // Two questions and a button. If this ever grows a value proposition, it
+    // has become a carousel with one slide.
+    expect(S.onboardTitle.length, lessThan(60));
+    expect(S.onboardBody.length, lessThan(220));
+    for (final word in ['unlock', 'premium', 'sign up', 'account', 'free trial']) {
+      expect(S.onboardBody.toLowerCase().contains(word), isFalse);
     }
   });
 

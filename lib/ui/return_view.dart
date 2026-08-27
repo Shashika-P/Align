@@ -2,8 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../core/motion.dart';
 import '../core/strings.dart';
 import '../core/theme.dart';
+import 'fx/atmosphere.dart';
+import 'fx/effects.dart';
 import '../handoff/intention.dart';
 import '../lockout/lockout_service.dart';
 
@@ -40,9 +43,14 @@ class ReturnView extends StatefulWidget {
   State<ReturnView> createState() => _ReturnViewState();
 }
 
-class _ReturnViewState extends State<ReturnView> {
+class _ReturnViewState extends State<ReturnView>
+    with SingleTickerProviderStateMixin {
   final _recall = TextEditingController();
   bool _done = false;
+  late final AnimationController _motes = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1500),
+  );
 
   @override
   void initState() {
@@ -59,6 +67,7 @@ class _ReturnViewState extends State<ReturnView> {
 
   @override
   void dispose() {
+    _motes.dispose();
     _recall.dispose();
     super.dispose();
   }
@@ -72,6 +81,9 @@ class _ReturnViewState extends State<ReturnView> {
 
   Future<void> _finish(String text) async {
     setState(() => _done = true);
+    // One of exactly two places in the app where anything celebrates, and it
+    // celebrates the sentence rather than the person who wrote it.
+    if (text.trim().isNotEmpty) _motes.forward();
     FocusScope.of(context).unfocus();
     await widget.onRecalled(Intention.sanitize(text));
     await widget.lockout.finishReturn();
@@ -88,7 +100,23 @@ class _ReturnViewState extends State<ReturnView> {
 
     return Scaffold(
       backgroundColor: palette.background,
-      body: SafeArea(
+      body: Atmosphere(
+        palette: palette,
+        energy: _done ? 0.3 : 0.12,
+        child: Stack(
+          children: [
+            if (_done)
+              Positioned.fill(
+                child: AnimatedBuilder(
+                  animation: _motes,
+                  builder: (context, _) => Motes(
+                    progress: _motes.value,
+                    colour: palette.accent,
+                    spread: 160,
+                  ),
+                ),
+              ),
+            SafeArea(
         child: Padding(
           padding: EdgeInsets.fromLTRB(
             32,
@@ -98,8 +126,8 @@ class _ReturnViewState extends State<ReturnView> {
           ),
           child: SingleChildScrollView(
             child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 500),
-              switchInCurve: kAlignCurve,
+              duration: Motion.screen,
+              switchInCurve: Motion.settle,
               child: _done
                   ? Padding(
                       key: const ValueKey('done'),
@@ -175,6 +203,9 @@ class _ReturnViewState extends State<ReturnView> {
                     ),
             ),
           ),
+        ),
+            ),
+          ],
         ),
       ),
     );
