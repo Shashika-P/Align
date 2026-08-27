@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/cue.dart';
 import '../core/ledger.dart';
 import '../core/motion.dart';
 import '../core/protocol.dart';
@@ -30,6 +31,7 @@ class PickerScreen extends StatefulWidget {
     required this.recents,
     required this.settings,
     required this.ledger,
+    this.cue,
     required this.nowMs,
     required this.onChosen,
   });
@@ -38,6 +40,7 @@ class PickerScreen extends StatefulWidget {
   final Recents recents;
   final Settings settings;
   final Ledger ledger;
+  final DailyCue? cue;
   final int nowMs;
   final void Function(Protocol) onChosen;
 

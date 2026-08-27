@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../core/haptics.dart';
 import '../../core/motion.dart';
 import '../../core/theme.dart';
 
@@ -18,12 +19,16 @@ class Press extends StatefulWidget {
     required this.onTap,
     this.scale = 0.03,
     this.enabled = true,
+    this.primary = false,
   });
 
   final Widget child;
   final VoidCallback onTap;
   final double scale;
   final bool enabled;
+
+  /// Primary actions get a slightly heavier answer than chips and rows.
+  final bool primary;
 
   @override
   State<Press> createState() => _PressState();
@@ -46,7 +51,14 @@ class _PressState extends State<Press> with SingleTickerProviderStateMixin {
   Widget build(BuildContext context) {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTapDown: widget.enabled ? (_) => _c.forward() : null,
+      onTapDown: widget.enabled
+          ? (_) {
+              // On the way down, not on the way up. A control that confirms
+              // itself after the finger lifts feels like it is thinking.
+              widget.primary ? Haptics.tapPrimary() : Haptics.tap();
+              _c.forward();
+            }
+          : null,
       onTapUp: widget.enabled
           ? (_) {
               _c.reverse();

@@ -23,7 +23,9 @@ Full rationale and citations: [`DESIGN_DOC.md`](DESIGN_DOC.md) (study),
 [`docs/PRE_MORTEM.md`](docs/PRE_MORTEM.md) (what will go wrong and the answers),
 [`docs/LEARNING_LAYER.md`](docs/LEARNING_LAYER.md) (what the study evidence
 supports), [`docs/GAME_LAYER.md`](docs/GAME_LAYER.md) (what Align takes from
-games, what it refuses, and the $2M reason).
+games, what it refuses, and the $2M reason),
+[`docs/SESSION_SHAPE.md`](docs/SESSION_SHAPE.md) (why a block is divided the
+way it is, and why it is not a Pomodoro).
 Play Store copy: [`STORE_LISTING.md`](STORE_LISTING.md).
 
 ---
@@ -100,6 +102,9 @@ which is where it should be used.
 | `lib/core/strings.dart` | Every user-visible string. Scanned by a test. |
 | `lib/core/motion.dart` | Durations and curves, grouped by what the movement is. Nothing overshoots. |
 | `lib/core/audio.dart` | Ten cues, mixed never exclusive. Synthesised by `tool/make_audio.py`. |
+| `lib/core/session_shape.dart` | How a block divides into proximal segments, and when a break is earned. |
+| `lib/core/cue.dart` | One notification a day. Read the rules before touching it. |
+| `platform/` | Widget, Do Not Disturb channel and manifest entries. Copy once after `flutter create .`. |
 | `lib/core/ledger.dart` | What you were able to say at the end of a block. The streak mechanic, pointed elsewhere. |
 | `lib/ui/fx/atmosphere.dart` | Aurora, grain and vignette. The whole depth budget. |
 | `tool/check_dart.py` | Bracket balance and duplicate arguments, for a session with no Dart toolchain. |
@@ -143,7 +148,7 @@ This has to work equally well on day one and after a six-week gap.
 ## Testing
 
 ```bash
-flutter test          # 10 suites
+flutter test          # 12 suites
 python3 tool/check_dart.py lib    # structure, before you have a toolchain
 python3 tool/make_audio.py        # regenerate the sound pack
 python3 tool/simulate_ladder.py

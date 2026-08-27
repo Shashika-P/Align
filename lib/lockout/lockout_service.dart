@@ -48,6 +48,25 @@ class LockoutService {
 
   bool get isLocked => remaining() > Duration.zero;
 
+  /// How long this block was set for. Recovered from the stored bounds rather
+  /// than stored again, so there is one source of truth.
+  int get blockMinutes {
+    final until = _store.getInt(_kUntil);
+    final setAt = _store.getInt(_kSetAt);
+    if (until == null || setAt == null) return 45;
+    return ((until - setAt) / 60000).round().clamp(1, 240);
+  }
+
+  /// Milliseconds since the block began, clamped at its length.
+  int elapsedMs() {
+    final setAt = _store.getInt(_kSetAt);
+    final until = _store.getInt(_kUntil);
+    if (setAt == null || until == null) return 0;
+    final now = _clock.nowMillis();
+    if (now < setAt) return 0;
+    return (now - setAt).clamp(0, until - setAt);
+  }
+
   /// Time left in the block. Zero when there is none.
   Duration remaining() {
     final until = _store.getInt(_kUntil);

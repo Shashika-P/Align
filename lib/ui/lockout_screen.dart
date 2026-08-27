@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
+import '../core/haptics.dart';
 import '../core/session.dart';
+import '../core/session_shape.dart';
 import '../core/settings.dart';
 import '../core/strings.dart';
 import '../core/theme.dart';
@@ -39,11 +41,13 @@ class LockoutScreen extends StatefulWidget {
     super.key,
     required this.lockout,
     required this.settings,
+    required this.haptics,
     required this.onEnded,
   });
 
   final LockoutService lockout;
   final Settings settings;
+  final Haptics haptics;
   final VoidCallback onEnded;
 
   @override
@@ -69,20 +73,29 @@ class _LockoutScreenState extends State<LockoutScreen>
   _Reentry _reentry = _Reentry.quiet;
   int _reentriesUsed = 0;
 
+  late final SessionShape _shape =
+      SessionShape.forMinutes(widget.lockout.blockMinutes);
+  int _lastSegment = -1;
+  bool _breakDismissed = false;
+
   @override
   void initState() {
     super.initState();
     // The headline holds for six seconds, then the screen settles into the
     // quiet countdown. Nothing else ever happens here on its own.
     _after(6000, () => setState(() => _justArrived = false));
-    _tick = Timer.periodic(const Duration(seconds: 20), (_) {
+    _lastSegment = _currentSegmentOrdinal();
+    // Every five seconds rather than twenty: a segment mark that lands a
+    // quarter of a minute late is not a mark, it is a rumour.
+    _tick = Timer.periodic(const Duration(seconds: 5), (_) {
       if (!mounted) return;
       if (!widget.lockout.isLocked) {
         _tick?.cancel();
         widget.onEnded();
-      } else if (_reentry == _Reentry.quiet) {
-        setState(() {});
+        return;
       }
+      _checkSegmentBoundary();
+      if (_reentry == _Reentry.quiet) setState(() {});
     });
   }
 
@@ -101,6 +114,24 @@ class _LockoutScreenState extends State<LockoutScreen>
       if (mounted) fn();
     });
     _timers.add(t);
+  }
+
+  int _currentSegmentOrdinal() {
+    final seg = _shape.segmentAt(widget.lockout.elapsedMs());
+    if (seg == null) return -1;
+    return _shape.segments.indexOf(seg);
+  }
+
+  /// One silent pulse when a segment ends. No screen, no sound, nothing to
+  /// read — the whole point of a proximal mark is that it costs nothing to
+  /// receive while you are working.
+  void _checkSegmentBoundary() {
+    final now = _currentSegmentOrdinal();
+    if (now == _lastSegment || now < 0) return;
+    _lastSegment = now;
+    _breakDismissed = false;
+    widget.haptics.tick();
+    setState(() {});
   }
 
   void _onScreenTap() {
@@ -177,9 +208,47 @@ class _LockoutScreenState extends State<LockoutScreen>
               ? _breathing(t)
               : _reentry == _Reentry.sentence
                   ? _sentence(t)
-                  : _quiet(t, minutes),
+                  : (_activeBreak != null && !_breakDismissed)
+                      ? _breakCard(t, _activeBreak!)
+                      : _quiet(t, minutes),
         ),
         ),
+      ),
+    );
+  }
+
+  Segment? get _activeBreak {
+    final seg = _shape.segmentAt(widget.lockout.elapsedMs());
+    return (seg != null && seg.isBreak) ? seg : null;
+  }
+
+  /// Only blocks of fifty minutes or more have one of these, and even then it
+  /// is offered rather than imposed. Short breaks are well evidenced for how
+  /// people *feel* — vigor and fatigue both moved — but the performance effect
+  /// on cognitive tasks came out slightly negative, so a break here is long
+  /// enough to be a break or it does not appear at all.
+  Widget _breakCard(TextTheme t, Segment seg) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 32),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(S.blockBreakTitle, style: t.displaySmall),
+          const SizedBox(height: 10),
+          Text(
+            S.fill(S.blockBreakBody, {'minutes': '${seg.minutes}'}),
+            style: t.bodyLarge?.copyWith(color: Palette.neutral.textDim),
+          ),
+          const SizedBox(height: 30),
+          Press(
+            onTap: () => setState(() => _breakDismissed = true),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Text(S.blockBreakSkip, style: t.bodyMedium),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -271,6 +340,18 @@ class _LockoutScreenState extends State<LockoutScreen>
                           color: Palette.neutral.textDim,
                         ),
                       ),
+                      if (_shape.workSegmentCount > 1) ...[
+                        const SizedBox(height: 8),
+                        // One distal goal becomes three proximal ones, for the
+                        // cost of a single line nobody has to read.
+                        Text(
+                          S.fill(S.blockSegment, {
+                            'n': '${_workOrdinal()}',
+                            'total': '${_shape.workSegmentCount}',
+                          }),
+                          style: t.labelSmall,
+                        ),
+                      ],
                       const SizedBox(height: 10),
                       Text(
                         S.lockoutNothingHere,
@@ -336,6 +417,11 @@ class _LockoutScreenState extends State<LockoutScreen>
         ],
       ),
     );
+  }
+
+  int _workOrdinal() {
+    final seg = _shape.segmentAt(widget.lockout.elapsedMs());
+    return seg == null ? _shape.workSegmentCount : _shape.workIndexOf(seg);
   }
 
   String _phrase(int minutes) {

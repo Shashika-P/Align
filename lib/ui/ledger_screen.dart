@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 
+import 'package:flutter/rendering.dart';
+
 import '../core/ledger.dart';
 import '../core/motion.dart';
 import '../core/strings.dart';
 import '../core/theme.dart';
 import 'fx/atmosphere.dart';
 import 'fx/effects.dart';
+import 'ledger_export.dart';
 
 /// Everything you were able to say at the end of a block, newest first.
 ///
@@ -88,6 +91,27 @@ class LedgerScreen extends StatelessWidget {
                     children: [
                       const Hairline(palette: palette),
                       const SizedBox(height: 14),
+                      if (entries.isNotEmpty) ...[
+                        Press(
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => LedgerPreview(
+                                ledger: ledger,
+                                nowMs: nowMs,
+                              ),
+                            ),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.only(bottom: 14),
+                            child: Text(
+                              S.exportShare,
+                              style: t.bodyLarge?.copyWith(
+                                color: palette.accent,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                       // The only two numbers in the app, in the smallest type
                       // on the screen, at the bottom, where a number belongs
                       // when it is a fact rather than a target.
@@ -151,5 +175,110 @@ class _Entry extends StatelessWidget {
     if (days == 1) return S.ledgerYesterday;
     if (days < 14) return S.fill(S.ledgerDaysAgo, {'n': '$days'});
     return S.fill(S.ledgerWeeksAgo, {'n': '${(days / 7).floor()}'});
+  }
+}
+
+
+/// What the share sheet will actually send, at the size it will send it.
+///
+/// A preview rather than a silent capture, because an export that leaves the
+/// phone without the person having seen it is a small betrayal — and because
+/// they will want to check which six sentences made the cut.
+class LedgerPreview extends StatefulWidget {
+  const LedgerPreview({super.key, required this.ledger, required this.nowMs});
+
+  final Ledger ledger;
+  final int nowMs;
+
+  @override
+  State<LedgerPreview> createState() => _LedgerPreviewState();
+}
+
+class _LedgerPreviewState extends State<LedgerPreview> {
+  final GlobalKey _cardKey = GlobalKey();
+  bool _busy = false;
+
+  Future<void> _share() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    await LedgerExport.share(
+      boundaryKey: _cardKey,
+      entryCount: widget.ledger.entries().length,
+    );
+    if (mounted) setState(() => _busy = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    const palette = Palette.neutral;
+
+    return Scaffold(
+      backgroundColor: palette.background,
+      body: Atmosphere(
+        palette: palette,
+        child: SafeArea(
+          child: Column(
+            children: [
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+                  child: Press(
+                    onTap: () => Navigator.of(context).pop(),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 10,
+                      ),
+                      child: Text(S.pickerBack, style: t.bodyMedium),
+                    ),
+                  ),
+                ),
+              ),
+              Expanded(
+                child: Center(
+                  child: FittedBox(
+                    child: RepaintBoundary(
+                      key: _cardKey,
+                      child: LedgerCard(
+                        entries: widget.ledger.entries(),
+                        blocks: widget.ledger.blocks,
+                        minutes: widget.ledger.minutes,
+                        nowMs: widget.nowMs,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(28, 16, 28, 28),
+                child: Press(
+                  enabled: !_busy,
+                  onTap: _share,
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(vertical: 18),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(Radii.card),
+                      color: palette.accent.withValues(alpha: 0.12),
+                      border: Border.all(
+                        color: palette.accent.withValues(alpha: 0.4),
+                      ),
+                    ),
+                    child: Center(
+                      child: Text(
+                        S.exportShare,
+                        style: t.titleLarge?.copyWith(color: palette.accent),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }

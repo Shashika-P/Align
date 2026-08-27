@@ -1,7 +1,7 @@
 name: align
 description: A warm-up that hands you off into the thing you are about to do.
 publish_to: 'none'
-version: 4.0.0+5
+version: 5.0.0+6
 
 environment:
   # Color.withValues() needs Dart 3.6 / Flutter 3.27 or newer.
@@ -19,6 +19,16 @@ dependencies:
   # exclusive, so Align never takes audio focus from whatever is already
   # playing. See lib/core/audio.dart.
   audioplayers: ^6.1.0
+  # One notification a day, at a time the person chose, carrying their own last
+  # plan. See lib/core/cue.dart for the rules it obeys.
+  flutter_local_notifications: ^18.0.1
+  timezone: ^0.9.4
+  # The Ledger export and the share sheet behind it.
+  share_plus: ^10.1.2
+  path_provider: ^2.1.4
+  # Home-screen widget bridge. The widget itself is Kotlin; this writes the one
+  # line it displays.
+  home_widget: ^0.7.0
 
 dev_dependencies:
   flutter_test:

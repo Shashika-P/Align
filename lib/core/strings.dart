@@ -24,7 +24,6 @@ class S {
   static const moodWoundHint = 'hard to settle';
 
   // --- picker ---
-  static const pickerQuick = 'Quick ready';
   static const pickerStudy = 'Study';
   static const pickerSport = 'Sport';
   static const pickerRecent = 'Where you left off';
@@ -167,6 +166,22 @@ class S {
   static const lockoutFocusMode = 'Silence notifications';
   static const lockoutNothingHere = 'Nothing here until then.';
 
+  // --- the shape of a block ---
+  //
+  // A 45-minute block with one goal at the end of it is a distal goal, and
+  // distal goals lost badly to proximal ones in the experiment this is built
+  // on. These lines turn one goal into three.
+  static const blockSegment = '{n} of {total}';
+
+  /// The hand-off asks for the *first segment*, not the whole block. That one
+  /// substitution is the difference between a distal goal and a proximal one,
+  /// and in the experiment behind it that difference was 45% against 75%.
+  static const handoffShape = '{total} minutes in all, in {n} parts.';
+  static const blockBreakTitle = 'Break.';
+  static const blockBreakBody =
+      '{minutes} minutes. Away from the screen if you can manage it.';
+  static const blockBreakSkip = 'Keep going instead';
+
   // --- return: the closing retrieval ---
   //
   // This replaced "Did it land?" outright. That question put a verdict on the
@@ -202,6 +217,22 @@ class S {
   static const ledgerYesterday = 'yesterday';
   static const ledgerDaysAgo = '{n} days ago';
   static const ledgerWeeksAgo = '{n} weeks ago';
+
+  // --- the daily cue ---
+  static const cueTitle = 'What time do you usually try to study?';
+  static const cueBody =
+      'One reminder a day at that time, carrying whatever you last wrote. '
+      'Nothing else, ever.';
+  static const cueNotNow = 'No reminders';
+  static const cueAnother = 'Another time';
+  static const cueSet = 'Set for {time}';
+  static const settingsCue = 'Daily reminder';
+  static const settingsCueOff = 'Off';
+
+  // --- the export ---
+  static const exportTitle = 'What I kept';
+  static const exportShare = 'Share this';
+  static const exportFooter = 'Align';
 
   // --- settings ---
   static const settingsTitle = 'Align';

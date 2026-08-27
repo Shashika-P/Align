@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:align/core/first_moves.dart';
@@ -166,7 +167,6 @@ void main() {
       S.sighInTwo,
       S.sighOut,
       S.resetOffer,
-      S.pickerQuick,
       S.pickerStudy,
       S.pickerSport,
       S.onboardTitle,
@@ -278,5 +278,73 @@ void main() {
     final filled = S.fill(S.lockoutSee, {'minutes': '45 minutes'});
     expect(filled, 'See you in 45 minutes.');
     expect(filled.contains('{'), isFalse);
+  });
+
+  group('the protocol library is copy too', () {
+    // The architecture's own consequence: adding a sport is a *content* edit,
+    // so most new user-visible text from here on will arrive in JSON rather
+    // than in Dart. A tone rule that only scans `lib/` would have covered less
+    // and less of the app with every release — and INV-7, the one rule with a
+    // $2M precedent behind it, would have been the first thing to slip
+    // through. This caught "the penalty" the day it was written.
+
+    /// Keys whose values a person can actually read on a screen.
+    /// `id`, `track`, `drill`, `moves` and `closing` are identifiers.
+    const copyKeys = {'name', 'blurb', 'prompt', 'hint', 'label'};
+
+    List<MapEntry<String, String>> visibleText() {
+      final json = jsonDecode(
+        File('assets/data/protocols.json').readAsStringSync(),
+      ) as Map<String, dynamic>;
+      final out = <MapEntry<String, String>>[];
+
+      void walk(Object? node, String path) {
+        if (node is Map) {
+          node.forEach((k, v) => walk(v, '$path.$k'));
+        } else if (node is List) {
+          for (var i = 0; i < node.length; i++) {
+            walk(node[i], '$path[$i]');
+          }
+        } else if (node is String) {
+          final key = path.split('.').last.split('[').first;
+          if (copyKeys.contains(key) && node.trim().isNotEmpty) {
+            out.add(MapEntry(path, node));
+          }
+        }
+      }
+
+      walk(json, r'$');
+      return out;
+    }
+
+    test('every protocol has some copy to check', () {
+      // Guards the walk itself: a rename in the JSON that made this find
+      // nothing would otherwise turn the two tests below into no-ops that
+      // pass forever.
+      expect(visibleText().length, greaterThan(40));
+    });
+
+    test('no protocol name, blurb or prompt judges the person', () {
+      final offences = <String>[];
+      for (final entry in visibleText()) {
+        final lower = entry.value.toLowerCase();
+        for (final word in banned) {
+          if (lower.contains(word)) {
+            offences.add('${entry.key}: "${entry.value}" contains "$word"');
+          }
+        }
+      }
+      expect(offences, isEmpty, reason: offences.join('\n'));
+    });
+
+    test('no protocol shouts either', () {
+      for (final entry in visibleText()) {
+        expect(
+          entry.value.contains('!'),
+          isFalse,
+          reason: '${entry.key}: "${entry.value}"',
+        );
+      }
+    });
   });
 }

@@ -19,7 +19,29 @@ import 'settings.dart';
 ///   * **Nothing plays that the person did not cause or the protocol did not
 ///     schedule.** No idle chimes, no attention-getting.
 class Haptics {
-  Haptics(this._settings, [this._audio]);
+  Haptics(this._settings, [this._audio]) {
+    enabled = _settings.hapticsOn;
+    _settings.addListener(() => enabled = _settings.hapticsOn);
+  }
+
+  /// Mirrored as a static so leaf widgets — a chip, a row, a button — can
+  /// answer the finger without being handed a whole Haptics instance through
+  /// six constructors.
+  ///
+  /// Every tappable thing in the app fires [tap]. The *weight* varies with what
+  /// was touched: a selection click for a chip or a row, a light impact for a
+  /// primary button. A medium impact on every control would be exhausting
+  /// within a minute — the rule is that nothing is silent, not that everything
+  /// is heavy.
+  static bool enabled = true;
+
+  static void tap() {
+    if (enabled) HapticFeedback.selectionClick();
+  }
+
+  static void tapPrimary() {
+    if (enabled) HapticFeedback.lightImpact();
+  }
 
   final Settings _settings;
   final AudioService? _audio;

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/cue.dart';
 import '../core/ledger.dart';
 import '../core/motion.dart';
 import '../core/settings.dart';
@@ -10,9 +11,17 @@ import 'fx/effects.dart';
 
 /// Four choices and a paragraph. Anything more would be a menu.
 class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({super.key, required this.settings, this.ledger});
+  const SettingsScreen({
+    super.key,
+    required this.settings,
+    this.ledger,
+    this.cue,
+  });
 
   final Settings settings;
+
+  /// Present when settings was opened from the picker.
+  final DailyCue? cue;
 
   /// Present when settings was opened from the picker, which is the only place
   /// that has anything to clear.
@@ -101,6 +110,34 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 },
               ),
 
+              if (widget.cue != null && widget.cue!.isOn) ...[
+                const SizedBox(height: 8),
+                _Toggle(
+                  label: S.settingsCue,
+                  palette: palette,
+                  value: true,
+                  onChanged: (_) async {
+                    await widget.cue!.disable();
+                    setState(() {});
+                  },
+                ),
+                Text(
+                  S.fill(S.cueSet, {
+                    'time': _cueTime(widget.cue!),
+                  }),
+                  style: t.bodyMedium,
+                ),
+              ] else if (widget.cue != null && widget.cue!.hasBeenAsked) ...[
+                const SizedBox(height: 8),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(S.settingsCue, style: t.bodyLarge),
+                    Text(S.settingsCueOff, style: t.bodyMedium),
+                  ],
+                ),
+              ],
+
               if (widget.ledger != null && !widget.ledger!.isEmpty) ...[
                 const SizedBox(height: 22),
                 const Hairline(palette: palette),
@@ -142,6 +179,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
     );
   }
+}
+
+String _cueTime(DailyCue cue) {
+  final h = cue.hour ?? 19;
+  final m = cue.minute ?? 0;
+  final suffix = h < 12 ? 'am' : 'pm';
+  final hour = h % 12 == 0 ? 12 : h % 12;
+  return m == 0
+      ? '$hour$suffix'
+      : '$hour:${m.toString().padLeft(2, '0')}$suffix';
 }
 
 class _Pill extends StatelessWidget {

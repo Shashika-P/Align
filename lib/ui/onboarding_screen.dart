@@ -98,6 +98,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   delay: const Duration(milliseconds: 440),
                   reduceMotion: reduce,
                   child: Press(
+                    primary: true,
                     onTap: widget.onDone,
                     child: Container(
                       width: double.infinity,

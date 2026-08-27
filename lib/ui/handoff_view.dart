@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../core/first_moves.dart';
 import '../core/motion.dart';
+import '../core/session_shape.dart';
 import '../core/strings.dart';
 import '../core/theme.dart';
 import 'fx/effects.dart';
@@ -107,6 +108,11 @@ class _HandoffViewState extends State<HandoffView> {
     if (_showingSentence) return _sentence(context);
 
     final t = Theme.of(context).textTheme;
+    // Ask for the first segment, not for the whole block. A 45-minute goal is
+    // a distal goal; fifteen minutes is a proximal one, and proximal beat
+    // distal 75% to 45% on performance in the experiment this comes from.
+    final shape = SessionShape.forMinutes(widget.blockMinutes);
+    final first = shape.segments.first;
     return SingleChildScrollView(
       // The keyboard covers the confirm button on a short phone unless the
       // scroll view is told about it. This is the single most common way a
@@ -123,9 +129,21 @@ class _HandoffViewState extends State<HandoffView> {
           Text(S.handoffTitle, style: t.displaySmall),
           const SizedBox(height: 6),
           Text(
-            S.fill(S.handoffSubtitle, {'minutes': '${widget.blockMinutes}'}),
+            S.fill(S.handoffSubtitle, {'minutes': '${first.minutes}'}),
             style: t.bodyMedium,
           ),
+          if (shape.workSegmentCount > 1) ...[
+            const SizedBox(height: 3),
+            Text(
+              S.fill(S.handoffShape, {
+                'total': '${widget.blockMinutes}',
+                'n': '${shape.workSegmentCount}',
+              }),
+              style: t.bodyMedium?.copyWith(
+                color: widget.palette.textDim.withValues(alpha: 0.55),
+              ),
+            ),
+          ],
           const SizedBox(height: 22),
           _Field(
             controller: _goal,
@@ -213,6 +231,7 @@ class _HandoffViewState extends State<HandoffView> {
           ],
           const SizedBox(height: 44),
           Press(
+            primary: true,
             onTap: _commit,
             child: Container(
               width: double.infinity,

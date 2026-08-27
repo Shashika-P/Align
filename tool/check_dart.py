@@ -122,7 +122,65 @@ def check(path):
         problems.append('withOpacity is deprecated; use withValues(alpha:)')
     for m in re.finditer(r'\.\.shader\s*=[^;]*?\.\.color\s*=', code, re.S):
         problems.append('a Paint colour after a shader is ignored')
+    problems += missing_core_imports(src, code)
     return problems
+
+
+# Symbols that live in a dart: library and are NOT re-exported by dart:core.
+# (`Future` and `Stream` are, since Dart 2.1, which is why they are absent
+# here — flagging them would produce an unused_import on every file that only
+# needs those two.)
+#
+# This class of mistake is invisible to every other check in this file: the
+# brackets balance, the arguments are unique, and the file is a hard compile
+# error. It cost one round trip the day `Stream`/`StreamSubscription` moved
+# between files, so it is now checked instead of remembered.
+CORE_LIBS = {
+    'dart:async': (
+        'StreamSubscription', 'StreamController', 'StreamTransformer',
+        'Completer', 'Timer', 'unawaited', 'scheduleMicrotask', 'Zone',
+    ),
+    'dart:math': ('Random', 'pi', 'sqrt', 'sin', 'cos', 'atan2', 'Point'),
+    # Not bare `json`: it is the conventional parameter name for a decoded map
+    # (`restore(Map<String, dynamic> json)`), so checking for it flags files
+    # that never touch the library.
+    'dart:convert': ('jsonDecode', 'jsonEncode', 'utf8', 'base64Encode'),
+    'dart:io': ('File', 'Directory', 'Platform', 'Process', 'HttpClient'),
+    'dart:ui': ('PictureRecorder', 'ImageByteFormat', 'FragmentProgram'),
+    'dart:typed_data': ('Uint8List', 'Float64List', 'ByteData', 'Int32List'),
+}
+
+# `dart:ui` symbols also reach a file through Flutter's own barrels, and
+# `dart:typed_data` through `foundation`. A file importing either of these has
+# whatever it needs.
+BARRELS = {
+    'dart:ui': ('package:flutter/material.dart', 'package:flutter/widgets.dart',
+                'package:flutter/rendering.dart', 'package:flutter/painting.dart'),
+    'dart:typed_data': ('package:flutter/material.dart',
+                        'package:flutter/widgets.dart',
+                        'package:flutter/foundation.dart',
+                        'package:flutter/services.dart'),
+    'dart:io': ('package:flutter_test/flutter_test.dart',),
+}
+
+
+def missing_core_imports(src, code):
+    # Imports come from the raw source: `strip()` empties string
+    # literals, which is exactly where an import path lives.
+    imports = set(re.findall(r"import\s+'([^']+)'", src))
+    out = []
+    for lib, symbols in CORE_LIBS.items():
+        if lib in imports:
+            continue
+        if any(b in imports for b in BARRELS.get(lib, ())):
+            continue
+        for sym in symbols:
+            # Word boundary, and not preceded by a dot — `foo.Timer` is a
+            # member access, not the dart:async class.
+            if re.search(r'(?<![\w.$])' + re.escape(sym) + r'\b', code):
+                out.append(f"uses {sym} but does not import {lib}")
+                break
+    return out
 
 def main():
     root = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else 'lib')

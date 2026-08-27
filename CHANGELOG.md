@@ -1,5 +1,67 @@
 # Changelog
 
+## 5.0.0 — 2026-08-27
+
+The three levers that were named as missing, plus a correction to how a block
+is shaped. Reasoning in `docs/SESSION_SHAPE.md`.
+
+**The block is no longer one goal.** Bandura & Schunk: proximal sub-goals took
+children from 5% to 75% on the same material a distal goal took to 45%, with
+self-efficacy and voluntary interest splitting the same way. Align was shipping
+the losing arm. The hand-off now asks for **the first segment** — *"For the next
+15 minutes"*, with *"45 minutes in all, in 3 parts"* under it — and each
+boundary during the block produces one **silent haptic pulse**. No sound, no
+screen, nothing to read.
+
+**Breaks are earned, not assumed.** The micro-break meta-analysis (22 samples,
+2,335 people) found vigor d = .36 and fatigue d = .35, both real — and
+performance on **cognitive** tasks at **d = −0.09**. So nothing under fifty
+minutes gets a break at all; above that it gets a real one, six to twelve
+minutes, offered with an equal-weight *Keep going instead*.
+
+**Willpower is not a battery.** Ego depletion failed two pre-registered
+multi-lab replications (23 labs/2,141 people at d = 0.04; 36 labs/3,531 at
+d = 0.06) and the glucose account was rejected. Nothing in Align claims a
+resource is being restored, and nothing ever will.
+
+**The home-screen widget.** One line — the last thing you wrote — and a tap that
+opens Quick Ready. No timer, no count, no streak: a widget with a number on it
+can make someone feel behind while they are looking at their photos. Kotlin and
+manifest entries in `platform/`.
+
+The tap is handled on **both** launch paths — cold start and, via
+`HomeWidget.widgetClicked`, taps that arrive while Align is still resident,
+which on Android is the more common of the two. It outranks the resume card,
+and it is refused during a block and in front of the closing question: a
+shortcut that discards a running lockout is not a shortcut. A one-tap entry
+point that works one time in three is worse than none, because it teaches
+people it does not work.
+
+**The daily cue.** One silent notification a day, at a time the person picked,
+carrying their own last plan and nothing else. Asked once, after the first
+finished block — never before. Scheduled *inexactly* on purpose, so Align never
+requests the exact-alarm permission. Switchable off in settings.
+
+**The shareable Ledger.** A film-strip export — sprocket holes, six frames,
+grain, the app's own backdrop — previewed at full size before it goes anywhere.
+No hashtags, no link, and the word Align appears once, small, at the bottom.
+
+**Also:** every control now answers the finger with a haptic on the way *down*,
+weighted by what was touched — selection click for chips and rows, light impact
+for primary buttons. A medium impact on everything would be exhausting inside a
+minute.
+
+**The tone rules now cover the protocol library.** `copy_test` only ever
+scanned Dart, but the architecture means most new user-visible text arrives as
+**content** — 88 names, blurbs, prompts and hints in `protocols.json` that no
+rule had ever read. It found one on the first run: *"the exam hall, the final,
+the penalty"*, now *"the spot kick"*. INV-7 is the one rule with a $2M
+precedent behind it, and it was covering less of the app with every release.
+
+**`tool/check_dart.py` learned a new class of compile error** — a `dart:`
+symbol used without its import, which balances brackets, passes every other
+check, and does not build. Proven against a deliberately removed import.
+
 ## 4.0.0 — 2026-08-27
 
 Craft. The app worked and looked like a wireframe; this is the release where it

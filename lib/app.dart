@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 
 import 'core/audio.dart';
 import 'core/clock.dart';
+import 'core/cue.dart';
 import 'core/first_moves.dart';
+import 'core/home_shortcut.dart';
 import 'core/haptics.dart';
 import 'core/ledger.dart';
 import 'core/protocol.dart';
@@ -14,6 +16,7 @@ import 'core/settings.dart';
 import 'core/theme.dart';
 import 'handoff/intention.dart';
 import 'lockout/lockout_service.dart';
+import 'ui/cue_ask.dart';
 import 'ui/lockout_screen.dart';
 import 'ui/mood_view.dart';
 import 'ui/onboarding_screen.dart';
@@ -31,6 +34,7 @@ class AlignApp extends StatelessWidget {
     required this.lockout,
     required this.repository,
     required this.audio,
+    required this.cue,
   });
 
   final Clock clock;
@@ -40,6 +44,7 @@ class AlignApp extends StatelessWidget {
   final LockoutService lockout;
   final ProtocolRepository repository;
   final AudioService audio;
+  final DailyCue cue;
 
   @override
   Widget build(BuildContext context) => MaterialApp(
@@ -69,11 +74,12 @@ class AlignApp extends StatelessWidget {
       lockout: lockout,
       repository: repository,
       audio: audio,
+      cue: cue,
     ),
   );
 }
 
-enum _Stage { firstRun, resume, picker, mood, running }
+enum _Stage { firstRun, resume, picker, mood, running, cueAsk }
 
 /// Decides what a cold open shows.
 ///
@@ -90,6 +96,7 @@ class AlignRoot extends StatefulWidget {
     required this.lockout,
     required this.repository,
     required this.audio,
+    required this.cue,
   });
 
   final Clock clock;
@@ -99,6 +106,7 @@ class AlignRoot extends StatefulWidget {
   final LockoutService lockout;
   final ProtocolRepository repository;
   final AudioService audio;
+  final DailyCue cue;
 
   @override
   State<AlignRoot> createState() => _AlignRootState();
@@ -110,15 +118,44 @@ class _AlignRootState extends State<AlignRoot> {
   Protocol? _protocol;
   Mood _mood = Mood.buzzing;
   Timer? _resumeTimer;
+  StreamSubscription<bool>? _widgetTaps;
 
   @override
   void initState() {
     super.initState();
+    _widgetTaps = HomeShortcut.clicks.listen((_) => _openQuick());
     if (!widget.settings.seenFirstRun) {
       _stage = _Stage.firstRun;
       return;
     }
+    // The resume card is armed synchronously so a cold open never flashes the
+    // picker first. The widget check cannot be awaited here, so it lands a
+    // frame or two later and outranks it: the tap already said what to do, and
+    // the resume card's own timer has 1.5 seconds to run, so nothing has
+    // started by the time the answer arrives.
     _armResume();
+    unawaited(HomeShortcut.launchedFromWidget().then((fromWidget) {
+      // Only while nothing has started yet. If the platform answer were ever
+      // slow enough to arrive after the resume timer fired, honouring it would
+      // yank someone out of a protocol that is already running.
+      final waiting = _stage == _Stage.resume || _stage == _Stage.picker;
+      if (fromWidget && waiting) _openQuick();
+    }));
+  }
+
+  /// The widget's whole promise: one tap, straight into Quick Ready.
+  ///
+  /// Never during a block — a widget tap mid-block must not throw away the
+  /// lockout — and never in front of the closing question, which is the one
+  /// screen in the app that is holding something the person has not written
+  /// down yet.
+  void _openQuick() {
+    if (!mounted) return;
+    if (widget.lockout.isLocked || widget.lockout.hasClosingQuestion) return;
+    final quick = widget.repository.byId('quick_ready');
+    if (quick == null) return;
+    _resumeTimer?.cancel();
+    _begin(quick);
   }
 
   /// A cold open lands on what you did last, with a card in front of it for a
@@ -137,6 +174,7 @@ class _AlignRootState extends State<AlignRoot> {
   @override
   void dispose() {
     _resumeTimer?.cancel();
+    _widgetTaps?.cancel();
     super.dispose();
   }
 
@@ -175,6 +213,10 @@ class _AlignRootState extends State<AlignRoot> {
       closingKind: _protocol?.closingKind ?? 'recall',
     );
     _haptics.close();
+    // The home screen and the cue both carry the newest plan, so neither ever
+    // shows something the person has already moved on from.
+    await HomeShortcut.push(line: plan, label: 'ALIGN');
+    await widget.cue.reschedule(plan: plan);
     if (mounted) setState(() {});
   }
 
@@ -185,10 +227,20 @@ class _AlignRootState extends State<AlignRoot> {
     await widget.recents.setLastRecall(recall, now);
     await widget.ledger.record(
       text: recall,
-      minutes: widget.settings.blockMinutes,
+      minutes: widget.lockout.blockMinutes,
       nowMs: now,
     );
+    if (recall.trim().isNotEmpty) {
+      await HomeShortcut.push(line: recall.trim(), label: 'LAST TIME');
+      await widget.cue.reschedule(plan: recall.trim());
+    }
   }
+
+  /// Asked once, after a block has actually been finished — never before, so
+  /// the question arrives after the app has been useful rather than instead of
+  /// being useful.
+  bool get _cueIsDue =>
+      widget.cue.shouldAsk(blocksCompleted: widget.ledger.blocks);
 
   void _refresh() => setState(() {});
 
@@ -209,14 +261,30 @@ class _AlignRootState extends State<AlignRoot> {
       return LockoutScreen(
         lockout: widget.lockout,
         settings: widget.settings,
+        haptics: _haptics,
         onEnded: _refresh,
       );
     }
     if (widget.lockout.hasClosingQuestion) {
       return ReturnView(
         lockout: widget.lockout,
-        onAnswered: _refresh,
+        onAnswered: () {
+          if (!mounted) return;
+          setState(() => _stage = _cueIsDue ? _Stage.cueAsk : _Stage.picker);
+        },
         onRecalled: _recorded,
+      );
+    }
+
+    if (_stage == _Stage.cueAsk) {
+      return CueAsk(
+        cue: widget.cue,
+        lastPlan: widget.recents.lastRecallIfFresh(widget.clock.nowMillis()) ??
+            widget.recents.lastPlanIfFresh(widget.clock.nowMillis()),
+        onDone: () {
+          if (!mounted) return;
+          setState(() => _stage = _Stage.picker);
+        },
       );
     }
 
@@ -224,12 +292,14 @@ class _AlignRootState extends State<AlignRoot> {
 
     switch (_stage) {
       case _Stage.firstRun:
+      case _Stage.cueAsk:
       case _Stage.picker:
         return PickerScreen(
           repository: widget.repository,
           recents: widget.recents,
           settings: widget.settings,
           ledger: widget.ledger,
+          cue: widget.cue,
           nowMs: widget.clock.nowMillis(),
           onChosen: _begin,
         );

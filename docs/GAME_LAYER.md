@@ -150,8 +150,8 @@ already structural: nothing to lose, an exit on every screen, and a Ledger that
 does not care about gaps. The lesson is the same — *design for the day it goes
 wrong*, because that is the day people quit.
 
-**One cue, at their time, carrying their own words.** This is the largest
-remaining retention lever and it is **not built yet**. The design is fixed: at
+**One cue, at their time, carrying their own words.** **Built in v5.0**
+(`lib/core/cue.dart`). At
 the end of the first block, ask what time they usually try to study; then one
 silent notification a day at that time, carrying their last plan and nothing
 else. Opt-in, one tap off forever, never a badge, never "you haven't opened
@@ -160,10 +160,17 @@ bound to a specific action — which is the same mechanism the app teaches. A
 generic re-engagement push is not, and is the moment Align becomes one of the
 apps it exists to replace. **One notification. Never two.**
 
-**A widget.** Duolingo's home-screen widget is a one-tap re-entry point that
-keeps the habit visible without requiring an app open. Align's version shows one
-line — the last thing you wrote in the Ledger — and opens Quick Ready on tap.
-Needs platform code; specified, not built.
+**A widget.** **Built in v5.0.** One line — the last thing you wrote — and a tap
+that opens Quick Ready. No timer, no count, no streak on it. Kotlin, layout and
+manifest entries are in `platform/`, to be copied in once after
+`flutter create .`.
+
+Both launch paths are handled, which is the part that is easy to ship half of:
+a cold start reads the launch URI, and a tap arriving while the app is still in
+memory comes through `HomeWidget.widgetClicked`. Android keeps a recently-used
+app resident for a long time, so the warm path is the *common* one — a widget
+wired only for cold start would drop the person on whatever screen they left
+behind, two times in three.
 
 The fourth pillar, leagues, does not transfer and never will.
 
@@ -213,19 +220,15 @@ month of retention.
 
 Ordered by how much each would move the number:
 
-1. **The one opt-in daily cue.** Largest remaining lever. Needs
-   `flutter_local_notifications`, a permission prompt, and a Play data-safety
-   line.
-2. **The home-screen widget.** Platform code both sides.
-3. **The "why that worked" screen** after the first block — three short
+1. **The "why that worked" screen** after the first block — three short
    paragraphs on task-set switching and attention residue, offered *after* the
    experience. Most likely organic-growth surface in the app, because insight is
    what gets screenshotted and instruction is what gets skipped.
-4. **Task-based blocks** ("until it's done") — the top request from the
+2. **Task-based blocks** ("until it's done") — the top request from the
    neurodivergent-user research.
-5. **Phase 2 mechanic rotation** — the answer to the documented three-week
+3. **Phase 2 mechanic rotation** — the answer to the documented three-week
    habituation curve.
-6. **A real typeface.** Everything here is set in the platform default. A
+4. **A real typeface.** Everything here is set in the platform default. A
    licensed variable font is roughly 200 KB and is the last obvious step
    between this and looking expensive.
 

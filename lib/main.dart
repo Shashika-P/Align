@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import 'app.dart';
 import 'core/audio.dart';
 import 'core/clock.dart';
+import 'core/cue.dart';
+import 'core/home_shortcut.dart';
 import 'core/ledger.dart';
 import 'core/protocol.dart';
 import 'core/recents.dart';
@@ -37,6 +39,7 @@ Future<void> main() async {
   // the app is complete in silence.
   final audio = AudioService(settings);
   unawaited(audio.warmUp());
+  unawaited(HomeShortcut.init());
 
   runApp(
     AlignApp(
@@ -47,6 +50,7 @@ Future<void> main() async {
       lockout: LockoutService(store: store, clock: clock),
       repository: repository,
       audio: audio,
+      cue: DailyCue(store),
     ),
   );
 }
