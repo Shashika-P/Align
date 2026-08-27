@@ -9,12 +9,20 @@ build/
 pubspec.lock
 
 # Generated platform folders — recreate with `flutter create .`
-android/
-ios/
-linux/
-macos/
-windows/
-web/
+#
+# Anchored to the repo root. Without the leading slash these match at *any*
+# depth, which silently untracked all five hand-written files in
+# `platform/android/` — the widget's Kotlin and layouts, the one part of this
+# repo that `flutter create .` cannot regenerate.
+/android/
+/ios/
+/linux/
+/macos/
+/windows/
+/web/
+
+# ...and belt and braces, because that rule cost the widget once.
+!platform/**
 
 # IDE
 .idea/
