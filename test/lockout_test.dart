@@ -131,4 +131,103 @@ void main() {
       expect(long.contains('  '), isFalse);
     });
   });
+
+  openBlockTests();
+}
+
+/// Blocks that end when the work does.
+///
+/// The top request from the neurodivergent-user research, and the one mode
+/// where the existing invariants needed checking rather than assuming: an
+/// unbounded lock is a trap, and "done" and "abandoned" are different events
+/// that must not collapse into one.
+void openBlockTests() {
+  group('a block with no declared end', () {
+    late FakeClock clock;
+    late LockoutService lock;
+    const intention = Intention(
+      goal: 'The three integrals are worked',
+      firstMove: 'Set up the first one',
+    );
+
+    setUp(() {
+      clock = FakeClock();
+      lock = LockoutService(store: MemoryStore(), clock: clock);
+    });
+
+    test('it knows it is open, and a timed block does not', () async {
+      await lock.begin(intention, 45, open: true);
+      expect(lock.isOpen, isTrue);
+      await lock.finishReturn();
+      await lock.begin(intention, 45);
+      expect(lock.isOpen, isFalse);
+    });
+
+    test('it is still bounded, because an unbounded lock is a trap', () async {
+      // Somebody falls asleep. The block has to end on its own eventually or
+      // the app has trapped them, which INV-5 forbids and a battery forbids
+      // harder.
+      await lock.begin(intention, 45, open: true);
+      clock.advance(const Duration(hours: 3));
+      expect(lock.isLocked, isTrue, reason: 'three hours is a long sitting');
+      clock.advance(const Duration(hours: 2));
+      expect(lock.isLocked, isFalse, reason: 'past the ceiling it lets go');
+    });
+
+    test('the declared length is ignored entirely', () async {
+      await lock.begin(intention, 25, open: true);
+      clock.advance(const Duration(minutes: 40));
+      expect(
+        lock.isLocked,
+        isTrue,
+        reason: 'a 25 in settings must not end an open block at 25',
+      );
+    });
+
+    test('finishing is not the same event as abandoning', () async {
+      // "It is done" earns the closing question. "Something came up" does not,
+      // and never has — there is no sentence worth asking for at the end of an
+      // hour that did not happen.
+      await lock.begin(intention, 45, open: true);
+      clock.advance(const Duration(minutes: 37));
+      await lock.finishNow();
+      expect(lock.isLocked, isFalse);
+      expect(lock.hasClosingQuestion, isTrue);
+    });
+
+    test('abandoning an open block still asks nothing', () async {
+      await lock.begin(intention, 45, open: true);
+      clock.advance(const Duration(minutes: 5));
+      await lock.endEarly();
+      expect(lock.isLocked, isFalse);
+      expect(lock.hasClosingQuestion, isFalse);
+    });
+
+    test('a finished open block reports what it actually took', () async {
+      // The Ledger records minutes against the entry, so this number has to be
+      // the real one rather than the ceiling.
+      await lock.begin(intention, 45, open: true);
+      clock.advance(const Duration(minutes: 37));
+      await lock.finishNow();
+      expect(lock.blockMinutes, 37);
+    });
+
+    test('elapsed counts up and the plan survives the whole block', () async {
+      await lock.begin(intention, 45, open: true);
+      expect(lock.elapsedMinutes, 0);
+      clock.advance(const Duration(minutes: 20));
+      expect(lock.elapsedMinutes, 20);
+      expect(lock.heldIntention().goal, 'The three integrals are worked');
+    });
+
+    test('openness does not leak into the next block', () async {
+      await lock.begin(intention, 45, open: true);
+      await lock.finishNow();
+      await lock.finishReturn();
+      expect(lock.isOpen, isFalse);
+      await lock.begin(intention, 45, open: true);
+      await lock.endEarly();
+      expect(lock.isOpen, isFalse);
+    });
+  });
 }

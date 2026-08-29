@@ -1,5 +1,41 @@
 # Changelog
 
+## 5.4.0 — 2026-08-29
+
+The last item on the not-built list. Reasoning in `docs/UNTIL_ITS_DONE.md`.
+
+**A fifth block choice, with no length on it.** *Until it is done* has been the
+top request from neurodivergent users since `docs/PRE_MORTEM.md` was written and
+the app had no answer for it through five releases.
+
+**It is not the timer removed.** Three things change together. The hand-off asks
+a different question — **"What does done look like?"** — because "until it's
+done" is a vague goal and vague goals lose to specific ones; naming the finish
+line is what makes this a bounded session without a clock on it. The number on
+the block screen **counts up rather than down**, which is the same information
+and not the same message: a number going down is a deadline, a number going up
+is a record of what you have already done. And the silent haptic keeps arriving
+every sixteen minutes, indefinitely — an external clock for somebody whose
+internal one is not tracking, saying *time is passing* without saying *time is
+running out*.
+
+**It is still bounded.** Four hours, never shown as a target, because an
+unbounded lock is a trap and INV-5 has forbidden traps since v1. Past two hours
+the screen says one thing, once: *there is no prize for longer.* It does not
+repeat.
+
+**Done is not abandoned, and that distinction is the bug that was waiting to
+happen.** *"It is done — close it out"* ends the block properly: the closing
+question fires and the block is recorded at what it actually took. *"Something
+came up"* still skips it, as it always has. Collapsing the two would have meant
+every finished open block silently skipped the retrieval — and since v5.3 the
+Ledger is what the spaced-review schedule runs on, so it would have quietly
+stopped filling for anybody using this mode.
+
+**Also:** the block row is now a `Wrap` rather than a `Row`. Five choices where
+one is words overflows a fixed row at 1.3× text scale, which is the scale the
+app already promises to honour.
+
 ## 5.3.0 — 2026-08-27
 
 The app has been collecting the most valuable thing it could and then throwing

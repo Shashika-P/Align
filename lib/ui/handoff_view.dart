@@ -31,6 +31,7 @@ class HandoffView extends StatefulWidget {
     this.spacedGap = false,
     this.hint,
     this.target = '',
+    this.open = false,
     this.reviewText = '',
     this.reviewWhen = '',
     this.onReviewed,
@@ -54,6 +55,12 @@ class HandoffView extends StatefulWidget {
 
   /// Placeholder for the first-move field, from the protocol.
   final String? hint;
+
+  /// This block has no declared end. The hand-off then asks a different
+  /// question — not how long, but what *done* looks like — because "until it's
+  /// done" is a vague goal and vague goals lose to specific ones. Naming the
+  /// finish line is what makes the mode work rather than just removing a timer.
+  final bool open;
 
   /// A sentence this person wrote on an earlier day that the schedule says is
   /// due. Empty when nothing is due, when the Ledger is empty, or when the
@@ -173,13 +180,27 @@ class _HandoffViewState extends State<HandoffView> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(S.handoffTitle, style: t.displaySmall),
+          Text(
+            widget.open ? S.handoffDoneTitle : S.handoffTitle,
+            style: t.displaySmall,
+          ),
           const SizedBox(height: 6),
           Text(
-            S.fill(S.handoffSubtitle, {'minutes': '${first.minutes}'}),
+            widget.open
+                ? S.handoffOpenSubtitle
+                : S.fill(S.handoffSubtitle, {'minutes': '${first.minutes}'}),
             style: t.bodyMedium,
           ),
-          if (shape.workSegmentCount > 1) ...[
+          if (widget.open) ...[
+            const SizedBox(height: 3),
+            Text(
+              S.handoffDoneWhy,
+              style: t.bodyMedium?.copyWith(
+                color: widget.palette.textDim.withValues(alpha: 0.55),
+              ),
+            ),
+          ],
+          if (!widget.open && shape.workSegmentCount > 1) ...[
             const SizedBox(height: 3),
             Text(
               S.fill(S.handoffShape, {
@@ -194,7 +215,7 @@ class _HandoffViewState extends State<HandoffView> {
           const SizedBox(height: 22),
           _Field(
             controller: _goal,
-            hint: S.handoffGoalHint,
+            hint: widget.open ? S.handoffDoneHint : S.handoffGoalHint,
             palette: widget.palette,
             autofocus: true,
             onSubmitted: (_) => _moveFocus.requestFocus(),

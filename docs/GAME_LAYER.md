@@ -220,13 +220,15 @@ month of retention.
 
 Ordered by how much each would move the number:
 
-1. **Task-based blocks** ("until it's done") — the top request from the
-   neurodivergent-user research.
-2. **Phase 2 mechanic rotation** — the answer to the documented three-week
+1. **Phase 2 mechanic rotation** — the answer to the documented three-week
    habituation curve.
-3. **A real typeface.** Everything here is set in the platform default. A
+2. **A real typeface.** Everything here is set in the platform default. A
    licensed variable font is roughly 200 KB and is the last obvious step
    between this and looking expensive.
+
+**Built in v5.4: blocks that end when the work does.** A fifth block choice with
+no length on it — the hand-off asks what *done* looks like, the number counts up,
+and the silent mark keeps arriving. `docs/UNTIL_ITS_DONE.md`.
 
 **Built in v5.3: spaced retrieval of the person's own sentences.** The closing
 line from an earlier block comes back once, in the hand-off, on a schedule with

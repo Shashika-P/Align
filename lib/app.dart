@@ -253,6 +253,7 @@ class _AlignRootState extends State<AlignRoot> {
     await widget.lockout.begin(
       intention,
       widget.settings.blockMinutes,
+      open: widget.settings.openBlocks,
       // Which question the block earns at the end. Declared per protocol,
       // because recall is not the right closing question for every subject.
       closingKind: _protocol?.closingKind ?? 'recall',
@@ -410,6 +411,7 @@ class _AlignRootState extends State<AlignRoot> {
           onSwitchToReset: _switchToReset,
           onLeave: () => setState(() => _stage = _Stage.picker),
           target: _target,
+          open: widget.settings.openBlocks,
           reviewText: _due?.text ?? '',
           reviewWhen: _due == null
               ? ''

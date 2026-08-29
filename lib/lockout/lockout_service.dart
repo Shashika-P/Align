@@ -29,16 +29,33 @@ class LockoutService {
   static const _kObstacle = 'lock_obstacle';
   static const _kClosing = 'lock_closing_kind';
   static const _kAskLanded = 'ask_did_it_land';
+  static const _kOpen = 'lock_open';
+
+  /// The longest an open block may run before it closes itself.
+  ///
+  /// Not a target and never shown as one. It exists because "until it's done"
+  /// has to survive somebody falling asleep, and because an unbounded lock is a
+  /// battery drain and a trap. Four hours is past any plausible sitting.
+  static const int openCeilingMinutes = 240;
 
   /// Start a block of [minutes], holding the plan for the return screen.
+  ///
+  /// When [open] is true the block has no declared end. It is bounded by
+  /// [openCeilingMinutes] so that `isLocked` can still terminate, but nothing
+  /// counts down and the person ends it by saying the work is done.
   Future<void> begin(
     Intention intention,
     int minutes, {
     String closingKind = 'recall',
+    bool open = false,
   }) async {
     final now = _clock.nowMillis();
+    await _store.setBool(_kOpen, open);
     await _store.setInt(_kSetAt, now);
-    await _store.setInt(_kUntil, now + minutes * 60 * 1000);
+    await _store.setInt(
+      _kUntil,
+      now + (open ? openCeilingMinutes : minutes) * 60 * 1000,
+    );
     await _store.setString(_kGoal, intention.goal);
     await _store.setString(_kMove, intention.firstMove);
     await _store.setString(_kObstacle, intention.obstacle);
@@ -48,14 +65,22 @@ class LockoutService {
 
   bool get isLocked => remaining() > Duration.zero;
 
+  /// This block ends when the person says it does, not when a clock says so.
+  bool get isOpen => _store.getBool(_kOpen) ?? false;
+
   /// How long this block was set for. Recovered from the stored bounds rather
   /// than stored again, so there is one source of truth.
   int get blockMinutes {
     final until = _store.getInt(_kUntil);
     final setAt = _store.getInt(_kSetAt);
     if (until == null || setAt == null) return 45;
-    return ((until - setAt) / 60000).round().clamp(1, 240);
+    return ((until - setAt) / 60000).round().clamp(1, openCeilingMinutes);
   }
+
+  /// Whole minutes since an open block started. Counting *up*, which is the
+  /// whole distinction: a number going down is a deadline, a number going up
+  /// is a record of what you have done.
+  int get elapsedMinutes => (elapsedMs() / 60000).floor();
 
   /// Milliseconds since the block began, clamped at its length.
   int elapsedMs() {
@@ -90,10 +115,20 @@ class LockoutService {
     obstacle: _store.getString(_kObstacle) ?? '',
   );
 
+  /// "It's done." Ends an open block *properly*: the closing question still
+  /// fires, and `blockMinutes` then reports what the block actually took.
+  ///
+  /// Distinct from [endEarly] on purpose. Finishing the work and abandoning it
+  /// are different events and only one of them has a sentence worth asking for.
+  Future<void> finishNow() async {
+    await _store.setInt(_kUntil, _clock.nowMillis());
+  }
+
   /// "Something came up." One tap, no friction, no guilt copy.
   Future<void> endEarly() async {
     await _store.remove(_kUntil);
     await _store.remove(_kSetAt);
+    await _store.remove(_kOpen);
     await _store.setBool(_kAskLanded, false);
   }
 
@@ -125,5 +160,6 @@ class LockoutService {
     await _store.remove(_kMove);
     await _store.remove(_kObstacle);
     await _store.remove(_kClosing);
+    await _store.remove(_kOpen);
   }
 }

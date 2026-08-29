@@ -73,6 +73,17 @@ class _LockoutScreenState extends State<LockoutScreen>
   _Reentry _reentry = _Reentry.quiet;
   int _reentriesUsed = 0;
 
+  late final bool _open = widget.lockout.isOpen;
+
+  /// An open block has no segments to divide, so it gets an even pulse
+  /// instead — one every sixteen minutes, silent, for as long as it runs.
+  ///
+  /// This is the part that serves the person the mode was built for. Losing
+  /// track of elapsed time is the documented cost of working without a clock,
+  /// and a regular external mark is the cheapest correction there is: it says
+  /// *time is passing* without saying *time is running out*.
+  static const int _openMarkMs = 16 * 60 * 1000;
+
   late final SessionShape _shape =
       SessionShape.forMinutes(widget.lockout.blockMinutes);
   int _lastSegment = -1;
@@ -117,6 +128,10 @@ class _LockoutScreenState extends State<LockoutScreen>
   }
 
   int _currentSegmentOrdinal() {
+    // An open block has no shape to be at a position in, so the ordinal is
+    // simply how many sixteen-minute marks have gone by. Same mechanism, same
+    // single silent pulse, no end to count towards.
+    if (_open) return widget.lockout.elapsedMs() ~/ _openMarkMs;
     final seg = _shape.segmentAt(widget.lockout.elapsedMs());
     if (seg == null) return -1;
     return _shape.segments.indexOf(seg);
@@ -185,6 +200,14 @@ class _LockoutScreenState extends State<LockoutScreen>
     widget.onEnded();
   }
 
+  /// The work is finished. Not the same event as abandoning it: this one earns
+  /// the closing question, and the block is recorded at what it actually took.
+  Future<void> _finishOpen() async {
+    widget.haptics.close();
+    await widget.lockout.finishNow();
+    widget.onEnded();
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
@@ -210,7 +233,9 @@ class _LockoutScreenState extends State<LockoutScreen>
                   ? _sentence(t)
                   : (_activeBreak != null && !_breakDismissed)
                       ? _breakCard(t, _activeBreak!)
-                      : _quiet(t, minutes),
+                      : _open
+                          ? _openQuiet(t)
+                          : _quiet(t, minutes),
         ),
         ),
       ),
@@ -218,6 +243,7 @@ class _LockoutScreenState extends State<LockoutScreen>
   }
 
   Segment? get _activeBreak {
+    if (_open) return null;
     final seg = _shape.segmentAt(widget.lockout.elapsedMs());
     return (seg != null && seg.isBreak) ? seg : null;
   }
@@ -400,6 +426,107 @@ class _LockoutScreenState extends State<LockoutScreen>
               ),
             ),
           ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Press(
+              onTap: _endEarly,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Text(
+                  S.lockoutExit,
+                  style: t.bodyMedium?.copyWith(color: const Color(0xFF5A6169)),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 20),
+        ],
+      ),
+    );
+  }
+
+  /// The block that has no end, so it counts up instead of down.
+  ///
+  /// Three deliberate differences from the timed screen:
+  ///
+  /// * **The number goes up.** A number going down is a deadline; a number
+  ///   going up is a record of what has already been done. It is the same
+  ///   information and it is not the same message.
+  /// * **There is a way to finish.** "It is done" is not the same event as
+  ///   "something came up": it ends the block properly, so the closing
+  ///   question still fires and the Ledger still gets its sentence. Both are
+  ///   on screen, and the finishing one is the one written in full.
+  /// * **Past two hours it says something, once.** Not a warning and not a
+  ///   limit — a note that there is no prize for longer, which is the only
+  ///   honest thing to say to somebody who has lost the afternoon.
+  Widget _openQuiet(TextTheme t) {
+    final mins = widget.lockout.elapsedMinutes;
+    final long = mins >= 120;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 32),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Spacer(),
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 900),
+            switchInCurve: kAlignCurve,
+            switchOutCurve: kAlignCurve,
+            child: _justArrived
+                ? Column(
+                    key: const ValueKey('open-headline'),
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(S.lockoutHeadline, style: t.displaySmall),
+                      const SizedBox(height: 10),
+                      Text(
+                        S.openJustStarted,
+                        style: t.bodyLarge?.copyWith(
+                          color: Palette.neutral.textDim,
+                        ),
+                      ),
+                    ],
+                  )
+                : Column(
+                    key: const ValueKey('open-quiet'),
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        mins < 1
+                            ? S.openStillGoing
+                            : S.fill(S.openElapsed, {
+                                'minutes': _phrase(mins),
+                              }),
+                        style: t.displaySmall?.copyWith(
+                          color: Palette.neutral.textDim,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        long ? S.openLong : S.lockoutNothingHere,
+                        style: t.bodyMedium?.copyWith(
+                          color: const Color(0xFF41474F),
+                        ),
+                      ),
+                    ],
+                  ),
+          ),
+          const Spacer(),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Press(
+              onTap: _finishOpen,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                child: Text(
+                  S.openDone,
+                  style: t.titleLarge?.copyWith(color: Palette.buzzing.accent),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
           Align(
             alignment: Alignment.centerLeft,
             child: Press(

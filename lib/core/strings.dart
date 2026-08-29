@@ -254,6 +254,31 @@ class S {
       'Nothing here matched that, so pick where to start and it will be '
       'carried through either way.';
 
+  // --- blocks that end when the work does ---
+  //
+  // "Until it's done" is a vague goal, and vague goals lose to specific ones.
+  // So choosing it does not remove the question, it changes it: not how long,
+  // but what *done* looks like. Naming the finish line is the whole feature —
+  // without it this is just an app with the timer taken out.
+  static const settingsUntilDone = 'Until it is done';
+  static const settingsBlockWhy =
+      'A length, or no length. Either way the block ends and the phone goes '
+      'down.';
+  static const handoffDoneTitle = 'What does done look like?';
+  static const handoffDoneHint = 'The three integrals are worked';
+  static const handoffDoneWhy =
+      'Name the finish line and you will know when you have crossed it.';
+  static const handoffOpenSubtitle = 'For as long as it takes.';
+
+  // Counting *up*, not down. A number going down is a deadline; a number going
+  // up is a record of what you have already done.
+  static const openElapsed = '{minutes} in';
+  static const openJustStarted = 'No clock on this one.';
+  static const openDone = 'It is done — close it out';
+  static const openStillGoing = 'Still going?';
+  static const openLong =
+      'You have been at this a while. There is no prize for longer.';
+
   // --- spaced retrieval of the person's own sentences ---
   //
   // Two answers, neither of them scored. "Not any more" is the more useful of

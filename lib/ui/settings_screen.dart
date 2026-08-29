@@ -65,21 +65,36 @@ class _SettingsScreenState extends State<SettingsScreen> {
               const SizedBox(height: 30),
 
               Text(S.settingsBlock, style: t.labelSmall),
+              const SizedBox(height: 4),
+              Text(S.settingsBlockWhy, style: t.bodyMedium),
               const SizedBox(height: 12),
-              Row(
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
                 children: [
-                  for (final m in Settings.blockOptions) ...[
+                  for (final m in Settings.blockOptions)
                     _Pill(
                       label: '$m',
-                      selected: s.blockMinutes == m,
+                      selected: !s.openBlocks && s.blockMinutes == m,
                       palette: palette,
                       onTap: () async {
                         await s.setBlockMinutes(m);
                         setState(() {});
                       },
                     ),
-                    const SizedBox(width: 8),
-                  ],
+                  // The fifth choice on the same row, because it is a kind of
+                  // block and not a mode hidden behind a switch. A Wrap rather
+                  // than a Row: this one is words, and at 1.3x text scale a
+                  // fixed row of five would overflow.
+                  _Pill(
+                    label: S.settingsUntilDone,
+                    selected: s.openBlocks,
+                    palette: palette,
+                    onTap: () async {
+                      await s.setOpenBlocks(true);
+                      setState(() {});
+                    },
+                  ),
                 ],
               ),
               const SizedBox(height: 30),

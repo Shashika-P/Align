@@ -16,6 +16,7 @@ class Settings extends ChangeNotifier {
   static const _kSeenFirstRun = 'seen_first_run';
   static const _kSeenWhy = 'seen_why';
   static const _kReviewPace = 'review_pace';
+  static const _kOpenBlocks = 'open_blocks';
 
   static const blockOptions = [25, 45, 50, 90];
 
@@ -48,8 +49,30 @@ class Settings extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The block ends when the work does, not when a clock does.
+  ///
+  /// The top request from the neurodivergent-user research, and the one the
+  /// app had no answer for. A fixed timer is a poor instrument for somebody
+  /// whose sense of elapsed time does not track it: ending mid-flow throws away
+  /// more than it protects, and a visible countdown is itself the stressor for
+  /// a lot of people.
+  ///
+  /// It is deliberately *not* "no structure". "Until it's done" is a vague
+  /// goal, and vague goals lose to specific ones — so choosing this changes
+  /// what the hand-off asks for: not how long, but what **done** looks like.
+  bool get openBlocks => _store.getBool(_kOpenBlocks) ?? false;
+
+  Future<void> setOpenBlocks(bool v) async {
+    await _store.setBool(_kOpenBlocks, v);
+    notifyListeners();
+  }
+
+  /// Choosing a length is also choosing a timed block. The two settings move
+  /// together so the row of choices reads as one row rather than as a switch
+  /// that can silently contradict the number beside it.
   Future<void> setBlockMinutes(int m) async {
     await _store.setInt(_kBlock, m);
+    await _store.setBool(_kOpenBlocks, false);
     notifyListeners();
   }
 

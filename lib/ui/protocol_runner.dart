@@ -54,6 +54,7 @@ class ProtocolRunner extends StatefulWidget {
     required this.onSwitchToReset,
     required this.onLeave,
     this.target = '',
+    this.open = false,
     this.reviewText = '',
     this.reviewWhen = '',
     this.onReviewed,
@@ -78,6 +79,9 @@ class ProtocolRunner extends StatefulWidget {
 
   /// What the person typed on the way in. Carried, not re-asked.
   final String target;
+
+  /// This block will end when the work does. Changes what the hand-off asks.
+  final bool open;
 
   /// A sentence from an earlier day that the schedule says is due, if any.
   final String reviewText;
@@ -414,6 +418,7 @@ class _ProtocolRunnerState extends State<ProtocolRunner>
           hint: widget.protocol.moveHint,
           spacedGap: widget.spacedGap,
           target: widget.target,
+          open: widget.open,
           reviewText: widget.reviewText,
           reviewWhen: widget.reviewWhen,
           onReviewed: widget.onReviewed,
