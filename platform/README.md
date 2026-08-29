@@ -6,6 +6,16 @@ folder is required for the app to run — every feature below degrades silently
 if its platform side is missing, which is exactly the state of a fresh
 `flutter create .`.
 
+**You almost certainly do not need to do any of this by hand.**
+
+```
+dart run tool/bootstrap.dart
+```
+
+does every step below, idempotently, and takes `--dry-run`. This file is the
+specification it implements — read it when something looks wrong, or when you
+are changing what the native side does.
+
 Do these in order after the first `flutter create .`.
 
 ---

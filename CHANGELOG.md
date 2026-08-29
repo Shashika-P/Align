@@ -1,5 +1,35 @@
 # Changelog
 
+## 5.4.1 — 2026-08-29
+
+Tooling for the first compile. No behaviour change.
+
+**`tool/bootstrap.dart`** does everything in `platform/README.md` in one
+command: copies the widget's Kotlin and layouts, merges the strings, inserts the
+`<receiver>`, the `alignwidget://quick` deep link, `POST_NOTIFICATIONS` and the
+portrait lock into the manifest, writes the Do Not Disturb channel into
+`MainActivity.kt`, and turns on core-library desugaring in whichever of
+`build.gradle` / `build.gradle.kts` Flutter generated.
+
+Written in Dart because anybody who can build this app already has the Dart SDK,
+so there is nothing to install and it behaves the same on every platform. It is
+idempotent and takes `--dry-run`.
+
+The reason it exists: doing it by hand is eight file operations and four XML
+insertions, and **the failures are silent**. A missing `<receiver>` does not
+error — the widget simply never appears in the picker, and you lose an evening.
+
+Both the manifest and Gradle transforms were verified against real
+`flutter create` output before shipping: the patched manifest parses as XML,
+carries `POST_NOTIFICATIONS` and neither `SCHEDULE_EXACT_ALARM` nor `INTERNET`,
+puts the receiver inside `<application>`, and leaves the activity with exactly
+two intent-filters. Both Gradle flavours end with balanced braces, one
+`compileOptions` block and no stale Java 11.
+
+**`docs/FIRST_BUILD.md`** is the walkthrough: install, generate, bootstrap,
+`dart fix --apply`, analyze, test, run — plus the five places most likely to
+break and why.
+
 ## 5.4.0 — 2026-08-29
 
 The last item on the not-built list. Reasoning in `docs/UNTIL_ITS_DONE.md`.
