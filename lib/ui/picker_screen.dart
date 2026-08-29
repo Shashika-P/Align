@@ -112,7 +112,18 @@ class _PickerScreenState extends State<PickerScreen> {
                 ),
                 onPressed: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
-                    builder: (_) => SettingsScreen(settings: widget.settings),
+                    builder: (_) => SettingsScreen(
+                      settings: widget.settings,
+                      // Both of these are optional on the constructor and were
+                      // documented as "present when opened from the picker" —
+                      // and then were not passed, which made clearing the
+                      // Ledger and switching off the daily cue unreachable
+                      // from anywhere in the app. An optional parameter that
+                      // exactly one call site is supposed to supply is a
+                      // parameter that will one day not be supplied.
+                      ledger: widget.ledger,
+                      cue: widget.cue,
+                    ),
                   ),
                 ),
               ),

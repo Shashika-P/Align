@@ -168,14 +168,7 @@ class _Entry extends StatelessWidget {
     );
   }
 
-  static String _when(int atMs, int nowMs) {
-    const day = 24 * 60 * 60 * 1000;
-    final days = ((nowMs - atMs) / day).floor();
-    if (days <= 0) return S.ledgerToday;
-    if (days == 1) return S.ledgerYesterday;
-    if (days < 14) return S.fill(S.ledgerDaysAgo, {'n': '$days'});
-    return S.fill(S.ledgerWeeksAgo, {'n': '${(days / 7).floor()}'});
-  }
+  static String _when(int atMs, int nowMs) => ledgerWhen(atMs, nowMs);
 }
 
 

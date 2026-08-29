@@ -54,6 +54,9 @@ class ProtocolRunner extends StatefulWidget {
     required this.onSwitchToReset,
     required this.onLeave,
     this.target = '',
+    this.reviewText = '',
+    this.reviewWhen = '',
+    this.onReviewed,
     this.spacedGap = false,
   });
 
@@ -75,6 +78,11 @@ class ProtocolRunner extends StatefulWidget {
 
   /// What the person typed on the way in. Carried, not re-asked.
   final String target;
+
+  /// A sentence from an earlier day that the schedule says is due, if any.
+  final String reviewText;
+  final String reviewWhen;
+  final Future<void> Function(bool remembered)? onReviewed;
 
   @override
   State<ProtocolRunner> createState() => _ProtocolRunnerState();
@@ -406,6 +414,9 @@ class _ProtocolRunnerState extends State<ProtocolRunner>
           hint: widget.protocol.moveHint,
           spacedGap: widget.spacedGap,
           target: widget.target,
+          reviewText: widget.reviewText,
+          reviewWhen: widget.reviewWhen,
+          onReviewed: widget.onReviewed,
           onCommitted: (intention) async {
             _persist();
             widget.haptics.commit();

@@ -31,6 +31,9 @@ class HandoffView extends StatefulWidget {
     this.spacedGap = false,
     this.hint,
     this.target = '',
+    this.reviewText = '',
+    this.reviewWhen = '',
+    this.onReviewed,
   });
 
   final Palette palette;
@@ -51,6 +54,17 @@ class HandoffView extends StatefulWidget {
 
   /// Placeholder for the first-move field, from the protocol.
   final String? hint;
+
+  /// A sentence this person wrote on an earlier day that the schedule says is
+  /// due. Empty when nothing is due, when the Ledger is empty, or when the
+  /// pace is off — which is every one of somebody's first few sessions.
+  final String reviewText;
+
+  /// "3 days ago", already worded.
+  final String reviewWhen;
+
+  /// Called once, with whether it was still there.
+  final Future<void> Function(bool remembered)? onReviewed;
 
   /// What the person typed on the way in, carried through the warm-up in their
   /// own words.
@@ -83,6 +97,10 @@ class _HandoffViewState extends State<HandoffView> {
   final _goal = TextEditingController();
   final _move = TextEditingController();
   final _obstacle = TextEditingController();
+
+  /// Null until the person answers; then it stays, because asking twice about
+  /// the same sentence in the same three minutes would be a quiz.
+  bool? _reviewAnswer;
   final _moveFocus = FocusNode();
   final _obstacleFocus = FocusNode();
   bool _showingSentence = false;
@@ -98,6 +116,19 @@ class _HandoffViewState extends State<HandoffView> {
     _obstacleFocus.dispose();
     _holdTimer?.cancel();
     super.dispose();
+  }
+
+  /// One tap, once. The interesting branch is the second one: a sentence that
+  /// has gone becomes the first move, pre-filled, because relearning something
+  /// you have demonstrably lost is a better use of the next ten minutes than
+  /// anything this app could suggest from a list.
+  Future<void> _answerReview(bool remembered) async {
+    if (_reviewAnswer != null) return;
+    setState(() => _reviewAnswer = remembered);
+    if (!remembered && _move.text.trim().isEmpty) {
+      _move.text = S.fill(S.reviewGoneMove, {'text': widget.reviewText});
+    }
+    await widget.onReviewed?.call(remembered);
   }
 
   void _commit() {
@@ -168,6 +199,17 @@ class _HandoffViewState extends State<HandoffView> {
             autofocus: true,
             onSubmitted: (_) => _moveFocus.requestFocus(),
           ),
+          if (widget.reviewText.isNotEmpty) ...[
+            const SizedBox(height: 30),
+            _ReviewCard(
+              text: widget.reviewText,
+              when: widget.reviewWhen,
+              palette: widget.palette,
+              answered: _reviewAnswer,
+              onAnswer: _answerReview,
+            ),
+          ],
+
           const SizedBox(height: 40),
           Text(S.handoffMoveTitle, style: t.titleLarge),
           const SizedBox(height: 6),
@@ -391,4 +433,123 @@ class _Field extends StatelessWidget {
       ),
     );
   }
+}
+
+/// One sentence from an earlier day, and two answers.
+///
+/// It sits between the goal field and the first move on purpose. By this point
+/// the person has named what they are here for, so the question lands in the
+/// right domain — and the answer, if it is "not any more", *is* the first move.
+/// Nothing else in the app can hand somebody a better one, because nothing
+/// else knows what they have actually lost.
+///
+/// Neither answer is scored, praised or counted. "Not any more" is the more
+/// useful of the two and the copy is careful never to suggest otherwise: an
+/// item that has gone is an item the schedule now knows what to do with, which
+/// is the entire reason for asking.
+class _ReviewCard extends StatelessWidget {
+  const _ReviewCard({
+    required this.text,
+    required this.when,
+    required this.palette,
+    required this.answered,
+    required this.onAnswer,
+  });
+
+  final String text;
+  final String when;
+  final Palette palette;
+  final bool? answered;
+  final Future<void> Function(bool) onAnswer;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final done = answered;
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(Radii.card),
+        color: palette.surface,
+        border: Border.all(color: palette.stroke),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(S.reviewTitle, style: t.titleLarge),
+          const SizedBox(height: 4),
+          Text(
+            S.fill(S.reviewWhy, {'when': when}),
+            style: t.bodyMedium?.copyWith(color: palette.textDim),
+          ),
+          const SizedBox(height: 14),
+          Text('“$text”', style: t.bodyLarge),
+          const SizedBox(height: 16),
+          if (done == null)
+            Row(
+              children: [
+                Expanded(
+                  child: _Answer(
+                    label: S.reviewYes,
+                    palette: palette,
+                    onTap: () => onAnswer(true),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _Answer(
+                    label: S.reviewNo,
+                    palette: palette,
+                    onTap: () => onAnswer(false),
+                  ),
+                ),
+              ],
+            )
+          else
+            Text(
+              done ? S.reviewKept : S.reviewGoneWhy,
+              style: t.bodyMedium?.copyWith(color: palette.textDim),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Both answers are the same weight, the same size and the same colour.
+///
+/// A styled primary and a quiet secondary would be the app telling somebody
+/// which answer it wants, and the honest answer is that it wants whichever one
+/// is true — the "gone" branch is the one that produces a better hour.
+class _Answer extends StatelessWidget {
+  const _Answer({
+    required this.label,
+    required this.palette,
+    required this.onTap,
+  });
+
+  final String label;
+  final Palette palette;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Press(
+    scale: 0.03,
+    onTap: onTap,
+    child: Container(
+      padding: const EdgeInsets.symmetric(vertical: 14),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(Radii.chip),
+        border: Border.all(color: palette.stroke),
+      ),
+      child: Center(
+        child: Text(
+          label,
+          style: Theme.of(context).textTheme.bodyLarge,
+          textAlign: TextAlign.center,
+        ),
+      ),
+    ),
+  );
 }

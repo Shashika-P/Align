@@ -12,6 +12,7 @@ import 'core/intent_router.dart';
 import 'core/ledger.dart';
 import 'core/protocol.dart';
 import 'core/recents.dart';
+import 'core/review.dart';
 import 'core/session.dart';
 import 'core/settings.dart';
 import 'core/theme.dart';
@@ -129,6 +130,11 @@ class _AlignRootState extends State<AlignRoot> {
   /// and handed to the hand-off; never persisted, because a target is about
   /// this hour and stale ones are worse than none.
   String _target = '';
+
+  /// The one sentence, if any, this session will ask about. Chosen when the
+  /// protocol starts and held for its duration, so it cannot change under the
+  /// person mid-warm-up.
+  LedgerEntry? _due;
   Timer? _resumeTimer;
   StreamSubscription<bool>? _widgetTaps;
 
@@ -193,6 +199,19 @@ class _AlignRootState extends State<AlignRoot> {
   void _begin(Protocol p, [String target = '']) {
     _resumeTimer?.cancel();
     _target = target;
+    // One item, not a queue. `Ledger.due` already caps by pace; taking the
+    // first of that means the warm-up never grows a second question.
+    //
+    // Never on the sport track. Asking a cricketer about the Krebs cycle four
+    // minutes before they walk out to bat is not spaced retrieval, it is the
+    // app failing to read the room.
+    final ready = p.track == Track.sport
+        ? const <LedgerEntry>[]
+        : widget.ledger.due(
+            widget.clock.nowMillis(),
+            widget.settings.reviewPace,
+          );
+    _due = ready.isEmpty ? null : ready.first;
     widget.recents.setLastProtocol(p.id);
     widget.recents.markUsed(p.id, widget.clock.nowMillis());
     setState(() {
@@ -202,6 +221,19 @@ class _AlignRootState extends State<AlignRoot> {
       // they are here, and asking would be one decision too many.
       _stage = p.track == Track.study ? _Stage.mood : _Stage.running;
     });
+  }
+
+  /// The answer goes straight to the schedule. Nothing is shown, nothing is
+  /// counted, and the person is already looking at their first move.
+  Future<void> _graded(bool remembered) async {
+    final entry = _due;
+    if (entry == null) return;
+    await widget.ledger.grade(
+      entry: entry,
+      remembered: remembered,
+      nowMs: widget.clock.nowMillis(),
+      pace: widget.settings.reviewPace,
+    );
   }
 
   void _switchToReset() {
@@ -378,6 +410,11 @@ class _AlignRootState extends State<AlignRoot> {
           onSwitchToReset: _switchToReset,
           onLeave: () => setState(() => _stage = _Stage.picker),
           target: _target,
+          reviewText: _due?.text ?? '',
+          reviewWhen: _due == null
+              ? ''
+              : ledgerWhen(_due!.atMs, widget.clock.nowMillis()),
+          onReviewed: _due == null ? null : _graded,
           spacedGap: FirstMoves.isSpacedGap(
             widget.recents.lastUsedAt(protocol.id),
             widget.clock.nowMillis(),

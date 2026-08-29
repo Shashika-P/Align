@@ -228,6 +228,10 @@ Ordered by how much each would move the number:
    licensed variable font is roughly 200 KB and is the last obvious step
    between this and looking expensive.
 
+**Built in v5.3: spaced retrieval of the person's own sentences.** The closing
+line from an earlier block comes back once, in the hand-off, on a schedule with
+four levels and no possible backlog. `docs/RELEARNING.md`.
+
 **Built in v5.2: the target field.** One line at the top of the picker replaces
 the menu for anyone who already knows what they are about to do — an offline
 keyword router, 419 terms, no network. `docs/INTENT_ROUTER.md`.

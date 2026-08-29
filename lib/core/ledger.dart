@@ -1,17 +1,77 @@
+import 'review.dart';
+import 'strings.dart';
 import 'store.dart';
 
+/// "3 days ago". Lives here rather than in a screen because two screens now
+/// say it and they must not drift apart.
+String ledgerWhen(int atMs, int nowMs) {
+  const day = 24 * 60 * 60 * 1000;
+  final days = ((nowMs - atMs) / day).floor();
+  if (days <= 0) return S.ledgerToday;
+  if (days == 1) return S.ledgerYesterday;
+  if (days < 14) return S.fill(S.ledgerDaysAgo, {'n': '$days'});
+  return S.fill(S.ledgerWeeksAgo, {'n': '${(days / 7).floor()}'});
+}
+
 class LedgerEntry {
-  const LedgerEntry({required this.atMs, required this.text, required this.minutes});
+  const LedgerEntry({
+    required this.atMs,
+    required this.text,
+    required this.minutes,
+    this.successes = 1,
+    this.dueMs = 0,
+  });
 
   final int atMs;
   final String text;
   final int minutes;
 
-  String encode() =>
-      '$atMs|$minutes|${text.replaceAll('|', '/').replaceAll('\n', ' ')}';
+  /// How many times this sentence has been retrieved, counting the moment it
+  /// was written. Writing it down *was* a retrieval, and a successful one, so
+  /// nothing here ever starts at zero.
+  final int successes;
+
+  /// When it should next be asked about. Zero means "never scheduled", which
+  /// is what every entry written before v5.3 looks like.
+  final int dueMs;
+
+  LedgerEntry copyWith({int? successes, int? dueMs}) => LedgerEntry(
+    atMs: atMs,
+    text: text,
+    minutes: minutes,
+    successes: successes ?? this.successes,
+    dueMs: dueMs ?? this.dueMs,
+  );
+
+  /// `v2|atMs|minutes|successes|dueMs|text`
+  ///
+  /// The version tag is first and is not optional. The v1 format put the text
+  /// at index 2 and joined any remaining fields back into it, so appending
+  /// numbers after the text is unparseable and inserting them before it would
+  /// silently misread any old sentence that happened to begin with digits and
+  /// a pipe. A leading token cannot be confused with either.
+  String encode() {
+    final clean = text.replaceAll('|', '/').replaceAll('\n', ' ');
+    return 'v2|$atMs|$minutes|$successes|$dueMs|$clean';
+  }
 
   static LedgerEntry? decode(String raw) {
     final parts = raw.split('|');
+    if (parts.length >= 6 && parts[0] == 'v2') {
+      final at = int.tryParse(parts[1]);
+      final mins = int.tryParse(parts[2]);
+      final ok = int.tryParse(parts[3]);
+      final due = int.tryParse(parts[4]);
+      if (at == null || mins == null || ok == null || due == null) return null;
+      return LedgerEntry(
+        atMs: at,
+        minutes: mins,
+        successes: ok,
+        dueMs: due,
+        text: parts.sublist(5).join('|'),
+      );
+    }
+    // v1, still on the phone of anybody who used a build before 5.3.
     if (parts.length < 3) return null;
     final at = int.tryParse(parts[0]);
     final mins = int.tryParse(parts[1]);
@@ -109,6 +169,64 @@ class Ledger {
       _kEntries,
       updated.map((e) => e.encode()).join(_sep),
     );
+  }
+
+  /// The handful of sentences worth asking about right now, most-overdue
+  /// first, capped by the pace the person chose.
+  ///
+  /// **The cap is the feature.** Everything past it silently waits, and no
+  /// screen anywhere counts what is waiting. A backlog is a monument to having
+  /// stopped, and this is the audience that quits on seeing one.
+  ///
+  /// Entries written before v5.3 have `dueMs == 0`; they are scheduled from
+  /// when they were written rather than being dumped on somebody all at once
+  /// the first time they open the new build.
+  List<LedgerEntry> due(int nowMs, ReviewPace pace) {
+    if (!pace.isOn) return const [];
+    final schedule = ReviewSchedule(pace);
+    final ready = <LedgerEntry>[];
+    for (final e in entries()) {
+      if (schedule.isRetired(e.successes)) continue;
+      final dueAt = e.dueMs > 0
+          ? e.dueMs
+          : e.atMs + schedule.gapMsAfter(e.successes);
+      if (dueAt <= nowMs) ready.add(e);
+    }
+    ready.sort((a, b) {
+      final aDue = a.dueMs > 0 ? a.dueMs : a.atMs;
+      final bDue = b.dueMs > 0 ? b.dueMs : b.atMs;
+      return aDue.compareTo(bDue);
+    });
+    return ready.take(pace.maxPerSession).toList();
+  }
+
+  /// Record how a retrieval went and put the item back in the queue.
+  ///
+  /// Nothing is deleted on a miss and nothing is scored on a hit. The entry
+  /// keeps its original text and date — this is a schedule, not a report card.
+  Future<void> grade({
+    required LedgerEntry entry,
+    required bool remembered,
+    required int nowMs,
+    required ReviewPace pace,
+  }) async {
+    if (!pace.isOn) return;
+    final schedule = ReviewSchedule(pace);
+    final updated = entry.copyWith(
+      successes: schedule.nextSuccesses(
+        successes: entry.successes,
+        remembered: remembered,
+      ),
+      dueMs: schedule.nextDueMs(
+        nowMs: nowMs,
+        successes: entry.successes,
+        remembered: remembered,
+      ),
+    );
+    final all = entries()
+        .map((e) => e.atMs == entry.atMs && e.text == entry.text ? updated : e)
+        .toList();
+    await _store.setString(_kEntries, all.map((e) => e.encode()).join(_sep));
   }
 
   /// Wipes it. Offered in settings, because a private record nobody can delete

@@ -254,6 +254,36 @@ class S {
       'Nothing here matched that, so pick where to start and it will be '
       'carried through either way.';
 
+  // --- spaced retrieval of the person's own sentences ---
+  //
+  // Two answers, neither of them scored. "Not any more" is the more useful of
+  // the two and the copy is careful not to imply otherwise: an item that has
+  // gone is an item the app now knows what to do with, which is the whole
+  // point of asking.
+  static const reviewTitle = 'Still there?';
+  static const reviewWhy = 'From {when}. Say it before you look.';
+  static const reviewYes = 'Yes';
+  static const reviewNo = 'Not any more';
+  static const reviewKept = 'Then it is yours.';
+  static const reviewGoneMove = 'Say back: {text}';
+  static const reviewGoneWhy =
+      'That is the best first move you have. It comes back faster the second '
+      'time.';
+
+  static const settingsReview = 'Ask about older sentences';
+  static const reviewSettingWhy =
+      'One line you wrote on an earlier day, offered while you decide what to '
+      'do first. Nothing ever piles up.';
+  static const paceOff = 'Never';
+  static const paceLight = 'Now and then';
+  static const paceSteady = 'Steady';
+  static const paceThorough = 'Often';
+  static const paceOffWhy = 'The Ledger stays a record.';
+  static const paceLightWhy = 'One, on long gaps.';
+  static const paceSteadyWhy = 'Up to two, gaps that widen.';
+  static const paceThoroughWhy =
+      'Up to three, shorter gaps. For a course with an exam at the end.';
+
   static const settingsAbout = 'About';
   static const settingsWhy = 'Read why this works';
 

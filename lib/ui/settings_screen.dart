@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/cue.dart';
 import '../core/ledger.dart';
 import '../core/motion.dart';
+import '../core/review.dart';
 import '../core/settings.dart';
 import '../core/strings.dart';
 import '../core/theme.dart';
@@ -138,6 +139,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ],
                 ),
               ],
+
+              const SizedBox(height: 24),
+              const Hairline(palette: palette),
+              const SizedBox(height: 20),
+              Text(S.settingsReview, style: t.labelSmall),
+              const SizedBox(height: 4),
+              Text(S.reviewSettingWhy, style: t.bodyMedium),
+              const SizedBox(height: 14),
+              // Four choices, laid out as full-width rows rather than pills,
+              // because each one needs a line explaining what it will actually
+              // do to somebody's week.
+              for (final p in ReviewPace.values)
+                _PaceRow(
+                  pace: p,
+                  palette: palette,
+                  selected: s.reviewPace == p,
+                  onTap: () async {
+                    await s.setReviewPace(p);
+                    setState(() {});
+                  },
+                ),
 
               if (widget.ledger != null && !widget.ledger!.isEmpty) ...[
                 const SizedBox(height: 22),
@@ -310,4 +332,75 @@ class _Toggle extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// One pace, its consequence in a sentence, and a mark when it is the chosen
+/// one. No radio buttons: the whole row is the target.
+class _PaceRow extends StatelessWidget {
+  const _PaceRow({
+    required this.pace,
+    required this.palette,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final ReviewPace pace;
+  final Palette palette;
+  final bool selected;
+  final VoidCallback onTap;
+
+  String get _label => switch (pace) {
+        ReviewPace.off => S.paceOff,
+        ReviewPace.light => S.paceLight,
+        ReviewPace.steady => S.paceSteady,
+        ReviewPace.thorough => S.paceThorough,
+      };
+
+  String get _why => switch (pace) {
+        ReviewPace.off => S.paceOffWhy,
+        ReviewPace.light => S.paceLightWhy,
+        ReviewPace.steady => S.paceSteadyWhy,
+        ReviewPace.thorough => S.paceThoroughWhy,
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Press(
+      scale: 0.015,
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: AnimatedContainer(
+          duration: Motion.control,
+          curve: Motion.settle,
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(Radii.card),
+            color: selected
+                ? palette.accent.withValues(alpha: 0.08)
+                : Colors.transparent,
+            border: Border.all(
+              color: selected
+                  ? palette.accent.withValues(alpha: 0.4)
+                  : palette.stroke,
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                _label,
+                style: t.bodyLarge?.copyWith(
+                  color: selected ? palette.text : palette.textDim,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(_why, style: t.bodyMedium),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

@@ -1,5 +1,65 @@
 # Changelog
 
+## 5.3.0 — 2026-08-27
+
+The app has been collecting the most valuable thing it could and then throwing
+it away. Full reasoning in `docs/RELEARNING.md`.
+
+**Every block since v3.0 ends with one sentence — and nothing ever asked about
+it again.** It is in the person's own words, about their own material, and it is
+already known to have been retrievable once. Karpicke & Roediger: dropping an
+item from further *retrieval* after one success is exactly the condition that
+falls apart a week later. Cepeda et al., 254 studies and ~14,000 participants:
+spacing beats massing and the benefit grows with the gap. Rawson & Dunlosky's
+successive relearning is the largest applied effect in the literature, and it is
+structurally the one thing an app that sees somebody three times a week can do
+and almost nothing else can.
+
+**So one card now sits in the hand-off**, between the goal field and the first
+move. *Still there?* — a line from an earlier day, and two answers. The
+placement is the design: by that point the target is named, so the question
+lands in the right domain, and if the answer is *not any more* then **that is
+the first move** — the field below fills with "Say back: …". Nothing else in the
+app knows what you have actually lost. Both answers are the same size, weight
+and colour; the app wants whichever one is true.
+
+**Four levels, and the choice is the point twice over.** *Never / Now and then /
+Steady / Often* — first gaps of 4, 2 and 1 days, growing ×2.4, ×2.0 and ×1.7 to
+caps of 90, 60 and 45 days, offering at most 1, 2 or 3 per session. It sets a
+real schedule, and offering the choice at all is autonomy support, which Wulf &
+Lewthwaite's OPTIMAL framework finds moves performance on its own. On expanding
+versus equal intervals the file is honest: Karpicke & Roediger (2007) found
+equal matching or beating expanding, so *whether* it is spaced matters far more
+than the shape, and no curve was fitted to anything.
+
+**There is no debt, and that is the load-bearing rule.** Nothing accumulates,
+nothing is ever overdue, and no screen anywhere counts what is waiting. At most
+one item per session surfaces; everything else silently waits. A backlog of four
+hundred cards is a monument to having stopped, and this is precisely the
+audience that quits on seeing one. A miss steps back one level rather than
+resetting, and no entry is ever scored, deleted or renamed — the Ledger keeps
+its original text and date through every grading, because it is a schedule and
+not a report card.
+
+**Never on the sport track.** Asking a cricketer about the Krebs cycle four
+minutes before they walk out to bat is not spaced retrieval.
+
+**The record format is versioned.** `v2|atMs|minutes|successes|dueMs|text`, with
+the tag leading, because the v1 format joined surplus fields back into the text
+and any other placement would silently misread a sentence starting with digits
+and a pipe. v1 records decode with one success and no schedule, so they are
+spaced from the day they were written rather than all landing at once on the
+first launch of the new build.
+
+**Fixed: clearing the Ledger and switching off the daily cue were unreachable.**
+`SettingsScreen` took `ledger` and `cue` as optional parameters documented as
+"present when opened from the picker", and the picker did not pass them — for
+three releases. Nothing broke and no test went red. "A private record nobody can
+delete is not private" has been in the source since v4.0 and was not true. Now
+passed, and guarded by a source-level test, because an optional parameter that
+exactly one call site is supposed to supply is a parameter that will one day not
+be supplied.
+
 ## 5.2.0 — 2026-08-27
 
 Say it instead of finding it. Full reasoning in `docs/INTENT_ROUTER.md`.
