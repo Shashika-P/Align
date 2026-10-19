@@ -110,20 +110,15 @@
       "track": "study",
       "name": "Study — standard",
       "blurb": "The default three minutes.",
-      "totalMs": 180000,
+      "totalMs": 60000,
       "slots": [
         {
           "drill": "breath_pacer",
-          "ms": 60000,
+          "ms": 30000,
           "params": {
             "inhaleMs": 4000,
             "exhaleMs": 6000
           }
-        },
-        {
-          "drill": "span_path",
-          "ms": 90000,
-          "params": {}
         },
         {
           "drill": "intention",
@@ -142,24 +137,19 @@
       "track": "study",
       "name": "Deep reading",
       "blurb": "Long, quiet, and nothing to react to.",
-      "totalMs": 180000,
+      "totalMs": 65000,
       "slots": [
         {
           "drill": "breath_pacer",
-          "ms": 80000,
+          "ms": 35000,
           "params": {
             "inhaleMs": 4000,
             "exhaleMs": 6000
           }
         },
         {
-          "drill": "span_path",
-          "ms": 60000,
-          "params": {}
-        },
-        {
           "drill": "intention",
-          "ms": 40000,
+          "ms": 30000,
           "params": {
             "prompt": "One thing.",
             "hint": "Say what the last section argued, then read on",
@@ -174,24 +164,19 @@
       "track": "study",
       "name": "Problem sets and maths",
       "blurb": "More working memory, because that is the bottleneck.",
-      "totalMs": 180000,
+      "totalMs": 60000,
       "slots": [
         {
           "drill": "breath_pacer",
-          "ms": 40000,
+          "ms": 25000,
           "params": {
             "inhaleMs": 4000,
             "exhaleMs": 6000
           }
         },
         {
-          "drill": "span_path",
-          "ms": 100000,
-          "params": {}
-        },
-        {
           "drill": "intention",
-          "ms": 40000,
+          "ms": 35000,
           "params": {
             "prompt": "One thing.",
             "hint": "Write out question one before reading question two.",
@@ -206,24 +191,19 @@
       "track": "study",
       "name": "Memorising",
       "blurb": "A rehearsal-shaped warm-up for a rehearsal-shaped task.",
-      "totalMs": 180000,
+      "totalMs": 60000,
       "slots": [
         {
           "drill": "breath_pacer",
-          "ms": 40000,
+          "ms": 25000,
           "params": {
             "inhaleMs": 4000,
             "exhaleMs": 6000
           }
         },
         {
-          "drill": "span_path",
-          "ms": 90000,
-          "params": {}
-        },
-        {
           "drill": "intention",
-          "ms": 50000,
+          "ms": 35000,
           "params": {
             "prompt": "One set to get through.",
             "hint": "Cover the answer before you look.",
@@ -238,24 +218,19 @@
       "track": "study",
       "name": "Writing",
       "blurb": "Arousal down. The blank page is the enemy.",
-      "totalMs": 180000,
+      "totalMs": 75000,
       "slots": [
         {
           "drill": "breath_pacer",
-          "ms": 90000,
+          "ms": 40000,
           "params": {
             "inhaleMs": 4000,
             "exhaleMs": 6000
           }
         },
         {
-          "drill": "span_path",
-          "ms": 40000,
-          "params": {}
-        },
-        {
           "drill": "intention",
-          "ms": 50000,
+          "ms": 35000,
           "params": {
             "prompt": "The first sentence.",
             "hint": "Write it badly. You can fix it after.",
@@ -270,11 +245,11 @@
       "track": "study",
       "name": "Late and tired",
       "blurb": "For when the problem is flatness, not noise.",
-      "totalMs": 180000,
+      "totalMs": 85000,
       "slots": [
         {
           "drill": "breath_pacer",
-          "ms": 40000,
+          "ms": 30000,
           "params": {
             "inhaleMs": 4500,
             "exhaleMs": 4500
@@ -282,15 +257,10 @@
         },
         {
           "drill": "lights_out",
-          "ms": 40000,
+          "ms": 25000,
           "params": {
             "trials": 5
           }
-        },
-        {
-          "drill": "span_path",
-          "ms": 70000,
-          "params": {}
         },
         {
           "drill": "intention",
@@ -309,31 +279,18 @@
       "track": "study",
       "name": "Exam morning",
       "blurb": "Settle first. Everything else after.",
-      "totalMs": 180000,
+      "totalMs": 75000,
       "slots": [
         {
           "drill": "cyclic_sigh",
-          "ms": 60000,
+          "ms": 40000,
           "params": {
             "cycles": 6
           }
         },
         {
-          "drill": "breath_pacer",
-          "ms": 40000,
-          "params": {
-            "inhaleMs": 4000,
-            "exhaleMs": 6000
-          }
-        },
-        {
-          "drill": "span_path",
-          "ms": 50000,
-          "params": {}
-        },
-        {
           "drill": "intention",
-          "ms": 30000,
+          "ms": 35000,
           "params": {
             "prompt": "First question you will look at.",
             "hint": "Read the whole paper before writing anything.",
@@ -352,7 +309,7 @@
       "slots": [
         {
           "drill": "breath_pacer",
-          "ms": 25000,
+          "ms": 20000,
           "params": {
             "inhaleMs": 4000,
             "exhaleMs": 6000
@@ -360,7 +317,7 @@
         },
         {
           "drill": "intention",
-          "ms": 20000,
+          "ms": 25000,
           "params": {
             "prompt": "Where were you?",
             "hint": "The next line, not the next chapter.",

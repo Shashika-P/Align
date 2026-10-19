@@ -52,13 +52,15 @@ class LedgerExport {
       final file = File('${dir.path}/align-ledger.png');
       await file.writeAsBytes(bytes.buffer.asUint8List(), flush: true);
 
-      await SharePlus.instance.share(
-        ShareParams(
-          files: [XFile(file.path)],
-          // No hashtags, no call to action, no link. Whatever the person wants
-          // to say about it is better than whatever we would put here.
-          text: S.exportTitle,
-        ),
+      // `Share.shareXFiles` is the current API in share_plus 10.x, which is
+      // what this pubspec pins. The `SharePlus.instance.share(ShareParams(…))`
+      // form arrived in 11.0 — upgrading is worth doing, but as its own change
+      // rather than bundled into a first compile.
+      await Share.shareXFiles(
+        [XFile(file.path)],
+        // No hashtags, no call to action, no link. Whatever the person wants
+        // to say about it is better than whatever we would put here.
+        text: S.exportTitle,
       );
       return true;
     } catch (_) {

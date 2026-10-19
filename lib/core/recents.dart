@@ -106,6 +106,33 @@ class Recents {
     );
   }
 
+  static const _kTarget = 'last_target';
+  static const _kTargetAt = 'last_target_at_ms';
+
+  /// What the person said they were working on, if it is recent enough to
+  /// still be true.
+  ///
+  /// This is what makes the start field pre-filled rather than empty, which is
+  /// what makes "press Begin and nothing else" the common path. It replaced a
+  /// resume card that started a protocol on its own after a second and a half —
+  /// same continuity, no ambush.
+  ///
+  /// It expires on the same clock as the plan: a target from last Tuesday is
+  /// worse than an empty field, because a wrong pre-fill has to be deleted
+  /// before it can be replaced.
+  String? lastTargetIfFresh(int nowMs) {
+    final target = _store.getString(_kTarget);
+    final at = _store.getInt(_kTargetAt);
+    if (target == null || target.trim().isEmpty || at == null) return null;
+    if (nowMs - at > planFreshnessMs) return null;
+    return target.trim();
+  }
+
+  Future<void> setLastTarget(String target, int nowMs) async {
+    await _store.setString(_kTarget, target.trim());
+    await _store.setInt(_kTargetAt, nowMs);
+  }
+
   /// The continuity line, or null when there is nothing recent enough to say.
   String? lastPlanIfFresh(int nowMs) {
     final plan = _store.getString(_kPlan);

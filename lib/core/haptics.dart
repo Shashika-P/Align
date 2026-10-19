@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 
 import 'audio.dart';
@@ -95,13 +97,33 @@ class Haptics {
 
   /// The plan committed. The largest sound the app makes, once per session.
   void commit() {
-    if (_settings.hapticsOn) HapticFeedback.mediumImpact();
+    if (_settings.hapticsOn) HapticFeedback.heavyImpact();
     _audio?.commit();
   }
 
-  /// A protocol beginning.
-  void enter() => _audio?.enter();
+  /// A protocol beginning, and a block ending. Both are doors opening.
+  ///
+  /// This used to be sound only. In v6 the warm-up requires no taps at all, so
+  /// every state change has to announce itself in both channels — with nothing
+  /// asked of the person, silence and stillness together read as a frozen app.
+  void enter() {
+    if (_settings.hapticsOn) HapticFeedback.mediumImpact();
+    _audio?.enter();
+  }
 
-  /// A block beginning, or the app closing itself.
+  /// The door closing. Once per session, and the only flourish in the app.
+  ///
+  /// Two medium pulses ninety milliseconds apart: a latch, not a buzz. It is
+  /// the moment the phone is supposed to go down, and it is worth being the one
+  /// thing Align does that somebody could describe to a friend.
+  void latch() {
+    _audio?.close();
+    if (!_settings.hapticsOn) return;
+    HapticFeedback.mediumImpact();
+    Timer(const Duration(milliseconds: 90), HapticFeedback.mediumImpact);
+  }
+
+  /// A block beginning, or the app closing itself. Sound only — see [latch] for
+  /// the paired version used at the one moment that earns it.
   void close() => _audio?.close();
 }

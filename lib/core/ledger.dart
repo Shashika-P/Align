@@ -20,6 +20,7 @@ class LedgerEntry {
     required this.minutes,
     this.successes = 1,
     this.dueMs = 0,
+    this.heldMs = 0,
   });
 
   final int atMs;
@@ -35,28 +36,77 @@ class LedgerEntry {
   /// is what every entry written before v5.3 looks like.
   final int dueMs;
 
-  LedgerEntry copyWith({int? successes, int? dueMs}) => LedgerEntry(
+  /// When this sentence was last retrieved successfully. Zero means never —
+  /// which is every entry that has been written but not yet asked about.
+  ///
+  /// This is the one number the app was missing, and it is the one the evidence
+  /// says matters most. Carpenter's review of five ways to get students to
+  /// actually *use* retrieval practice found that telling them it works is not
+  /// enough, and that letting them experience it working is not enough either.
+  /// What works is **individualised feedback showing concrete learning
+  /// benefit** — and the concrete benefit here is the span between [atMs] and
+  /// this, in the person's own words, about their own material.
+  final int heldMs;
+
+  /// How long this sentence has survived: written on one day, still there on
+  /// another. Null until it has been held at least once.
+  ///
+  /// **A fact about the person, not a claim about the app.** That distinction
+  /// is what lets this exist alongside INV-7: "Align makes you sharper" is a
+  /// performance claim and stays banned; "you wrote this nineteen days ago and
+  /// it is still there" is their own record.
+  int? get heldDays {
+    if (heldMs <= 0 || heldMs <= atMs) return null;
+    return ((heldMs - atMs) / 86400000).floor();
+  }
+
+  LedgerEntry copyWith({int? successes, int? dueMs, int? heldMs}) => LedgerEntry(
     atMs: atMs,
     text: text,
     minutes: minutes,
     successes: successes ?? this.successes,
     dueMs: dueMs ?? this.dueMs,
+    heldMs: heldMs ?? this.heldMs,
   );
 
-  /// `v2|atMs|minutes|successes|dueMs|text`
+  /// `v3|atMs|minutes|successes|dueMs|heldMs|text`
   ///
   /// The version tag is first and is not optional. The v1 format put the text
   /// at index 2 and joined any remaining fields back into it, so appending
   /// numbers after the text is unparseable and inserting them before it would
   /// silently misread any old sentence that happened to begin with digits and
-  /// a pipe. A leading token cannot be confused with either.
+  /// a pipe. A leading token cannot be confused with either — which is why
+  /// adding a sixth field for v3 was a two-line change rather than a migration.
   String encode() {
     final clean = text.replaceAll('|', '/').replaceAll('\n', ' ');
-    return 'v2|$atMs|$minutes|$successes|$dueMs|$clean';
+    return 'v3|$atMs|$minutes|$successes|$dueMs|$heldMs|$clean';
   }
 
   static LedgerEntry? decode(String raw) {
     final parts = raw.split('|');
+    if (parts.length >= 7 && parts[0] == 'v3') {
+      final at = int.tryParse(parts[1]);
+      final mins = int.tryParse(parts[2]);
+      final ok = int.tryParse(parts[3]);
+      final due = int.tryParse(parts[4]);
+      final held = int.tryParse(parts[5]);
+      if (at == null || mins == null || ok == null || due == null ||
+          held == null) {
+        return null;
+      }
+      return LedgerEntry(
+        atMs: at,
+        minutes: mins,
+        successes: ok,
+        dueMs: due,
+        heldMs: held,
+        text: parts.sublist(6).join('|'),
+      );
+    }
+    // v2, from anybody who used 5.3 through 6.0. Its entries carry a review
+    // schedule but no held date, so they show no span until the next time they
+    // are actually retrieved — which is honest: the app does not know when they
+    // were last held, and inventing a date would be inventing the evidence.
     if (parts.length >= 6 && parts[0] == 'v2') {
       final at = int.tryParse(parts[1]);
       final mins = int.tryParse(parts[2]);
@@ -213,6 +263,9 @@ class Ledger {
     if (!pace.isOn) return;
     final schedule = ReviewSchedule(pace);
     final updated = entry.copyWith(
+      // The date of the retrieval, not a count of them. This is what makes the
+      // span sayable: written on one day, still there on this one.
+      heldMs: remembered ? nowMs : entry.heldMs,
       successes: schedule.nextSuccesses(
         successes: entry.successes,
         remembered: remembered,

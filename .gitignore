@@ -37,3 +37,6 @@ Thumbs.db
 # Python
 __pycache__/
 *.pyc
+
+# Retired files awaiting manual deletion — not part of the build.
+_to_delete/

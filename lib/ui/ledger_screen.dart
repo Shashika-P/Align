@@ -153,6 +153,7 @@ class _Entry extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
+    final held = entry.heldDays;
     return Padding(
       padding: const EdgeInsets.only(bottom: 22),
       child: Column(
@@ -163,6 +164,20 @@ class _Entry extends StatelessWidget {
           // Their words, in the same size the app uses for its own headlines.
           // Nothing about the typography says these are a log.
           Text(entry.text, style: t.titleLarge),
+
+          // The record: how long this one has survived. Per entry, never
+          // aggregated — there is no total, no average and no longest anywhere
+          // on this screen. An aggregate is a number to optimise, and a number
+          // to optimise is the thing the Ledger was built to avoid.
+          if (held != null) ...[
+            const SizedBox(height: 6),
+            Text(
+              S.fill(S.ledgerHeld, {'days': '$held'}),
+              style: t.bodyMedium?.copyWith(
+                color: palette.accent.withValues(alpha: 0.75),
+              ),
+            ),
+          ],
         ],
       ),
     );

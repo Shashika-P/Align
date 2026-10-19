@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:align/core/ledger.dart';
 import 'package:align/core/review.dart';
 import 'package:align/core/store.dart';
+import 'package:align/core/strings.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const int day = 86400000;
@@ -218,6 +219,7 @@ void main() {
   });
 
   wiringGuards();
+  personalRecordTests();
 
   group('entries written by older builds still work', () {
     test('a v1 record decodes, keeps its text, and schedules from its date', () {
@@ -276,15 +278,156 @@ void main() {
 /// that would have caught it without a widget test.
 void wiringGuards() {
   test('the picker hands settings everything settings can show', () {
-    final source = File('lib/ui/picker_screen.dart').readAsStringSync();
+    final source = File('lib/ui/start_screen.dart').readAsStringSync();
     final call = source.substring(source.indexOf('SettingsScreen('));
     final args = call.substring(0, call.indexOf('),'));
-    for (final param in ['settings:', 'ledger:', 'cue:']) {
+    // `cue:` left the list in v6: the start screen has no cue to hand over,
+    // and settings reads the pace from Settings rather than the DailyCue.
+    for (final param in ['settings:', 'ledger:']) {
       expect(
         args.contains(param),
         isTrue,
-        reason: 'picker_screen.dart builds SettingsScreen without $param',
+        reason: 'start_screen.dart builds SettingsScreen without $param',
       );
     }
+  });
+}
+
+/// The personal record: the one thing the evidence says converts knowing into
+/// doing, and the one thing this app had banned itself from doing.
+///
+/// Carpenter (2023) reviewed five ways to get students to actually *use*
+/// retrieval practice. Telling them it works is not enough. Letting them
+/// experience it working is not enough either. **Individualised feedback
+/// showing concrete learning benefit** is one of the three things that is —
+/// and Theobald's meta-analysis of 49 SRL studies found feedback was the
+/// moderator predicting larger effects.
+///
+/// It coexists with INV-7 on one distinction: a claim about the app is a claim;
+/// a record of what the person did is not.
+void personalRecordTests() {
+  const day = 86400000;
+
+  group('the span is a fact about the person', () {
+    test('nothing is claimed until something has actually been held', () {
+      const fresh = LedgerEntry(atMs: 1000, text: 'x', minutes: 45);
+      expect(fresh.heldDays, isNull);
+      expect(
+        fresh.copyWith(heldMs: 1000).heldDays,
+        isNull,
+        reason: 'held on the same instant it was written is not a span',
+      );
+    });
+
+    test('the span is written-to-held, not written-to-now', () {
+      // It has to be the retrieval date. Counting to today would let the number
+      // grow while somebody does nothing, which is attendance wearing the
+      // costume of learning.
+      const e = LedgerEntry(
+        atMs: 0,
+        text: 'Krebs nets 2 ATP',
+        minutes: 45,
+        heldMs: 19 * day,
+      );
+      expect(e.heldDays, 19);
+    });
+
+    test('grading records the date on a hold and leaves it on a miss', () async {
+      final ledger = Ledger(MemoryStore());
+      const now = 30 * day;
+      await ledger.record(text: 'held', minutes: 45, nowMs: now - 10 * day);
+
+      final entry = ledger.due(now, ReviewPace.steady).single;
+      await ledger.grade(
+        entry: entry,
+        remembered: false,
+        nowMs: now,
+        pace: ReviewPace.steady,
+      );
+      expect(
+        ledger.entries().single.heldDays,
+        isNull,
+        reason: 'a miss is not a hold, and must not manufacture a span',
+      );
+
+      await ledger.grade(
+        entry: ledger.entries().single,
+        remembered: true,
+        nowMs: now,
+        pace: ReviewPace.steady,
+      );
+      expect(ledger.entries().single.heldDays, 10);
+    });
+  });
+
+  group('it stays a record and never becomes a score', () {
+    test('the Ledger exposes no aggregate over spans', () {
+      // The rule that keeps this side of the line. A total, an average or a
+      // longest would be a number to optimise, and the Ledger's founding
+      // reasoning is that a number to optimise is a number to fall behind on.
+      final src = File('lib/core/ledger.dart').readAsStringSync();
+      for (final banned in [
+        'totalHeld',
+        'averageHeld',
+        'longestHeld',
+        'bestHeld',
+        'heldStreak',
+      ]) {
+        expect(src.contains(banned), isFalse, reason: 'aggregate: $banned');
+      }
+    });
+
+    test('the copy states a span and credits nothing', () {
+      // INV-7 is unchanged. The line names the person and the days; it does not
+      // name Align, and it does not say anything got better.
+      final line = S.fill(S.reviewSpan, {'days': '19'});
+      expect(line.contains('19'), isTrue);
+      for (final claim in [
+        'align',
+        'better',
+        'improv',
+        'stronger',
+        'thanks to',
+        'because you used',
+      ]) {
+        expect(line.toLowerCase().contains(claim), isFalse, reason: claim);
+      }
+    });
+  });
+
+  group('v3 records, and every older one, still work', () {
+    test('v3 round-trips with the held date intact', () {
+      const e = LedgerEntry(
+        atMs: 123,
+        text: 'a|b',
+        minutes: 25,
+        successes: 3,
+        dueMs: 456,
+        heldMs: 789,
+      );
+      final back = LedgerEntry.decode(e.encode())!;
+      expect(back.atMs, 123);
+      expect(back.successes, 3);
+      expect(back.dueMs, 456);
+      expect(back.heldMs, 789);
+    });
+
+    test('a v2 record reads back with no span rather than a wrong one', () {
+      // Anybody on 5.3 through 6.0 has these. The app does not know when they
+      // were last held, and inventing a date would be inventing the evidence.
+      final v2 = LedgerEntry.decode('v2|1000|45|3|2000|The integral was by parts');
+      expect(v2, isNotNull);
+      expect(v2!.text, 'The integral was by parts');
+      expect(v2.successes, 3);
+      expect(v2.heldMs, 0);
+      expect(v2.heldDays, isNull);
+    });
+
+    test('a v1 record still survives two format changes', () {
+      final v1 = LedgerEntry.decode('1700000000000|45|a|b|c');
+      expect(v1!.text, 'a|b|c');
+      expect(v1.successes, 1);
+      expect(v1.heldDays, isNull);
+    });
   });
 }

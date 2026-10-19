@@ -164,6 +164,12 @@ class DailyCue {
           ),
         ),
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        // iOS only, and wall-clock is the right reading for a daily cue: the
+        // person chose "7pm", not "this many seconds from now". Absolute time
+        // would drift the reminder by an hour across a DST change and by
+        // several if they travelled.
+        uiLocalNotificationDateInterpretation:
+            UILocalNotificationDateInterpretation.wallClockTime,
         matchDateTimeComponents: DateTimeComponents.time,
       );
     } catch (_) {

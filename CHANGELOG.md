@@ -1,5 +1,167 @@
 # Changelog
 
+## 7.0.0 — 2026-09-13
+
+Guidance. Written after somebody actually used it and said:
+
+> *"Like a puzzle, no user guidance, takes way too much time, and I am dumb
+> founded waiting there."*
+
+Four complaints, and three of them are one failure with a name. Maister's
+*Psychology of Waiting Lines* (1985): **uncertain waits feel longer than known
+finite ones**, and **unexplained waits feel longer than explained ones**.
+Nielsen's threshold puts it beyond argument — past ten seconds attention is lost
+without a percent-done indicator and a time estimate. Align's phases ran twenty
+to a hundred seconds with **neither, and no stated reason**.
+
+**The spatial grid is off the study track.** It was 40–100 seconds of every
+180-second study warm-up, it was the "puzzle", and the evidence for it was
+always the weakest thing in the app — `docs/EVIDENCE_REVIEW.md` had already
+concluded the warm-up was its least-supported part. **The study warm-up is now
+45–85 seconds instead of 180.** The grid stays for sport, where tracking a ball
+before batting explains itself.
+
+**Every phase now says what it is, how long is left, how far through, and why.**
+A label, a countdown, a determinate bar, one sentence of reason, and a Skip at
+the same size as everything else. Myers (1985) found 86% of people preferred a
+percent-done bar even when it shortened nothing; they were not asking for speed,
+they were asking to know.
+
+**The plan screen shows a method for the hour.** Not one sentence — three steps
+with minutes on each, matched to what you typed at the start:
+
+```
+5 min    Without looking, write the method for the first kind of problem.
+         Retrieving before you look is the step people skip.
+30 min   Work problems, mixing the types rather than doing all of one.
+10 min   Redo the one that came apart, from a blank page.
+```
+
+This is the recommendation `docs/EVIDENCE_REVIEW.md` ranked third and the reason
+it mattered: Biwer's Study Smart taught students *which* strategies to use, the
+belief change held at twelve weeks, and the bottom quartile moved 60% → 80%.
+Align influenced the first ten seconds of the hour and then locked itself.
+
+Zero typing is required — step one is the first move and it is already written.
+Still one button. The v6 rule holds.
+
+**The block screen shows the current step.** A glance mid-session now says
+*Step 2 of 3 — work problems, mixing the types* rather than only how long is
+left. A timer tells somebody the hour is passing, which they can feel; an
+instruction tells them what to do with it, which is what they came for.
+
+**The founding constraint is retired, deliberately.** *"Align is a door to the
+room, not the room itself"* was the right rule while the app was a warm-up. The
+evidence review found the warm-up is the weakest part and the hour is where the
+gains are; the person using it independently found the same thing. Align is now
+a study-session companion: it starts you fast, tells you what to do, and keeps
+what you learned.
+
+## 6.1.0 — 2026-09-06
+
+The personal record. Evidence in `docs/EVIDENCE_REVIEW.md`.
+
+**Carpenter (2023) reviewed five ways to make students actually use retrieval
+practice.** Telling them it works does not change what they do. Letting them
+directly experience it working does not either. One of the three things that
+does is **individualised feedback showing concrete learning benefit** — and
+Theobald's meta-analysis of 49 SRL studies (5,786 students) independently found
+feedback to be the moderator predicting larger effects.
+
+**Align had banned exactly this since v2.0.** INV-7 forbids performance claims,
+for good reason: Lumosity paid $2M for making them. But it was being read as
+*never show the person anything about how they are doing*, which threw out the
+one mechanism the evidence says converts knowing into doing.
+
+**The distinction the invariants never drew:** a claim about the app is a claim;
+a record of what the person did is not. "Align makes you sharper" stays banned.
+*"You wrote that 19 days ago, and it is still there"* is their own record, in
+their own words, about their own material, compared to nobody.
+
+So the Ledger now stores **when** a sentence was last retrieved, not just how
+many times. On a held answer the warm-up states the span. On the Ledger each
+entry carries *still there 19 days later*. That is the whole feature.
+
+**It is a record and it must never become a score.** The span is written-to-held,
+never written-to-today — counting to today would let the number grow while
+somebody does nothing, which is attendance wearing the costume of learning. It
+is per entry and **never aggregated**: no total, no average, no longest. A test
+asserts those names do not exist, because an aggregate is a number to optimise
+and a number to optimise is a number to fall behind on.
+
+**Record format v3** — `v3|atMs|minutes|successes|dueMs|heldMs|text`. v2 entries
+(5.3 through 6.0) read back with no span rather than a wrong one: the app does
+not know when they were last held, and inventing a date would be inventing the
+evidence. v1 entries still survive two format changes.
+
+
+## 6.0.0 — 2026-08-29
+
+The subtraction release. Reasoning in `docs/FLOW_V6.md`.
+
+**Align asked for thirty-four elements before one minute of study.** Onboarding
+3, resume card 1, picker 6 + 11, mood question 3, hand-off 10. Every one of them
+defensible on its own; every one added by a release that never removed anything.
+The founding rule — *a menu is a decision, and decisions are the thing being
+removed* — had been quietly inverted. This is not a psychology problem, it is an
+arithmetic one.
+
+**The new rule: two required interactions. One before the work, one after.**
+`test/flow_test.dart` enforces it, and any release that adds a third fails the
+build.
+
+**Start.** One field, one button. The field is pre-filled with last time's
+answer, so the common case is pressing Begin and nothing else; an empty field
+still starts Quick Ready, because nobody is ever stalled at the door. The router
+picks the warm-up silently and states it as a confirmation, not a choice. The
+library — all twenty-two, now flat rather than nested — is one line underneath.
+
+**The resume card is gone.** It started a protocol on its own after 1.5 seconds.
+The app taking an action nobody asked for was the single most confusing thing it
+did, and "tap Change within a second and a half or something begins" is a trap
+dressed as a convenience. The start field remembers instead: same continuity, no
+ambush.
+
+**The mood question is gone.** Three options put to somebody before they had
+done anything, asking them to introspect at the exact moment introspection is
+what they are trying to escape — and asking for information the app already
+measures. `ResetSignal` infers "wound up" from breath jitter and reaction
+variability *during* the protocol, and the breath pacer converges on somebody's
+own rhythm in two cycles. Watching the thumb beats asking the question.
+
+**The hand-off is one line.** The goal field went (what you typed at Start *is*
+the goal — asking twice was duplication introduced in v5.2 and never noticed),
+the four chips became one suggestion with *Another*, and the obstacle field sits
+behind one word. The remaining field **arrives pre-filled** with a real move
+matched to what you typed: a self-written plan beats a given one, but a given
+plan beats no plan by far more, and nobody writes into an empty box at eleven at
+night. One keystroke replaces it.
+
+**The review moved into the warm-up.** Retrieving your own sentence from an
+earlier day is a better activation for studying than a spatial puzzle is — same
+purpose, same thirty seconds, in the domain the next hour is actually in. And
+when the answer is *not any more*, that sentence becomes the pre-filled first
+move on the next screen.
+
+**Sound and haptics are now paired everywhere.** `enter` and `close` were audio
+only, which meant the two moments bracketing the whole session were the only
+ones the hand could not feel. The warm-up requires no taps end to end, and with
+nothing asked of the person, silence and stillness together read as a frozen
+app. Full map in `docs/FLOW_V6.md`. The door closing gets **the latch** — two
+medium pulses ninety milliseconds apart, once per session, the only flourish in
+the app.
+
+**Not a rewrite.** The engines are untouched: 4,400 lines of drills, staircase,
+protocol repository, ledger, review schedule, intent router and session shape,
+all tested, all of which compiled clean on the first attempt. v6 replaces the
+2,200 lines of flow sitting on top of them, which is where all thirty-four
+decisions lived. The psychology did not change either — it was never the
+problem. It was buried under an interface that asked thirty-four questions
+before it let anybody reach it.
+
+**Removed:** `picker_screen.dart`, `mood_view.dart`, `handoff_view.dart`, and 22
+orphaned strings.
+
 ## 5.4.1 — 2026-08-29
 
 Tooling for the first compile. No behaviour change.

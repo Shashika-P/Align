@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 
 import '../core/haptics.dart';
 import '../core/session.dart';
+import '../core/first_moves.dart';
+import '../core/session_plan.dart';
 import '../core/session_shape.dart';
 import '../core/settings.dart';
 import '../core/strings.dart';
@@ -43,10 +45,16 @@ class LockoutScreen extends StatefulWidget {
     required this.settings,
     required this.haptics,
     required this.onEnded,
+    this.moveSet = MoveSets.recall,
   });
 
   final LockoutService lockout;
   final Settings settings;
+
+  /// Which method this block is running. Declared per protocol, and carried
+  /// into the block so the instruction on screen matches the one agreed at the
+  /// door.
+  final String moveSet;
   final Haptics haptics;
   final VoidCallback onEnded;
 
@@ -86,6 +94,20 @@ class _LockoutScreenState extends State<LockoutScreen>
 
   late final SessionShape _shape =
       SessionShape.forMinutes(widget.lockout.blockMinutes);
+
+  /// The method the person agreed to at the door, so a glance mid-block says
+  /// what to be *doing* rather than only how long is left.
+  ///
+  /// This is the whole of "no user guidance": a timer tells somebody the hour
+  /// is passing, which they can feel. An instruction tells them what to do with
+  /// it, which is the thing they came for.
+  late final SessionPlan _plan = SessionPlan.forSet(
+    widget.moveSet,
+    _shape.segments.first.minutes,
+  );
+
+  PlanStep? get _step =>
+      _plan.stepAt((widget.lockout.elapsedMs() / 60000).floor());
   int _lastSegment = -1;
   bool _breakDismissed = false;
 
@@ -378,13 +400,32 @@ class _LockoutScreenState extends State<LockoutScreen>
                           style: t.labelSmall,
                         ),
                       ],
-                      const SizedBox(height: 10),
-                      Text(
-                        S.lockoutNothingHere,
-                        style: t.bodyMedium?.copyWith(
-                          color: const Color(0xFF41474F),
+                      const SizedBox(height: 14),
+                      // What to be doing, not just how long is left. The one
+                      // line somebody actually needs when they glance at a
+                      // phone mid-session.
+                      if (_step != null) ...[
+                        Text(
+                          S.fill(S.blockStepLabel, {
+                            'n': '${_plan.indexOf(_step!)}',
+                            'total': '${_plan.steps.length}',
+                          }),
+                          style: t.labelSmall,
                         ),
-                      ),
+                        const SizedBox(height: 5),
+                        Text(
+                          _step!.text,
+                          style: t.bodyLarge?.copyWith(
+                            color: const Color(0xFF8A939D),
+                          ),
+                        ),
+                      ] else
+                        Text(
+                          S.lockoutNothingHere,
+                          style: t.bodyMedium?.copyWith(
+                            color: const Color(0xFF41474F),
+                          ),
+                        ),
                     ],
                   ),
           ),

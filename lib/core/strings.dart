@@ -17,24 +17,83 @@ class S {
   // --- opening question ---
   static const moodQuestion = 'How’s your head right now?';
   static const moodBuzzing = 'Buzzing';
-  static const moodBuzzingHint = 'thoughts moving fast';
   static const moodFoggy = 'Foggy';
-  static const moodFoggyHint = 'slow to get going';
-  static const moodWound = 'Wound up';
-  static const moodWoundHint = 'hard to settle';
+
+  // --- v6: the start screen ---
+  //
+  // One field and one button. The field is pre-filled with last time's answer,
+  // so the common case is pressing Begin and nothing else. Begin works on an
+  // empty field too — being stalled at the door is the opposite of the job.
+  static const startTitle = 'What are you working on?';
+  static const startHint = 'Calculus past paper';
+  static const startBegin = 'Begin';
+  static const startLibrary = 'Pick a warm-up instead';
+
+  /// What the router chose, stated once, quietly, under the field. It is a
+  /// confirmation and not a question — the protocol is never a decision the
+  /// person has to make.
+  static const startRoutedTo = '{name} · {minutes}';
+
+  // --- v7: guidance. Every phase says what it is, how long, and why ---
+  //
+  // Maister: uncertain waits feel longer than known finite ones, and
+  // unexplained waits feel longer than explained ones. Nielsen puts the
+  // threshold at ten seconds — past that, attention is lost without a
+  // percent-done indicator and a time estimate. Align's phases ran twenty to
+  // forty seconds with neither, which is the whole of "I am dumbfounded
+  // waiting there".
+  static const phaseSettle = 'Settling';
+  static const phaseSettleWhy =
+      'Slow breathing drops your heart rate. It is the fastest way to change '
+      'gear.';
+  static const phaseSighWhy =
+      'Two breaths in, one long one out. It takes the edge off quickly.';
+  static const phaseWake = 'Waking up';
+  static const phaseWakeWhy = 'A few quick reactions to shake off the slow start.';
+  static const phaseHold = 'Holding';
+  static const phaseHoldWhy =
+      'Holding a short sequence wakes up working memory.';
+  static const phaseGoNoGoWhy =
+      'Going on one signal and holding on another sets up stopping power.';
+  static const phaseTrack = 'Tracking';
+  static const phaseTrackWhy =
+      'Following something with your eyes settles them before play.';
+  static const phaseReadWhy =
+      'Reading it early is the part that matters in the middle.';
+  static const phaseTempo = 'Timing';
+  static const phaseTempoWhy = 'Matching a rhythm settles your timing.';
+  static const phaseAim = 'Aiming';
+  static const phaseAimWhy = 'A steady hold before a steady shot.';
+  static const phasePlan = 'Your plan';
+  static const phasePlanWhy =
+      'One method for the next stretch, so you are not deciding at the desk.';
+
+  /// Always present, always the same size. A phase somebody cannot leave is a
+  /// phase they resent, and the ones that matter are short enough that nobody
+  /// needs to.
+  static const phaseSkip = 'Skip';
+  static const phaseSeconds = '{s}s';
+
+  // --- v7: the method for the hour ---
+  static const planMethodTitle = 'Here is the hour';
+  static const planMethodStart = 'Start';
+  static const planStepMinutes = '{n} min';
+  static const blockStepLabel = 'Step {n} of {total}';
+
+  // --- v6: the plan ---
+  static const planSubtitle = 'For the next {minutes} minutes.';
+  static const planWhy = 'The small one. The one that takes ten seconds.';
+  static const planAnother = 'Another';
+  static const planObstacleOffer = '…and what might pull me away';
+
+  static const libraryTitle = 'The warm-ups';
 
   // --- picker ---
   static const pickerStudy = 'Study';
   static const pickerSport = 'Sport';
-  static const pickerRecent = 'Where you left off';
-  static const pickerChange = 'Something else';
-  static const pickerStudyBlurb = 'Reading, problems, memorising, exams.';
-  static const pickerSportBlurb = 'From cricket to esports.';
   static const pickerBack = 'Back';
-  static const resumeStarting = 'Starting {name}';
 
   // --- continuity (v1.1) ---
-  static const continuityLast = 'Last time: {plan}';
 
   /// The personalised feedback loop. Carpenter's review found that telling
   /// students a technique works does not change what they do — but showing
@@ -45,8 +104,6 @@ class S {
   // --- first moves ---
   static const movesLabel = 'Or take one of these';
   static const movesIllusion = 'Reading it again feels like more than it is.';
-  static const movesSpacedGap = 'It has been a few days. Old material first is '
-      'worth more than new.';
 
   // --- the closing retrieval ---
   static const closingRecallTitle = 'Without looking.';
@@ -141,16 +198,12 @@ class S {
 
   // --- hand-off ---
   static const handoffTitle = 'One thing.';
-  static const handoffObstacleTitle = 'What will pull you away?';
   static const handoffObstacleHint = 'Checking my phone';
   static const handoffObstacleWhy = 'Naming it is most of the work.';
-  static const handoffSubtitle = 'For the next {minutes} minutes.';
-  static const handoffGoalHint = 'Finish chapter 4';
   static const handoffMoveTitle = 'First move?';
   // Not "open the book to page 82" any more. That was a cue for rereading —
   // rated low utility, and the thing people already do too much of.
   static const handoffMoveHint = 'Write down what I already remember';
-  static const handoffMoveWhy = 'The small one. The one that takes ten seconds.';
   static const handoffConfirm = 'I’m ready';
 
   /// INV-5, applied to the protocol itself. Three minutes with no way out is
@@ -172,10 +225,6 @@ class S {
   // on. These lines turn one goal into three.
   static const blockSegment = '{n} of {total}';
 
-  /// The hand-off asks for the *first segment*, not the whole block. That one
-  /// substitution is the difference between a distal goal and a proximal one,
-  /// and in the experiment behind it that difference was 45% against 75%.
-  static const handoffShape = '{total} minutes in all, in {n} parts.';
   static const blockBreakTitle = 'Break.';
   static const blockBreakBody =
       '{minutes} minutes. Away from the screen if you can manage it.';
@@ -210,6 +259,12 @@ class S {
       'This fills up with whatever you can say at the end of a block. Nothing '
       'here is counted, compared, or taken away.';
   static const ledgerTally = '{blocks} blocks · {time}';
+  /// Per entry, never aggregated. The rule that keeps this a record rather
+  /// than a score: there is no total, no average and no longest. An aggregate
+  /// is a number to optimise, and a number to optimise is the thing this screen
+  /// was built to avoid.
+  static const ledgerHeld = 'still there {days} days later';
+
   static const ledgerClear = 'Clear what you have kept';
   static const settingsClearSure = 'Tap again and it is gone';
   static const ledgerToday = 'today';
@@ -245,14 +300,6 @@ class S {
   // deliberately about the work rather than about the app: "Which warm-up?"
   // asks somebody to know how Align is organised, and "What are you about to
   // work on?" asks them something they already know the answer to.
-  static const targetLabel = 'What are you about to work on?';
-  static const targetHint = 'Calculus past paper. Batting. Thesis chapter.';
-  static const targetGo = 'Start';
-  static const targetRouted = 'Set up for {name}.';
-  static const targetRoutedWhy = 'from “{keyword}”';
-  static const targetUnknown =
-      'Nothing here matched that, so pick where to start and it will be '
-      'carried through either way.';
 
   // --- blocks that end when the work does ---
   //
@@ -289,7 +336,23 @@ class S {
   static const reviewWhy = 'From {when}. Say it before you look.';
   static const reviewYes = 'Yes';
   static const reviewNo = 'Not any more';
-  static const reviewKept = 'Then it is yours.';
+  /// The concrete learning benefit, stated as a fact about the person.
+  ///
+  /// Carpenter's review found that telling students retrieval works does not
+  /// change what they do, and that letting them experience it working does not
+  /// either — but that **individualised feedback showing concrete learning
+  /// benefit** does. This line is that feedback, and it is the whole of it.
+  ///
+  /// It survives INV-7 because of one distinction the invariants never drew:
+  /// a claim about the app is a claim; a record of what the person did is not.
+  /// Align is not mentioned, no mechanism is credited, and nothing is compared
+  /// to anybody.
+  static const reviewSpan =
+      'You wrote that {days} days ago, and it is still there.';
+
+  /// For the same day, where a span would be silly.
+  static const reviewSpanFirst = 'That is one you have kept.';
+
   static const reviewGoneMove = 'Say back: {text}';
   static const reviewGoneWhy =
       'That is the best first move you have. It comes back faster the second '

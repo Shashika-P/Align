@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
@@ -7,6 +9,7 @@ import '../core/recents.dart';
 import '../core/session.dart';
 import '../core/settings.dart';
 import '../core/motion.dart';
+import '../core/phase_guide.dart';
 import '../core/staircase.dart';
 import '../core/strings.dart';
 import '../core/theme.dart';
@@ -30,7 +33,8 @@ import 'drills/tempo_view.dart';
 import 'fx/atmosphere.dart';
 import 'fx/effects.dart';
 import 'grounding_view.dart';
-import 'handoff_view.dart';
+import 'plan_screen.dart';
+import 'review_view.dart';
 
 /// Runs any protocol.
 ///
@@ -57,6 +61,7 @@ class ProtocolRunner extends StatefulWidget {
     this.open = false,
     this.reviewText = '',
     this.reviewWhen = '',
+    this.reviewSpanDays = 0,
     this.onReviewed,
     this.spacedGap = false,
   });
@@ -88,6 +93,9 @@ class ProtocolRunner extends StatefulWidget {
   final String reviewWhen;
   final Future<void> Function(bool remembered)? onReviewed;
 
+  /// Days between the reviewed sentence being written and today.
+  final int reviewSpanDays;
+
   @override
   State<ProtocolRunner> createState() => _ProtocolRunnerState();
 }
@@ -103,6 +111,12 @@ class _ProtocolRunnerState extends State<ProtocolRunner>
   TapScorer? _scorer;
   int _premature = 0;
   bool _resetOffered = false;
+
+  /// The review step sits immediately before the plan, inside the warm-up.
+  /// Null until answered; `_reviewDone` flips once, so the step is passed
+  /// through rather than repeated.
+  bool? _reviewAnswer;
+  bool _reviewDone = false;
   bool _resetDismissed = false;
 
   @override
@@ -134,7 +148,21 @@ class _ProtocolRunnerState extends State<ProtocolRunner>
     }
   }
 
-  int get _elapsed => _clock.elapsedMilliseconds;
+  /// Seconds skipped past. An offset rather than a mutable clock, so the
+  /// protocol's own arithmetic — slot index, slot start, remaining — keeps
+  /// working untouched.
+  int _skipMs = 0;
+
+  int get _elapsed => _clock.elapsedMilliseconds + _skipMs;
+
+  /// Past this phase, now. Always available, because a phase somebody cannot
+  /// leave is a phase they resent — and every one of them is short enough that
+  /// skipping costs nothing worth protecting.
+  void _skipPhase() {
+    if (_isIntentionSlot) return;
+    widget.haptics.settle();
+    setState(() => _skipMs += _slotRemaining.clamp(0, _slot.ms));
+  }
 
   int get _slotIndex =>
       widget.protocol.slotIndexAt(_elapsed) ?? widget.protocol.slots.length - 1;
@@ -220,9 +248,30 @@ class _ProtocolRunnerState extends State<ProtocolRunner>
                 child: _viewForSlot(palette),
               ),
             ),
+            // v7: the guidance band. Name, countdown, progress, reason, exit.
+            //
+            // Maister's two laws in one widget: uncertain waits feel longer
+            // than known finite ones, and unexplained waits feel longer than
+            // explained ones. This protocol used to show none of the four.
+            if (!_isIntentionSlot)
+              Positioned(
+                top: 10,
+                left: 24,
+                right: 24,
+                child: _Guidance(
+                  guide: PhaseGuide.forDrill(_slot.drillId),
+                  secondsLeft: (_slotRemaining / 1000).ceil(),
+                  progress: _slot.ms <= 0
+                      ? 0
+                      : (_slotElapsed / _slot.ms).clamp(0.0, 1.0),
+                  palette: palette,
+                  onSkip: _skipPhase,
+                ),
+              ),
+
             // INV-5. Small, dim, always there, and it costs nothing to take.
             Positioned(
-              top: 2,
+              bottom: 2,
               left: 4,
               child: Press(
                 onTap: widget.onLeave,
@@ -409,19 +458,46 @@ class _ProtocolRunnerState extends State<ProtocolRunner>
 
       case DrillIds.intention:
       default:
-        return HandoffView(
+        // The review is the last beat of the warm-up, not a card on the plan.
+        // On the study track, retrieving your own material *is* the activation
+        // this phase exists for — same purpose, same thirty seconds, and in the
+        // domain the next hour is actually in.
+        if (widget.reviewText.isNotEmpty && !_reviewDone) {
+          return ReviewView(
+            key: const ValueKey('review'),
+            palette: palette,
+            text: widget.reviewText,
+            when: widget.reviewWhen,
+            spanDays: widget.reviewSpanDays,
+            answered: _reviewAnswer,
+            onAnswer: (remembered) async {
+              if (_reviewAnswer != null) return;
+              setState(() => _reviewAnswer = remembered);
+              widget.haptics.tick();
+              await widget.onReviewed?.call(remembered);
+              // The answer holds on screen for a moment before the plan
+              // arrives. A screen that vanishes the instant you touch it reads
+              // as a mis-tap rather than as an answer.
+              Timer(const Duration(milliseconds: 1400), () {
+                if (mounted) setState(() => _reviewDone = true);
+              });
+            },
+          );
+        }
+        return PlanScreen(
           key: key,
           palette: palette,
           blockMinutes: widget.settings.blockMinutes,
           showObstacle: widget.recents.showObstacleField,
           moveSet: widget.protocol.moveSet,
-          hint: widget.protocol.moveHint,
           spacedGap: widget.spacedGap,
           target: widget.target,
           open: widget.open,
-          reviewText: widget.reviewText,
-          reviewWhen: widget.reviewWhen,
-          onReviewed: widget.onReviewed,
+          // A sentence that has gone is the best opening move there is, and
+          // nothing else in the app knows what has actually been lost.
+          presetMove: _reviewAnswer == false
+              ? S.fill(S.reviewGoneMove, {'text': widget.reviewText})
+              : null,
           onCommitted: (intention) async {
             _persist();
             widget.haptics.commit();
@@ -439,5 +515,102 @@ class _ProtocolRunnerState extends State<ProtocolRunner>
     final left = slot.ms - _slotElapsed;
     if (left < seam) return (left / seam).clamp(0.0, 1.0);
     return 1;
+  }
+}
+
+/// The band at the top of every warm-up phase.
+///
+/// Four pieces of information the protocol never gave anybody:
+///
+/// * **What this is** — one word, so a spatial task stops reading as a puzzle
+///   the app declined to explain.
+/// * **How long is left** — Nielsen's threshold is ten seconds; past that,
+///   attention is lost without a time estimate, and these phases run twenty to
+///   forty.
+/// * **How far through** — a determinate bar. Myers (1985) found 86% of people
+///   preferred a percent-done indicator even when it shortened nothing. They
+///   were not asking for speed, they were asking to know.
+/// * **Why** — one sentence. Unexplained waits feel longer than explained ones,
+///   and an explained instruction is one somebody will actually follow.
+///
+/// And a way past it, at the same size as everything else here.
+class _Guidance extends StatelessWidget {
+  const _Guidance({
+    required this.guide,
+    required this.secondsLeft,
+    required this.progress,
+    required this.palette,
+    required this.onSkip,
+  });
+
+  final PhaseGuide? guide;
+  final int secondsLeft;
+  final double progress;
+  final Palette palette;
+  final VoidCallback onSkip;
+
+  @override
+  Widget build(BuildContext context) {
+    final g = guide;
+    if (g == null) return const SizedBox.shrink();
+    final t = Theme.of(context).textTheme;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(g.label, style: t.labelSmall),
+            Text(
+              S.fill(S.phaseSeconds, {'s': '${secondsLeft < 0 ? 0 : secondsLeft}'}),
+              style: t.labelSmall,
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        // Determinate, never indeterminate. A bar that does not say where it is
+        // tells somebody only that they are waiting, which they knew.
+        ClipRRect(
+          borderRadius: BorderRadius.circular(2),
+          child: LinearProgressIndicator(
+            value: progress,
+            minHeight: 2,
+            backgroundColor: palette.stroke.withValues(alpha: 0.5),
+            valueColor: AlwaysStoppedAnimation<Color>(
+              palette.accent.withValues(alpha: 0.55),
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Text(
+                g.why,
+                style: t.bodyMedium?.copyWith(
+                  color: palette.textDim.withValues(alpha: 0.75),
+                ),
+              ),
+            ),
+            const SizedBox(width: 14),
+            Press(
+              onTap: onSkip,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 4,
+                  vertical: 2,
+                ),
+                child: Text(
+                  S.phaseSkip,
+                  style: t.bodyMedium?.copyWith(color: palette.textDim),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
   }
 }

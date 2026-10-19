@@ -17,6 +17,13 @@
 // **It is idempotent.** Every insertion checks for itself first, so running it
 // again after `flutter clean` or a re-`create` is safe and reports what it
 // skipped.
+// A command-line tool reports what it did on stdout. `avoid_print` is the
+// right rule for the app — a print in a Flutter widget is a leak of developer
+// noise into a release build — and the wrong rule for this file, which has no
+// other way to speak. Scoped to the one file rather than switched off in
+// analysis_options, so the rule keeps covering everything else under tool/.
+// ignore_for_file: avoid_print
+
 import 'dart:io';
 
 const _ok = '  ok   ';
@@ -57,7 +64,7 @@ void main(List<String> args) {
   print('');
   print(dry
       ? '$_changed change(s) would be made, $_skipped already in place.'
-      : '$_changed change(s) made, $_skipped already in place.');
+      : '$_changed change(s) made, $_skipped already in place.',);
   print('');
   print('Next:');
   print('    flutter pub get');
@@ -334,7 +341,7 @@ class MainActivity : FlutterActivity() {
             }
     }
 }
-''', dry, label: path);
+''', dry, label: path,);
 }
 
 // ---------------------------------------------------------------------------
