@@ -30,6 +30,15 @@ Play Store copy: [`STORE_LISTING.md`](STORE_LISTING.md).
 
 ---
 
+## Platform support
+
+Align v1 is **Android only** (Google Play). The `ios/`, `macos/`, `linux/`,
+`windows/` and `web/` folders are **unsupported scaffolds for v1**: they are not
+built, tested or maintained, and nothing in the app is promised to work there.
+They are kept in the tree for now and their removal is deferred (SRS CL-11).
+
+---
+
 ## Getting it running
 
 This package contains `lib/`, `test/` and `tool/` only — the platform folders

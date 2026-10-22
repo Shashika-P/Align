@@ -1,6 +1,6 @@
-# 30 - Gap analysis (PROVISIONAL)
+# 30 - Gap analysis (VERIFIED IN WP0, 2026-10-22)
 
-Status: PROVISIONAL. Prepared 2026-10-22 from the file listing and line counts of the repo only. No source file was opened. Every verdict below is a hypothesis from module names, sizes and the owner's brief. Claude Code verifies each row in WP0 (read the file, confirm or change the verdict, record the change here).
+Status: verified in WP0 by reading the source (not executed on a device). Prepared 2026-10-22 from the file listing and line counts of the repo only; WP0 then opened the files below and confirmed or changed each verdict. Rows touched by WP0 carry a `[WP0: ...]` note. Rows not touched by WP0 were not opened (WP0 read about 35 of 62 `lib/` files) and keep their provisional verdict. Evidence and figures: `docs/UX_BASELINE.md`.
 
 Verdicts: KEEP (leave as is), CHANGE (edit to meet the listed requirements), REMOVE (delete from the v1 build; code preserved in a git tag where OD-03 says so), NEW (does not exist yet), DECIDE (depends on a dependency check in WP0).
 
@@ -49,18 +49,18 @@ The brief's module list omits these files, which exist and need a verdict. All a
 |---|---|---|---|---|
 | audio.dart | 134 | CHANGE | Make it a port. Keep mix-never-take-focus. Drop cues of removed features. | EI-04, CON-17, CL-07 |
 | clock.dart | 50 | KEEP | Injectable Clock (SystemClock / FakeClock). | CON-16, NFR-PRF-02 |
-| cue.dart | 187 | CHANGE | Notification scheduling (imports flutter_local_notifications). Needs a notifications port. Notification body must follow FR-CUE-02: the person's own last plan text only, private lock-screen visibility. | ARC-02, FR-CUE-01, FR-CUE-02 |
-| first_moves.dart | 188 | REMOVE | First-move suggestions go (OD-16, default). The plan pre-fill comes from the last-plan record; the neutral default is one string in `strings`. WP0 verifies before deletion (section 8). | FR-PLN-02, RMV-18 |
+| cue.dart | 187 | CHANGE | Notification scheduling (imports flutter_local_notifications). Needs a notifications port. Notification body must follow FR-CUE-02: the person's own last plan text only, private lock-screen visibility. [WP0: CHANGE confirmed. Today the body is the closing sentence (`app.dart` `_recorded` calls `cue.reschedule(plan: recall)`), no private visibility is set, and `cue.dart:134` reads the raw `last_plan` key owned by `recents.dart`.] | ARC-02, FR-CUE-01, FR-CUE-02 |
+| first_moves.dart | 188 | REMOVE | First-move suggestions go (OD-16, default). The plan pre-fill comes from the last-plan record; the neutral default is one string in `strings`. WP0 verifies before deletion (section 8). [WP0: REMOVE the suggestions, with a caveat: the file also defines `MoveSets`, which `protocol.dart` (validation), `session_plan.dart`, `plan_screen.dart` and `lockout_screen.dart` use. Relocate or collapse `MoveSets` in the same WP. There is no single neutral default string today (two parallel sources: `SessionPlan` step 1 and `FirstMoves._recall`).] | FR-PLN-02, RMV-18 |
 | haptics.dart | 129 | CHANGE | Make it a port. Every haptic cue needs a visual counterpart. | EI-05, NFR-ACC-04 |
 | home_shortcut.dart | 75 | KEEP | Priority Could. Verify cold and warm paths and that it uses the pre-filled first move. | FR-HSC-01, FR-HSC-02 |
-| intent_router.dart | 225 | REMOVE | Built to pick a warm-up protocol from text typed on Start. Start has no field and protocols collapse to the study path (OD-16, default). WP0 verifies before deletion (section 8). | FR-ENT-02, RMV-18 |
-| ledger.dart | 292 | CHANGE | Record v3 to v4 migration; remove the "Total minutes committed" field (WP0 confirms) and any other aggregate; hold-position semantics; delete one or all; "nothing comes to mind" writes nothing. | DR-01..DR-06, FR-LED-01, FR-LED-02, FR-LED-09, FR-CLS-03 |
+| intent_router.dart | 225 | REMOVE | Built to pick a warm-up protocol from text typed on Start. Start has no field and protocols collapse to the study path (OD-16, default). WP0 verifies before deletion (section 8). [WP0: REMOVE confirmed pending owner approval. It picks the protocol that runs today; an empty field falls back to `quick_ready`, which has closing kind `none` (see OD-16 report).] | FR-ENT-02, RMV-18 |
+| ledger.dart | 292 | CHANGE | Record v3 to v4 migration; remove the "Total minutes committed" field (WP0 confirms) and any other aggregate; hold-position semantics; delete one or all; "nothing comes to mind" writes nothing. [WP0: CHANGE confirmed. `ledger_minutes` ("Total minutes committed") and `ledger_blocks` exist; `ledger_blocks` also drives the Why screen and the cue question. v3 records (`v3|atMs|minutes|successes|dueMs|heldMs|text`) hold no plan text, so migrated entries show the date only. Today a miss drops one rung (OD-12 says reset), an unanswered item stays due, and `AlignRoot._begin` takes only `ready.first` (one item per session at every pace).] | DR-01..DR-06, FR-LED-01, FR-LED-02, FR-LED-09, FR-CLS-03 |
 | motion.dart | 100 | CHANGE | Honour reduced motion everywhere it is used. | NFR-ACC-03 |
 | phase_guide.dart | 68 | CHANGE | Phase name, time left, position and skip for the re-entry card (the only phase on the default path) and the optional breathing offer. | FR-OPN-01, FR-OPN-02 |
 | protocol.dart | 269 | CHANGE | Protocols collapse to the study path (plus the optional breathing offer); no router chooses one. Keep validation at load. | CL-02, ARC-03 |
-| recents.dart | 189 | REMOVE (or reduce) | Stores `session_count` and per-protocol use counts, which are aggregates, and depends on staircase.dart (removed). With no subject, it is replaced by the one-record last-plan store (DR-09); WP2 may reduce this file to that store instead of deleting it. | RMV-18, FR-LED-09, DR-09, CON-13 |
+| recents.dart | 189 | REMOVE (or reduce) | Stores `session_count` and per-protocol use counts, which are aggregates, and depends on staircase.dart (removed). With no subject, it is replaced by the one-record last-plan store (DR-09); WP2 may reduce this file to that store instead of deleting it. [WP0: REDUCE confirmed. `session_count` drives the obstacle field; `protocol_use_count`, `protocol_used_at`, `last_protocol_id`, `last_target`, `sc_*` and `rt_history` also live here. No caller of `lastProtocolId` or `mostUsed` outside the file.] | RMV-18, FR-LED-09, DR-09, CON-13 |
 | review.dart | 157 | CHANGE | The re-ask engine: typed attempt before reveal, optional marking, ladder per OD-12, no sooner than current interval, small cap, exclusion of the card's sentence, ends on the easiest item. | FR-CLS-05, FR-LED-03..FR-LED-08 |
-| session.dart | 71 | CHANGE or REMOVE | Holds Mood (buzzing / foggy), which keys the four palettes (buzzing, foggy, neutral, sport). Remove Mood and the sport palette (RMV-16). Keep whatever session state remains; if nothing remains, remove the file. WP0 decides. | RMV-16, FR-VIS-01, FR-BLK-01 |
+| session.dart | 71 | CHANGE or REMOVE | Holds Mood (buzzing / foggy), which keys the four palettes (buzzing, foggy, neutral, sport). Remove Mood and the sport palette (RMV-16). Keep whatever session state remains; if nothing remains, remove the file. WP0 decides. [WP0: REMOVE after Mood goes. `app.dart` hard-codes `Mood.buzzing`; Mood is used by `theme.dart`, `breath_pacer`, `lockout_screen` and the Corsi code. The `Phase`, `ProtocolTiming` and `SessionResult` types in the file are legacy v1 phases. WP1b removes them with Mood.] | RMV-16, FR-VIS-01, FR-BLK-01 |
 | session_plan.dart | 159 | CHANGE | Single-field plan; inject AgeProfile. | FR-PLN-01, FR-PLN-03, FR-AGE-01 |
 | session_shape.dart | 153 | CHANGE | Fold into AgeProfile (session lengths, wording set, closing format); one shipped profile. | FR-AGE-01, FR-AGE-02, FR-AGE-06 |
 | settings.dart | 109 | CHANGE | Remove the palette key; keep cue time; hold the picker flag. | FR-SET-01, FR-VIS-01, DR-08 |
@@ -73,11 +73,11 @@ The brief's module list omits these files, which exist and need a verdict. All a
 
 | Module | Lines | Verdict | Reason | Requirements |
 |---|---|---|---|---|
-| activation/corsi_engine.dart | 234 | REMOVE | Spatial-memory task on the study path. This is RM-04 and the first user's complaint. | RMV-04, CL-02 |
+| activation/corsi_engine.dart | 234 | REMOVE | Spatial-memory task on the study path. This is RM-04 and the first user's complaint. [WP0: REMOVE confirmed. Already unreachable in v7: no protocol uses `span_path`; the `protocol_test` "every engine is used" case fails for exactly this reason.] | RMV-04, CL-02 |
 | drills/aim_hold, go_no_go, lights_out, multi_object, occlusion, pursuit_head, tempo_sync (7 files, 65-180 lines) | ~900 | REMOVE | Sport-track and generic drills. Preserved in a git tag (OD-03). | RMV-04, CL-01, CL-02 |
 | drills/cyclic_sigh.dart | 118 | CHANGE | Becomes the optional breathing offer, instruction-only wording, ignorable. Merge with breath_pacer so only one breathing implementation remains. | FR-OPN-05, RMV-03 |
-| grounding/breath_pacer.dart | 65 | KEEP | Breathing visual pace. Also used by lockout_screen.dart: WP0 verifies that use is optional and not a required step in the block. Merge decision with cyclic_sigh as above. | FR-OPN-05 |
-| grounding/tap_scorer.dart | 49 | REMOVE | Scores taps; the default path needs no taps and "score" is a banned word in copy. Confirm it is not shared. | RMV-04, CON-06 |
+| grounding/breath_pacer.dart | 65 | KEEP | Breathing visual pace. Also used by lockout_screen.dart: WP0 verifies that use is optional and not a required step in the block. Merge decision with cyclic_sigh as above. [WP0: KEEP confirmed. In `lockout_screen.dart` the pacer is used only for the optional in-block re-entry breath (a tap offers it, at most 2 per block); it is not a required step.] | FR-OPN-05 |
+| grounding/tap_scorer.dart | 49 | REMOVE | Scores taps; the default path needs no taps and "score" is a banned word in copy. Confirm it is not shared. [WP0: REMOVE confirmed. Used only by `protocol_runner.dart` and `grounding_view.dart` (the breath-tap scoring and the reset signal). `grounding_view.dart`'s breathing visual must drop the scorer when it is reduced to the breathing offer.] | RMV-04, CON-06 |
 | handoff/intention.dart | 94 | CHANGE | Plan intention; must match the single-field plan and the pre-fill. | FR-PLN-01, FR-PLN-02 |
 | lockout/lockout_service.dart | 165 | CHANGE | Pause releases the lock, paused time excluded, exact position restored; lock covers only this app; OS interruption handled without penalty. | FR-BLK-02..FR-BLK-04, CON-02 |
 
@@ -98,8 +98,8 @@ The brief's module list omits these files, which exist and need a verdict. All a
 | ledger_screen.dart | 292 | CHANGE | Dates and own words only; delete one sentence; no totals or counts. | FR-LED-07, DR-04, CON-13 |
 | ledger_export.dart | 355 | KEEP | Priority Could. Add the preview step; verify content has no totals. | FR-EXP-01..FR-EXP-03 |
 | cue_ask.dart | 158 | KEEP | One silent inexact notification, opt-in. Verify text lint. | FR-CUE-01..FR-CUE-03 |
-| library_screen.dart | 138 | REMOVE | A browse-all-protocols screen conflicts with FR-ENT-03, and the sport track is out of v1. | FR-ENT-03, CL-01 |
-| onboarding_screen.dart | 221 | REMOVE | SC-01 has no onboarding. Anything worth keeping moves to the Why screen, which is reachable but never forced. | RMV-17, SC-01, FR-WHY-02 |
+| library_screen.dart | 138 | REMOVE | A browse-all-protocols screen conflicts with FR-ENT-03, and the sport track is out of v1. [WP0: REMOVE confirmed, but it is NOT unused: Start links to it ("Pick a warm-up instead", `start_screen.dart:213`). The WP1a condition "if WP0 confirms it is unused" is therefore not met: it can go only in the WP that replaces Start's link to it (WP1a replaces Start, so removal there is consistent, but the owner should confirm).] | FR-ENT-03, CL-01 |
+| onboarding_screen.dart | 221 | REMOVE | SC-01 has no onboarding. Anything worth keeping moves to the Why screen, which is reachable but never forced. [WP0: REMOVE confirmed. One screen: title, body, sound switch (default off), vibration switch (default on), Begin. Adds 3 controls and 1 required tap before study; gated by `Settings.seenFirstRun`. The sound and vibration switches also exist in Settings.] | RMV-17, SC-01, FR-WHY-02 |
 | settings_screen.dart | 421 | CHANGE | Reduce to reminder time, data deletion, privacy facts, Why link; remove palette choice. | FR-SET-01, FR-VIS-01 |
 | why_screen.dart | 196 | CHANGE | Audit every sentence against PS-01..PS-09; delete the rest. No research statements. | FR-WHY-01, CON-14 |
 | fx/atmosphere.dart | 263 | CHANGE | Aurora/vignette per FR-VIS defaults; reduced motion; contrast check on every frame. | FR-VIS-02, FR-VIS-04 |
@@ -131,12 +131,12 @@ The brief's module list omits these files, which exist and need a verdict. All a
 | assets/data/protocols.json | CHANGE | Trim from 22 protocols and 11 mechanics to the study path; validate at load. | CL-02, ARC-03 |
 | assets/data/taxonomy.json | REMOVE | 419 keywords built to pick a warm-up protocol from typed text. Goes with the router. WP0 verifies nothing else reads it. | RMV-18 |
 | assets/audio (10 wav) | CHANGE | Remove cues of removed features (likely cell.wav, lights_out.wav; confirm tick.wav). `tool/make_audio.py` follows. | CL-07 |
-| tool/check_dart.py | KEEP | Part of the definition of done. | NFR-MNT-01 |
+| tool/check_dart.py | KEEP | Part of the definition of done. [WP0: crashes on Windows with the default encoding (`path.read_text()` with cp1252 at line 51); passes with `PYTHONUTF8=1` (62 files, 0 problems). Fix (read with `encoding="utf-8"`) is a one-line change for the owner or WP1a to approve.] | NFR-MNT-01 |
 | tool/make_audio.py | CHANGE | Drop removed cues. | CL-07 |
 | tool/simulate_ladder.py | CHANGE | Update to the OD-12 ladder, or remove if unused. | FR-LED-03 |
-| tool/bootstrap.dart | DECIDE | Unknown. | none |
+| tool/bootstrap.dart | KEEP (dev tooling) | [WP0: answered. Wires the native Android pieces from `platform/` into a freshly generated `android/`; idempotent; not used at runtime. It and `platform/README.md` assume package `com.align.app`, while the checked-in `android/` uses `com.align.align`: reconcile in WP9/WP8.] | none |
 | platform/android (widget provider, resources) | KEEP | Priority Could. Verify wiring and that the widget needs no extra permission. | FR-HSC-01, NFR-TST-09 |
-| android/ manifest | CHANGE | Add the permission-allowlist test; confirm no INTERNET; confirm backup setting (OD-08). | NFR-TST-09, NFR-PRV-03 |
+| android/ manifest | CHANGE | Add the permission-allowlist test; confirm no INTERNET; confirm backup setting (OD-08). [WP0: source manifest declares `POST_NOTIFICATIONS` only, no INTERNET, no `allowBackup` attribute (platform default). Merged-manifest permissions are not measured (no build was run); the allowlist test must be written against a real merged manifest.] | NFR-TST-09, NFR-PRV-03 |
 | ios/, macos/, linux/, windows/, web/ | CHANGE | Out of v1 (CON-20). Mark unsupported in README now; deletion deferred (CL-11). | CON-20, OOS-02, CL-11 |
 | _to_delete/v6_retired | REMOVE | Leftover; deleting needs the owner's deletion permission in the connected folder. | CL-07 |
 
@@ -147,7 +147,7 @@ The brief's module list omits these files, which exist and need a verdict. All a
 | DESIGN_DOC.md | CHANGE or REMOVE | Must match the app. | CL-04 |
 | STORE_LISTING.md | CHANGE | Must pass copy-lint; no performance claim; no effect size. | CL-04, RC-01 |
 | HANDOFF.md, PROJECT_INSTRUCTIONS.md, docs/EVIDENCE_REVIEW.md | CHANGE | Apply BC-01..BC-18 wording corrections. | CL-05 |
-| docs/GAME_LAYER.md | CHANGE or REMOVE | Audit against RJ-005 (no XP, streaks, coins). | CL-06 |
+| docs/GAME_LAYER.md | CHANGE or REMOVE | Audit against RJ-005 (no XP, streaks, coins). [WP0: no streak/XP/coin mechanic exists in `lib/`. The document refuses them (section 3) but section 4 frames the Ledger as "the streak mechanic, pointed somewhere else", accumulating investment: reword or mark superseded (OQ-022).] | CL-06 |
 | docs/LEARNING_LAYER.md, RELEARNING.md, SESSION_SHAPE.md, FLOW_V6.md, ROADMAP_V1_1.md | CHANGE | Audit against RM-08, OD-12 and the re-entry card; mark superseded or update. | CL-06 |
 | docs/TRACKS_DESIGN.md | KEEP (archive) | Sport track is out of v1 (OD-03); keep with a status header. | CL-01 |
 | docs/INTENT_ROUTER.md | CHANGE | Mark superseded (RMV-18). | CL-06, RMV-18 |
@@ -176,7 +176,9 @@ The brief's module list omits these files, which exist and need a verdict. All a
 
 Answered by the owner's lookups (see section 0): staircase, grid_painter, breath_pacer dependencies; the four palettes and Mood; layering scope; aggregate fields in recents and ledger; what `cue.dart` does.
 
-Still open:
+**All eight questions below were answered in WP0: see `docs/UX_BASELINE.md` section 12.** Section 8 is answered in the "OD-16 precondition report" at the end of the same file; nothing in it has been deleted.
+
+The questions, as asked:
 
 1. What does `tool/bootstrap.dart` do, and does `core/cue.dart` also hold the audio cue map (assumed to live in `audio.dart`)?
 2. What do `atmosphere.dart` and `effects.dart` draw (aurora, grain, vignette), and what do they cost per frame?
