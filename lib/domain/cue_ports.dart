@@ -20,6 +20,13 @@ abstract class HapticsPort {
   void pulse(CueHaptic haptic);
 }
 
+/// The screen lock (FR-BLK-02, FR-BLK-03). The only thing the app "locks" is its
+/// own window: the immersive screen. The block holds it; the paused screen
+/// releases it. Back-gesture handling stays the shell's (an exit event).
+abstract class ScreenLockPort {
+  void setImmersive(bool on);
+}
+
 /// The daily cue. The interface and its fake exist in WP1a; the adapter and
 /// the behaviour (FR-CUE-*) arrive in WP6.
 abstract class NotificationsPort {

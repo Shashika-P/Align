@@ -1,6 +1,7 @@
 import 'package:align/core/copy.dart';
 import 'package:align/core/theme.dart';
 import 'package:align/domain/age_profile.dart';
+import 'package:align/domain/cue_ports.dart';
 import 'package:align/domain/ledger_entry.dart';
 import 'package:align/domain/plan.dart';
 import 'package:align/domain/screen_spec.dart';
@@ -22,11 +23,47 @@ import '../support/screen_audit.dart';
 void main() {
   late InMemoryPlanStore plans;
   late InMemoryLedgerStore ledger;
+  late InMemoryBlockStore blocks;
+  late FakeScreenLock lock;
   late StepClock clock;
   late FakeAudio audio;
   late FakeHaptics haptics;
   late SessionController controller;
   late int leftApp;
+
+  SessionController newController() => SessionController(
+        plans: plans,
+        ledger: ledger,
+        blocks: blocks,
+        lock: lock,
+        clock: clock,
+        audio: audio,
+        haptics: haptics,
+        profile: const AgeProfile(
+          id: 'default',
+          blockMinutes: 45,
+          wordingSet: 'default',
+          closingFormat: 'one_sentence',
+          reAskCap: 2,
+        ),
+        neutralDefaultPlan: Copy.planNeutralDefault.text,
+        onLeaveApp: () => leftApp++,
+      );
+
+  /// The process was killed: a new controller over the same stores.
+  Future<SessionController> restart(WidgetTester tester) async {
+    await tester.pumpWidget(const SizedBox());
+    controller = newController();
+    await controller.load();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(),
+        home: SessionHost(controller: controller, reduceMotion: true),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 200));
+    return controller;
+  }
 
   Future<void> boot(
     WidgetTester tester, {
@@ -35,26 +72,13 @@ void main() {
   }) async {
     plans = InMemoryPlanStore(last);
     ledger = InMemoryLedgerStore()..entries.addAll(entries);
+    blocks = InMemoryBlockStore();
+    lock = FakeScreenLock();
     clock = StepClock();
     audio = FakeAudio();
     haptics = FakeHaptics();
     leftApp = 0;
-    controller = SessionController(
-      plans: plans,
-      ledger: ledger,
-      clock: clock,
-      audio: audio,
-      haptics: haptics,
-      profile: const AgeProfile(
-        id: 'default',
-        blockMinutes: 45,
-        wordingSet: 'default',
-        closingFormat: 'one_sentence',
-        reAskCap: 2,
-      ),
-      neutralDefaultPlan: Copy.planNeutralDefault.text,
-      onLeaveApp: () => leftApp++,
-    );
+    controller = newController();
     await controller.load();
     await tester.pumpWidget(
       MaterialApp(
@@ -397,6 +421,159 @@ void main() {
       await tapSpec(tester, 'start.settings');
       await tapSpec(tester, 'settings.back');
       expect(controller.state.screen, ScreenId.start);
+    });
+  });
+
+  group('the block can be paused (WP3: FR-BLK-02..04, CON-03, CON-07)', () {
+    Future<void> toBlock(WidgetTester tester) async {
+      await boot(tester);
+      await tapSpec(tester, 'start.begin');
+      await tapSpec(tester, 'plan.confirm');
+    }
+
+    double? bar(WidgetTester tester) => tester
+        .widget<LinearProgressIndicator>(
+          find.byType(LinearProgressIndicator),
+        )
+        .value;
+
+    final timeText = RegExp(r'\d+\s*:\s*\d\d|\b\d+\s*(s|sec|min|minutes?)\b');
+    Finder anyTimeNumber() => find.byWidgetPredicate(
+          (w) => w is Text && timeText.hasMatch(w.data ?? ''),
+        );
+
+    testWidgets(
+        'the block has pause, finish and exit and shows no time '
+        'number', (tester) async {
+      await toBlock(tester);
+      expect(auditScreen(tester, ScreenSpecs.all[ScreenId.block]!), isEmpty);
+      expect(find.text(Copy.blockPause.text), findsOneWidget);
+      expect(find.text(Copy.blockStatement.text), findsOneWidget);
+      expect(anyTimeNumber(), findsNothing);
+    });
+
+    testWidgets(
+        'pause shows the paused screen: resume, end and exit, the '
+        'lock released', (tester) async {
+      await toBlock(tester);
+      expect(lock.immersive, isTrue);
+      await tapSpec(tester, 'block.pause');
+      expect(controller.state.screen, ScreenId.paused);
+      expect(
+        auditScreen(tester, ScreenSpecs.all[ScreenId.paused]!),
+        isEmpty,
+      );
+      expect(find.text(Copy.pausedByPerson.text), findsOneWidget);
+      expect(find.text(Copy.pausedResume.text), findsOneWidget);
+      expect(find.text(Copy.pausedEnd.text), findsOneWidget);
+      expect(find.text(Copy.pausedExit.text), findsOneWidget);
+      expect(find.byType(TextField), findsNothing);
+      expect(anyTimeNumber(), findsNothing);
+      expect(lock.immersive, isFalse, reason: 'immersive lock released');
+    });
+
+    testWidgets('paused: normal back is the exit, leaving for Start',
+        (tester) async {
+      await toBlock(tester);
+      await tapSpec(tester, 'block.pause');
+      await tester.binding.handlePopRoute();
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(controller.state.screen, ScreenId.start);
+      expect(leftApp, 0);
+      expect(lock.immersive, isTrue);
+    });
+
+    testWidgets('resume restores the same position and the lock',
+        (tester) async {
+      await toBlock(tester);
+      clock.advance(const Duration(minutes: 10));
+      await tester.pump(const Duration(seconds: 2));
+      final before = bar(tester)!;
+      expect(before, closeTo(10 / 45, 0.01));
+
+      await tapSpec(tester, 'block.pause');
+      clock.advance(const Duration(minutes: 30));
+      await tester.pump(const Duration(seconds: 2));
+      await tapSpec(tester, 'paused.resume');
+      expect(controller.state.screen, ScreenId.block);
+      expect(lock.immersive, isTrue);
+      await tester.pump(const Duration(seconds: 2));
+      expect(bar(tester)!, closeTo(before, 0.01));
+    });
+
+    testWidgets('end from the paused screen goes to the closing step',
+        (tester) async {
+      await toBlock(tester);
+      await tapSpec(tester, 'block.pause');
+      await tapSpec(tester, 'paused.end');
+      expect(controller.state.screen, ScreenId.closing);
+      expect(ledger.writes, 0);
+    });
+
+    testWidgets('exit works in every block state', (tester) async {
+      await toBlock(tester);
+      await tapSpec(tester, 'block.exit');
+      expect(controller.state.screen, ScreenId.start);
+
+      await tapSpec(tester, 'start.begin');
+      await tapSpec(tester, 'plan.confirm');
+      await tapSpec(tester, 'block.pause');
+      await tapSpec(tester, 'paused.exit');
+      expect(controller.state.screen, ScreenId.start);
+      expect(blocks.current, isNull);
+    });
+
+    testWidgets(
+        'backgrounding shows the neutral return screen, announced '
+        'when the person is back', (tester) async {
+      await toBlock(tester);
+      final sounds = audio.played.length;
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(controller.state.screen, ScreenId.paused);
+      expect(find.text(Copy.pausedInterrupted.text), findsOneWidget);
+      expect(find.text(Copy.pausedResume.text), findsOneWidget);
+      expect(find.text(Copy.pausedEnd.text), findsOneWidget);
+      expect(audio.played, hasLength(sounds), reason: 'silent while away');
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(audio.played.skip(sounds), [CueSound.settle]);
+      expect(haptics.pulsed.last, CueHaptic.light);
+    });
+
+    testWidgets(
+        'a killed app comes back on the return screen with resume '
+        'and end, announced once', (tester) async {
+      await toBlock(tester);
+      clock.advance(const Duration(minutes: 10));
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pump(const Duration(seconds: 15));
+      final sounds = audio.played.length;
+      final fresh = await restart(tester);
+      expect(fresh.state.screen, ScreenId.paused);
+      expect(find.text(Copy.pausedInterrupted.text), findsOneWidget);
+      expect(find.text(Copy.pausedResume.text), findsOneWidget);
+      expect(find.text(Copy.pausedEnd.text), findsOneWidget);
+      expect(lock.immersive, isFalse);
+      expect(audio.played.skip(sounds), [CueSound.settle]);
+      expect(ledger.writes, 0);
+
+      await tapSpec(tester, 'paused.resume');
+      expect(fresh.state.screen, ScreenId.block);
+    });
+
+    testWidgets(
+        'no break is offered during a long block (the 60-minute run is in '
+        'the controller test)', (tester) async {
+      await toBlock(tester);
+      for (var i = 0; i < 4; i++) {
+        clock.advance(const Duration(minutes: 10));
+        await tester.pump(const Duration(seconds: 2));
+      }
+      expect(controller.state.screen, ScreenId.block);
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+      expect(find.textContaining('break', findRichText: true), findsNothing);
     });
   });
 

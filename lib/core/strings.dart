@@ -17,20 +17,6 @@ class S {
   // --- picker (kept for the Ledger and Settings screens until WP5/WP6) ---
   static const pickerBack = 'Back';
 
-  // --- the closing retrieval (return screen; WP3/WP4 replace it) ---
-  static const closingRecallTitle = 'Without looking.';
-  static const closingRecallBody =
-      'One thing you can say now that you could not an hour ago.';
-  static const closingRecallHint = 'A sentence is plenty';
-  static const closingStuckTitle = 'One line.';
-  static const closingStuckBody = 'Which step did you get stuck on?';
-  static const closingStuckHint = 'So next time starts there';
-  static const closingSkip = 'Nothing comes to mind';
-  static const closingDone = 'That is the part that stays.';
-
-  // --- hand-off ---
-  static const handoffConfirm = 'I’m ready';
-
   // --- the ledger ---
   static const ledgerTitle = 'What you have kept';
   static const ledgerOpen = 'What you have kept';
@@ -38,6 +24,7 @@ class S {
       'This fills up with whatever you can say at the end of a block. Nothing '
       'here is counted, compared, or taken away.';
   static const ledgerTally = '{blocks} blocks · {time}';
+
   /// Per entry, never aggregated. The rule that keeps this a record rather
   /// than a score: there is no total, no average and no longest. An aggregate
   /// is a number to optimise, and a number to optimise is the thing this screen
@@ -102,6 +89,7 @@ class S {
   static const reviewWhy = 'From {when}. Say it before you look.';
   static const reviewYes = 'Yes';
   static const reviewNo = 'Not any more';
+
   /// The concrete learning benefit, stated as a fact about the person.
   ///
   /// Carpenter's review found that telling students retrieval works does not

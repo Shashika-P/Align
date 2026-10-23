@@ -11,12 +11,14 @@ import 'core/haptics.dart';
 import 'core/settings.dart';
 import 'core/store.dart';
 import 'data/v3_read_only_store.dart';
+import 'data/v4_block_store.dart';
 import 'data/v4_ledger_store.dart';
 import 'data/v4_store.dart';
 import 'domain/age_profile.dart';
 import 'domain/session_controller.dart';
 import 'platform/audio_adapter.dart';
 import 'platform/haptics_adapter.dart';
+import 'platform/screen_lock_adapter.dart';
 
 /// The one composition root (ARC-02): the real adapters are built here and
 /// injected; nothing below this file constructs a store, a clock or a plugin.
@@ -48,6 +50,8 @@ Future<void> main() async {
   final controller = SessionController(
     plans: V4PlanStore(V4Store(prefs)),
     ledger: V4LedgerStore(V4Store(prefs)),
+    blocks: V4BlockStore(V4Store(prefs)),
+    lock: ScreenLockAdapter(),
     clock: SystemClock(),
     audio: AudioAdapter(audio),
     haptics: HapticsAdapter(settings),

@@ -134,7 +134,7 @@ void main() {
       for (final id in [
         ScreenId.start,
         ScreenId.plan,
-        ScreenId.block,
+        ScreenId.paused,
         ScreenId.closing,
         ScreenId.settings,
       ]) {
@@ -167,6 +167,105 @@ void main() {
           expect(step.changed, isFalse, reason: '${id.name} $e');
         }
       }
+    });
+  });
+
+  group('the block can be paused (FR-BLK-03, FR-BLK-04, CON-03)', () {
+    FlowState paused(PauseReason r) => FlowState(
+          screen: ScreenId.paused,
+          planText: 'p',
+          pauseReason: r,
+        );
+
+    test('pause moves the block to the paused screen and writes nothing', () {
+      final s = SessionFlow.transition(at(ScreenId.block), const PauseBlock());
+      expect(s.state.screen, ScreenId.paused);
+      expect(s.state.pauseReason, PauseReason.paused);
+      expect(s.state.planText, 'prefill');
+      expect(s.effects, isEmpty);
+    });
+
+    test(
+        'an interruption in the block lands on the same screen, for a '
+        'different reason', () {
+      final s = SessionFlow.transition(at(ScreenId.block), const Interrupted());
+      expect(s.state.screen, ScreenId.paused);
+      expect(s.state.pauseReason, PauseReason.interrupted);
+      expect(s.effects, isEmpty);
+    });
+
+    test('resume returns to the block; end goes to the closing step', () {
+      for (final r in PauseReason.values) {
+        final back = SessionFlow.transition(paused(r), const ResumeBlock());
+        expect(back.state.screen, ScreenId.block);
+        expect(back.state.planText, 'p');
+        expect(back.effects, isEmpty);
+        final end = SessionFlow.transition(paused(r), const EndBlock());
+        expect(end.state.screen, ScreenId.closing);
+        expect(end.state.planText, 'p', reason: 'kept for the snapshot');
+        expect(end.effects, isEmpty);
+      }
+    });
+
+    test('a second interruption while paused changes nothing', () {
+      final s = SessionFlow.transition(
+        paused(PauseReason.paused),
+        const Interrupted(),
+      );
+      expect(s.changed, isFalse);
+    });
+
+    test('the closing step after End saves with the plan in force', () {
+      final end = SessionFlow.transition(
+        paused(PauseReason.interrupted),
+        const EndBlock(),
+      );
+      final save =
+          SessionFlow.transition(end.state, const SentenceSaved('limits'));
+      expect(save.effects.whereType<SaveEntry>().single.planSnapshot, 'p');
+    });
+
+    test('pause events do nothing outside the block and the paused screen', () {
+      for (final id in [
+        ScreenId.start,
+        ScreenId.plan,
+        ScreenId.reentry,
+        ScreenId.breathing,
+        ScreenId.closing,
+        ScreenId.settings,
+      ]) {
+        for (final e in <FlowEvent>[
+          const PauseBlock(),
+          const ResumeBlock(),
+          const EndBlock(),
+        ]) {
+          expect(
+            SessionFlow.transition(at(id), e).changed,
+            isFalse,
+            reason: '${id.name} $e',
+          );
+        }
+      }
+      expect(
+        SessionFlow.transition(at(ScreenId.block), const ResumeBlock()).changed,
+        isFalse,
+      );
+    });
+
+    test('the card and the offer have no pause (CON-03)', () {
+      for (final id in [ScreenId.reentry, ScreenId.breathing]) {
+        expect(
+          SessionFlow.transition(at(id), const PauseBlock()).changed,
+          isFalse,
+        );
+      }
+    });
+
+    test('leaving to Start drops the reason', () {
+      final s =
+          SessionFlow.transition(paused(PauseReason.paused), const Exit());
+      expect(s.state.screen, ScreenId.start);
+      expect(s.state.pauseReason, isNull);
     });
   });
 
@@ -251,6 +350,7 @@ void main() {
         ScreenId.plan,
         ScreenId.reentry,
         ScreenId.block,
+        ScreenId.paused,
         ScreenId.closing,
         ScreenId.settings,
       ]) {

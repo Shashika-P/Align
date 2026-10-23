@@ -64,6 +64,43 @@ void main() {
       );
     });
 
+    test('pausing the block adds no required input (SC-05)', () {
+      final r = walk(specs);
+      final paused = r.paths.where(
+        (p) => p.contains(ScreenId.block) && p.contains(ScreenId.paused),
+      );
+      expect(paused, isNotEmpty);
+      for (final p in paused) {
+        expect(r.requiredOn(p, specs), lessThanOrEqualTo(2));
+      }
+      expect(specs[ScreenId.paused]!.inputs.where((i) => i.required), isEmpty);
+    });
+
+    test('the block can be paused and its screen has an exit in every state',
+        () {
+      expect(
+        specs[ScreenId.block]!.inputs.map((i) => i.id),
+        containsAll(['block.pause', 'block.finish']),
+      );
+      expect(specs[ScreenId.block]!.exits.map((e) => e.id), ['block.exit']);
+      expect(
+        specs[ScreenId.paused]!.inputs.map((i) => i.id).toSet(),
+        {'paused.resume', 'paused.end'},
+      );
+      expect(specs[ScreenId.paused]!.exits.map((e) => e.id), ['paused.exit']);
+    });
+
+    test('the card and the offer have no pause control (CON-03)', () {
+      for (final id in [ScreenId.reentry, ScreenId.breathing]) {
+        final fires = specs[id]!.inputs.map((i) => i.fires);
+        expect(
+          fires,
+          isNot(contains(FlowEventKind.pauseBlock)),
+          reason: id.name,
+        );
+      }
+    });
+
     test('a seeded third required input fails the build', () {
       final seeded = {
         ...specs,

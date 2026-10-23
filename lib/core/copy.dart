@@ -126,6 +126,23 @@ class Copy {
   );
   static const blockFinish = CopyEntry('block.finish', 'Finish', PsTag.label);
   static const blockExit = CopyEntry('block.exit', 'Exit', PsTag.label);
+  static const blockPause = CopyEntry('block.pause', 'Pause', PsTag.label);
+
+  // Paused, interrupted or restored (FR-BLK-03, FR-BLK-04): neutral, no time
+  // number, no verdict.
+  static const pausedByPerson = CopyEntry(
+    'paused.byPerson',
+    'Paused. Your place is kept.',
+    PsTag.ps02,
+  );
+  static const pausedInterrupted = CopyEntry(
+    'paused.interrupted',
+    'You were away. Your place is kept.',
+    PsTag.ps02,
+  );
+  static const pausedResume = CopyEntry('paused.resume', 'Resume', PsTag.label);
+  static const pausedEnd = CopyEntry('paused.end', 'End block', PsTag.label);
+  static const pausedExit = CopyEntry('paused.exit', 'Exit', PsTag.label);
 
   // Closing
   static const closingExit = CopyEntry('closing.exit', 'Back', PsTag.label);
@@ -183,6 +200,12 @@ class Copy {
     blockStatement,
     blockFinish,
     blockExit,
+    blockPause,
+    pausedByPerson,
+    pausedInterrupted,
+    pausedResume,
+    pausedEnd,
+    pausedExit,
     closingExit,
     closingPrompt,
     closingSave,

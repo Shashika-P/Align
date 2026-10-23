@@ -14,12 +14,17 @@ import 'plan.dart';
 import 'reentry.dart';
 import 'screen_spec.dart';
 
+/// Why the block is on the paused screen. The two read slightly differently
+/// (a pause is chosen, an interruption is not) and neither judges.
+enum PauseReason { paused, interrupted }
+
 class FlowState {
   const FlowState({
     required this.screen,
     this.planText = '',
     this.savedText,
     this.card,
+    this.pauseReason,
   });
 
   factory FlowState.initial() => const FlowState(screen: ScreenId.start);
@@ -35,6 +40,9 @@ class FlowState {
   /// The re-entry card for this session, or null when there is none to show
   /// (a first session, FR-OPN-01). Decided at Begin; the machine only follows it.
   final ReentryCard? card;
+
+  /// Set only on the paused screen.
+  final PauseReason? pauseReason;
 }
 
 sealed class FlowEvent {
@@ -59,6 +67,22 @@ class PlanSkipped extends FlowEvent {
 
 class BlockFinished extends FlowEvent {
   const BlockFinished();
+}
+
+/// The person pauses the block (FR-BLK-03). Only the block can be paused; the
+/// opening phase cannot (CON-03).
+class PauseBlock extends FlowEvent {
+  const PauseBlock();
+}
+
+class ResumeBlock extends FlowEvent {
+  const ResumeBlock();
+}
+
+/// End the block from the paused screen: on to the closing step, which works
+/// at any block length.
+class EndBlock extends FlowEvent {
+  const EndBlock();
 }
 
 class SentenceSaved extends FlowEvent {
@@ -142,13 +166,20 @@ class SessionFlow {
 
   static FlowStep transition(FlowState s, FlowEvent e) {
     FlowStep stay() => FlowStep(s, s);
-    FlowStep to(ScreenId id, {String? plan, ReentryCard? card}) => FlowStep(
+    FlowStep to(
+      ScreenId id, {
+      String? plan,
+      ReentryCard? card,
+      PauseReason? reason,
+    }) =>
+        FlowStep(
           s,
           FlowState(
             screen: id,
             planText: plan ?? s.planText,
             // The card belongs to one session; Start drops it.
             card: id == ScreenId.start ? null : (card ?? s.card),
+            pauseReason: reason,
           ),
         );
 
@@ -187,6 +218,17 @@ class SessionFlow {
       case ScreenId.block:
         return switch (e) {
           BlockFinished() => to(ScreenId.closing),
+          PauseBlock() => to(ScreenId.paused, reason: PauseReason.paused),
+          // Only here is an interruption this machine's business beyond the
+          // opening phase: the block freezes and waits (FR-BLK-04).
+          Interrupted() => to(ScreenId.paused, reason: PauseReason.interrupted),
+          Exit() => to(ScreenId.start),
+          _ => stay(),
+        };
+      case ScreenId.paused:
+        return switch (e) {
+          ResumeBlock() => to(ScreenId.block),
+          EndBlock() => to(ScreenId.closing),
           Exit() => to(ScreenId.start),
           _ => stay(),
         };

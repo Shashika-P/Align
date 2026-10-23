@@ -9,7 +9,16 @@ library;
 
 /// Every screen a person can see. The machine names screens only by this enum,
 /// so a screen that is not here cannot be navigated to.
-enum ScreenId { start, plan, reentry, breathing, block, closing, settings }
+enum ScreenId {
+  start,
+  plan,
+  reentry,
+  breathing,
+  block,
+  paused,
+  closing,
+  settings,
+}
 
 /// The events a control can fire, by name. The machine owns their meaning.
 enum FlowEventKind {
@@ -17,6 +26,9 @@ enum FlowEventKind {
   planConfirmed,
   planSkipped,
   blockFinished,
+  pauseBlock,
+  resumeBlock,
+  endBlock,
   sentenceSaved,
   nothingComesToMind,
   closingSkipped,
@@ -189,6 +201,11 @@ class ScreenSpecs {
       widget: 'BlockScreen',
       inputs: [
         InputSpec(
+          'block.pause',
+          InputKind.link,
+          fires: FlowEventKind.pauseBlock,
+        ),
+        InputSpec(
           'block.finish',
           InputKind.button,
           fires: FlowEventKind.blockFinished,
@@ -196,6 +213,27 @@ class ScreenSpecs {
         ),
       ],
       exits: [ExitSpec('block.exit', ExitKind.control)],
+    ),
+    // Paused by the person, interrupted, or restored after a kill (FR-BLK-03,
+    // FR-BLK-04). Nothing here is required; resume is the primary action and
+    // end leaves for the closing step.
+    ScreenId.paused: ScreenSpec(
+      id: ScreenId.paused,
+      widget: 'PausedScreen',
+      inputs: [
+        InputSpec(
+          'paused.resume',
+          InputKind.button,
+          fires: FlowEventKind.resumeBlock,
+          primary: true,
+        ),
+        InputSpec(
+          'paused.end',
+          InputKind.link,
+          fires: FlowEventKind.endBlock,
+        ),
+      ],
+      exits: [ExitSpec('paused.exit', ExitKind.control)],
     ),
     ScreenId.closing: ScreenSpec(
       id: ScreenId.closing,

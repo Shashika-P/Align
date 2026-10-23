@@ -25,6 +25,15 @@ void main() {
     expect(CueTable.forTransition(ScreenId.plan, ScreenId.plan), isNull);
   });
 
+  test('ending from the paused screen is cued like finishing the block', () {
+    final end = CueTable.forTransition(ScreenId.paused, ScreenId.closing)!;
+    final finish = CueTable.forTransition(ScreenId.block, ScreenId.closing)!;
+    expect(end.sound, finish.sound);
+    expect(end.haptic, finish.haptic);
+    expect(CueTable.returned.sound.name, 'settle');
+    expect(CueTable.returned.haptic.name, 'light');
+  });
+
   test('the commit gets the heaviest cue', () {
     final cue = CueTable.forTransition(ScreenId.plan, ScreenId.block)!;
     expect(cue.haptic.name, 'heavy');

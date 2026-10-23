@@ -38,6 +38,9 @@ void main() {
     'lib/ui/library_screen.dart',
     'lib/ui/lockout_screen.dart',
     'lib/core/session.dart',
+    // The v3 return screen (needed LockoutService); WP3's paused screen
+    // replaces it.
+    'lib/ui/return_view.dart',
   ];
 
   /// Words that only the removed code used. A comment may still mention the
@@ -97,10 +100,14 @@ void main() {
   });
 
   test('the detector bites on seeded text', () {
-    expect(removedNames.any((r) => r.hasMatch('final c = CorsiEngine();')),
-        isTrue,);
-    expect(removedNames.any((r) => r.hasMatch('assets/data/protocols.json')),
-        isTrue,);
+    expect(
+      removedNames.any((r) => r.hasMatch('final c = CorsiEngine();')),
+      isTrue,
+    );
+    expect(
+      removedNames.any((r) => r.hasMatch('assets/data/protocols.json')),
+      isTrue,
+    );
     expect(removedNames.any((r) => r.hasMatch('final c = Clock();')), isFalse);
   });
 

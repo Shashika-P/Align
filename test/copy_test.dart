@@ -103,8 +103,10 @@ void main() {
     return f.readAsStringSync().contains("package:flutter/material.dart");
   }
 
-  Iterable<File> dartFiles(String dir) =>
-      Directory(dir).listSync(recursive: true).whereType<File>().where(governed);
+  Iterable<File> dartFiles(String dir) => Directory(dir)
+      .listSync(recursive: true)
+      .whereType<File>()
+      .where(governed);
 
   test('no user-visible string judges the person', () {
     final offences = <String>[];
@@ -135,10 +137,6 @@ void main() {
 
   test('the string table has no duplicates hiding a copy-paste', () {
     final values = <String>[
-      S.closingRecallTitle,
-      S.closingStuckTitle,
-      S.closingSkip,
-      S.closingDone,
       S.ledgerTitle,
       S.ledgerEmpty,
       S.ledgerClear,
@@ -158,25 +156,6 @@ void main() {
     );
   });
 
-  test('the closing question is about the material, not the person', () {
-    // It replaced "Did it land?" for exactly this reason.
-    for (final line in [S.closingRecallTitle, S.closingRecallBody,
-        S.closingStuckTitle, S.closingStuckBody,]) {
-      final l = line.toLowerCase();
-      for (final word in ['did you', 'were you', 'productive', 'well']) {
-        expect(l.contains(word), isFalse, reason: '"$line" contains "$word"');
-      }
-    }
-  },
-    skip: 'WP1b owns the closing-question wording ("did you")',);
-
-  test('coming up empty is offered without a verdict attached', () {
-    final skip = S.closingSkip.toLowerCase();
-    for (final word in ['sorry', 'nothing learned', 'again', 'shame']) {
-      expect(skip.contains(word), isFalse);
-    }
-  });
-
   test('the Ledger is a record, never a target', () {
     // The whole reason this screen is allowed to exist. If any of these words
     // turn up in it, the streak mechanic has come back in through the window.
@@ -187,8 +166,16 @@ void main() {
       S.ledgerOpen,
     ].join(' ').toLowerCase();
     for (final word in [
-      'streak', 'goal', 'target', 'daily', 'keep it up', 'don\'t break',
-      'in a row', 'best', 'record', 'progress',
+      'streak',
+      'goal',
+      'target',
+      'daily',
+      'keep it up',
+      'don\'t break',
+      'in a row',
+      'best',
+      'record',
+      'progress',
     ]) {
       expect(
         ledgerCopy.contains(word),

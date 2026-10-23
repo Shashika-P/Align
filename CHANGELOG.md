@@ -1,5 +1,50 @@
 # Changelog
 
+## Unreleased - SRS WP3: block robustness (pause, interruption, kill-restore)
+
+The locked block can be paused and resumed with no loss of position, survives an
+interruption, and comes back after the app is killed. Version stays 7.0.0+14.
+
+**Added.** The block counts running time only (`BlockTimer`: counted time, not a
+deadline), so paused time never counts and nothing extends or expires the block
+(FR-BLK-03). A pause control beside Exit on the block; one neutral paused screen
+(`ScreenId.paused`) serves a pause, an interruption and a restore, with resume,
+end and exit and no time number. End goes to the closing step, which does not
+depend on the block's length. The v4 block record (`domain/block_state.dart`,
+`data/v4_block_store.dart`: state, counted time, length, plan; `align4.` only,
+atomic) is written at block start, on pause, on interruption and as a
+checkpoint, and cleared when the block ends, is left or is exited. A killed
+process restores onto the paused screen at the last written position; the dead
+time is not counted and nothing is recorded until the closing step is saved.
+
+**The lock.** The only lock the block has is the immersive screen (system bars
+hidden, black frame, the statement "This app locks only itself. It does not block
+other apps."); back is the exit event on every screen but Start and is not
+trapped. The paused screen releases the immersive lock through a new
+`ScreenLockPort` (`platform/screen_lock_adapter.dart`) and resume holds it again.
+No permission was added.
+
+**Interruption.** Backgrounding during the block freezes the count and persists
+at once (nothing lost). It is silent while the app is away; when the person is
+back (or after a restore) the paused screen is announced once with a settle
+sound and a light pulse through the usual ports, so the sound and haptics
+settings apply (CON-17).
+
+**Persistence interval (not evidence-based).** A running block is checkpointed
+every 15 s of counted running time, driven by the existing once-a-second check.
+A killed process loses at most 15 s plus that check, about 16 s. Pause and
+interruption write immediately and lose nothing. No break exists at any length:
+no screen, event, stored field or timer (FR-BLK-06, RMV-15).
+
+**Removed.** `ui/return_view.dart` (the v3 closing screen, which needed
+`LockoutService`; the paused screen and `ClosingScreen` replace it); the `S`
+keys only it used (`closingRecall*`, `closingStuck*`, `closingDone`,
+`closingSkip`, `handoffConfirm`) and their `copy_test` cases, including the last
+skipped copy test; `BlockTimer.startMs` and `endMs` and the "in memory only"
+block. `lockout_service.dart`, `lockout_test.dart` and `handoff/intention.dart`
+stay for WP9. Legacy lists shrank: time violators 3 to 2, string keys 68 to 59,
+skipped tests 2 to 1.
+
 ## Unreleased - SRS WP2: the repeat session, and the removals
 
 A returning person confirms a pre-filled plan, sees the re-entry card for up to

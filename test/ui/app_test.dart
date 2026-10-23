@@ -16,6 +16,8 @@ void main() {
     final controller = SessionController(
       plans: plans,
       ledger: InMemoryLedgerStore(),
+      blocks: InMemoryBlockStore(),
+      lock: FakeScreenLock(),
       clock: StepClock(),
       audio: FakeAudio(),
       haptics: FakeHaptics(),

@@ -6,6 +6,7 @@ import '../../domain/session_flow.dart';
 import 'block_screen.dart';
 import 'breathing_screen.dart';
 import 'closing_screen.dart';
+import 'paused_screen.dart';
 import 'plan_screen.dart';
 import 'reentry_screen.dart';
 import 'settings_placeholder.dart';
@@ -39,6 +40,10 @@ class _SessionHostState extends State<SessionHost> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // A block restored after a kill opens on the paused screen: announce it.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) controller.announceReturn();
+    });
   }
 
   @override
@@ -50,6 +55,8 @@ class _SessionHostState extends State<SessionHost> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.paused) controller.interrupt();
+    // Back again: announce the paused screen the person now sees.
+    if (state == AppLifecycleState.resumed) controller.announceReturn();
   }
 
   @override
@@ -92,6 +99,11 @@ class _SessionHostState extends State<SessionHost> with WidgetsBindingObserver {
               ),
             ScreenId.block => BlockScreen(
                 controller: controller,
+                reduceMotion: reduceMotion,
+              ),
+            ScreenId.paused => PausedScreen(
+                controller: controller,
+                reason: state.pauseReason ?? PauseReason.interrupted,
                 reduceMotion: reduceMotion,
               ),
             ScreenId.closing => ClosingScreen(

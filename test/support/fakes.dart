@@ -1,4 +1,5 @@
 import 'package:align/core/store.dart';
+import 'package:align/domain/block_state.dart';
 import 'package:align/domain/clock.dart';
 import 'package:align/domain/cue_ports.dart';
 import 'package:align/domain/ledger_entry.dart';
@@ -116,6 +117,37 @@ class ObservedStore implements KeyValueStore {
     _write(key);
     await inner.remove(key);
   }
+}
+
+class InMemoryBlockStore implements BlockStore {
+  BlockSnapshot? current;
+  int writes = 0;
+  int clears = 0;
+
+  @override
+  Future<BlockSnapshot?> load() async => current;
+
+  @override
+  Future<void> save(BlockSnapshot snapshot) async {
+    writes++;
+    current = snapshot;
+  }
+
+  @override
+  Future<void> clear() async {
+    clears++;
+    current = null;
+  }
+}
+
+/// Records whether the app was asked to hold the immersive lock (CON-02).
+class FakeScreenLock implements ScreenLockPort {
+  final List<bool> calls = [];
+
+  bool? get immersive => calls.isEmpty ? null : calls.last;
+
+  @override
+  void setImmersive(bool on) => calls.add(on);
 }
 
 class InMemoryLedgerStore implements LedgerStore {

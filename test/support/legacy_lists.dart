@@ -13,22 +13,13 @@ library;
 const legacyTimeViolators = <String>{
   'lib/core/cue.dart',
   'lib/core/haptics.dart',
-  'lib/ui/return_view.dart',
 };
 
-const legacyTimeCeiling = 3;
+const legacyTimeCeiling = 2;
 
 /// Keys of the untagged legacy string table `S` (ARC-04). Empty at WP6.
 const legacyStringKeys = <String>{
   'aboutBody',
-  'closingDone',
-  'closingRecallBody',
-  'closingRecallHint',
-  'closingRecallTitle',
-  'closingSkip',
-  'closingStuckBody',
-  'closingStuckHint',
-  'closingStuckTitle',
   'cueAnother',
   'cueBody',
   'cueNotNow',
@@ -37,7 +28,6 @@ const legacyStringKeys = <String>{
   'exportFooter',
   'exportShare',
   'exportTitle',
-  'handoffConfirm',
   'ledgerClear',
   'ledgerDaysAgo',
   'ledgerEmpty',
@@ -90,7 +80,7 @@ const legacyStringKeys = <String>{
   'whyTwoLabel',
 };
 
-const legacyStringCeiling = 68;
+const legacyStringCeiling = 59;
 
 /// Files with a denylisted identifier (CON-10). `cue.dart` names the
 /// notification plugin's own iOS options (`presentBadge`,

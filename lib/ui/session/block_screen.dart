@@ -14,7 +14,10 @@ import 'spec_control.dart';
 /// the clock has reached the end. The ticker only prompts the question; the
 /// answer is timestamp arithmetic, so a late or skipped wake-up changes nothing
 /// but how soon the block is noticed to be over. No number is shown, only a
-/// thin line that fills.
+/// thin line that fills, and it fills with running time only (FR-BLK-03).
+///
+/// Pause sits beside Exit: a rest is a choice, never a prompt, and no break is
+/// ever offered at any length (FR-BLK-06).
 class BlockScreen extends StatefulWidget {
   const BlockScreen({
     super.key,
@@ -41,15 +44,20 @@ class _BlockScreenState extends State<BlockScreen>
     _ticker = createTicker((elapsed) {
       if (elapsed.inSeconds == _lastSecond) return;
       _lastSecond = elapsed.inSeconds;
-      final timer = widget.controller.blockTimer;
-      if (timer != null) {
-        final whole = timer.endMs - timer.startMs;
-        final left = timer.remainingMs(widget.controller.nowMillis());
-        setState(() => _filled = whole == 0 ? 1 : 1 - left / whole);
-      }
+      setState(_readPosition);
       widget.controller.checkBlock();
     })
       ..start();
+    _readPosition();
+  }
+
+  /// How much of the block has run, counting running time only: after a pause
+  /// the line is where it was left.
+  void _readPosition() {
+    final timer = widget.controller.blockTimer;
+    if (timer != null) {
+      _filled = timer.fraction(widget.controller.nowMillis());
+    }
   }
 
   @override
@@ -92,12 +100,24 @@ class _BlockScreenState extends State<BlockScreen>
               ),
             ),
             const SizedBox(height: 10),
-            SpecControl(
-              id: 'block.exit',
-              child: TextLink(
-                label: Copy.blockExit.text,
-                onTap: () => widget.controller.exit(),
-              ),
+            Row(
+              children: [
+                SpecControl(
+                  id: 'block.exit',
+                  child: TextLink(
+                    label: Copy.blockExit.text,
+                    onTap: () => widget.controller.exit(),
+                  ),
+                ),
+                const Spacer(),
+                SpecControl(
+                  id: 'block.pause',
+                  child: TextLink(
+                    label: Copy.blockPause.text,
+                    onTap: () => widget.controller.pauseBlock(),
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 20),
           ],

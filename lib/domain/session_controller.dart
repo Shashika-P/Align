@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'age_profile.dart';
+import 'block_state.dart';
 import 'block_timer.dart';
 import 'breath_pacer.dart';
 import 'clock.dart';
@@ -22,6 +23,8 @@ class SessionController {
   SessionController({
     required PlanStore plans,
     required LedgerStore ledger,
+    required BlockStore blocks,
+    required ScreenLockPort lock,
     required Clock clock,
     required AudioPort audio,
     required HapticsPort haptics,
@@ -30,6 +33,8 @@ class SessionController {
     required void Function() onLeaveApp,
   })  : _plans = plans,
         _ledger = ledger,
+        _blocks = blocks,
+        _lock = lock,
         _clock = clock,
         _audio = audio,
         _haptics = haptics,
@@ -38,6 +43,8 @@ class SessionController {
 
   final PlanStore _plans;
   final LedgerStore _ledger;
+  final BlockStore _blocks;
+  final ScreenLockPort _lock;
   final Clock _clock;
   final AudioPort _audio;
   final HapticsPort _haptics;
@@ -57,6 +64,13 @@ class SessionController {
   /// is never decided by reading the store mid-flow.
   LedgerEntry? _latest;
 
+  /// Counted time at the last write of the running block, for the checkpoint.
+  int _savedCountedMs = 0;
+
+  /// The paused screen is on show after an interruption or a restore and has
+  /// not been announced yet (the interruption itself is silent).
+  bool _returnPending = false;
+
   /// The breathing offer's clock: when it opened and the last phase cued.
   static const BreathPacer _pacer = BreathPacer();
   int? _breathStartMs;
@@ -72,6 +86,33 @@ class SessionController {
     _lastPlan = await _plans.load();
     final entries = await _ledger.load();
     _latest = entries.isEmpty ? null : entries.last;
+    await _restoreBlock();
+    _lock.setImmersive(_state.screen != ScreenId.paused);
+  }
+
+  /// A block left behind by a killed process comes back paused at its last
+  /// written position (FR-BLK-04). Nothing is counted for the time the app was
+  /// dead, and nothing is recorded until the closing step is saved.
+  Future<void> _restoreBlock() async {
+    final snap = await _blocks.load();
+    if (snap == null) return;
+    if (!snap.isSound) {
+      await _blocks.clear();
+      return;
+    }
+    _block = BlockTimer.restore(
+      lengthMs: snap.lengthMs,
+      countedMs: snap.countedMs,
+    );
+    _savedCountedMs = snap.countedMs;
+    _state = FlowState(
+      screen: ScreenId.paused,
+      planText: snap.planSnapshot,
+      pauseReason: snap.state == BlockRunState.paused
+          ? PauseReason.paused
+          : PauseReason.interrupted,
+    );
+    _returnPending = true;
   }
 
   /// The card needs a saved last plan and a closing sentence (FR-OPN-01,
@@ -96,13 +137,27 @@ class SessionController {
   Future<void> skipClosing() => _dispatch(const ClosingSkipped());
   Future<void> skipReentry() => _dispatch(const ReentrySkipped());
   Future<void> openBreathing() => _dispatch(const OpenBreathing());
+  Future<void> pauseBlock() => _dispatch(const PauseBlock());
+  Future<void> resumeBlock() => _dispatch(const ResumeBlock());
+  Future<void> endBlock() => _dispatch(const EndBlock());
 
-  /// The app was backgrounded or interrupted (FR-OPN-03). Called by the shell's
-  /// lifecycle observer; the machine decides whether it matters.
+  /// The app was backgrounded or interrupted (FR-OPN-03, FR-BLK-04). Called by
+  /// the shell's lifecycle observer; the machine decides whether it matters.
+  /// It is silent: the person is away, and the paused screen is announced when
+  /// they are back ([announceReturn]).
   Future<void> interrupt() => _dispatch(const Interrupted());
 
-  /// The block in progress, or null outside the block. In memory only: a
-  /// killed app loses the block and opens on Start with no record.
+  /// Announces the paused screen once, after an interruption or a restore, with
+  /// a sound and a haptic through the usual ports (CON-17).
+  Future<void> announceReturn() async {
+    if (!_returnPending || _state.screen != ScreenId.paused) return;
+    _returnPending = false;
+    _audio.play(CueTable.returned.sound);
+    _haptics.pulse(CueTable.returned.haptic);
+  }
+
+  /// The block in progress or paused, or null outside it. The record behind it
+  /// is written to the v4 block store and read back after a kill.
   BlockTimer? get blockTimer => _block;
 
   /// The re-entry card's clock, or null outside the card.
@@ -117,7 +172,56 @@ class SessionController {
   Future<void> checkBlock() async {
     final block = _block;
     if (_state.screen != ScreenId.block || block == null) return;
-    if (block.isOver(_clock.nowMillis())) await finishBlock();
+    final now = _clock.nowMillis();
+    if (block.isOver(now)) {
+      await finishBlock();
+    } else if (block.countedAt(now) - _savedCountedMs >=
+        BlockCheckpoint.intervalMs) {
+      await _saveBlock(BlockRunState.running);
+    }
+  }
+
+  Future<void> _saveBlock(BlockRunState state) async {
+    final block = _block;
+    if (block == null) return;
+    final counted = block.countedAt(_clock.nowMillis());
+    await _blocks.save(
+      BlockSnapshot(
+        state: state,
+        countedMs: counted,
+        lengthMs: block.lengthMs,
+        planSnapshot: _state.planText,
+      ),
+    );
+    _savedCountedMs = counted;
+  }
+
+  /// Keeps the block's clock and its stored record in step with the screen the
+  /// machine has moved to.
+  Future<void> _followBlock(ScreenId from, FlowState to) async {
+    final now = _clock.nowMillis();
+    final next = to.screen;
+    if (next == ScreenId.block) {
+      _block = from == ScreenId.paused
+          ? _block?.resume(now)
+          : BlockTimer.start(startMs: now, minutes: profile.blockMinutes);
+      if (from != ScreenId.paused) _savedCountedMs = 0;
+      await _saveBlock(BlockRunState.running);
+    } else if (next == ScreenId.paused) {
+      _block = _block?.pause(now);
+      final interrupted = to.pauseReason == PauseReason.interrupted;
+      await _saveBlock(
+        interrupted ? BlockRunState.interrupted : BlockRunState.paused,
+      );
+      _returnPending = interrupted;
+    } else if (from == ScreenId.block || from == ScreenId.paused) {
+      // Finished, ended or left: nothing to restore.
+      _block = null;
+      await _blocks.clear();
+    }
+    if (from == ScreenId.paused && next != ScreenId.paused) {
+      _returnPending = false;
+    }
   }
 
   /// Ends the card when its ten seconds are up, like [checkBlock]: the answer
@@ -176,19 +280,19 @@ class SessionController {
 
     _state = step.state;
     if (step.changed) {
-      _block = step.state.screen == ScreenId.block
-          ? BlockTimer.start(
-              startMs: _clock.nowMillis(),
-              minutes: profile.blockMinutes,
-            )
-          : null;
+      await _followBlock(before.screen, step.state);
+      _lock.setImmersive(step.state.screen != ScreenId.paused);
       _breathStartMs =
           step.state.screen == ScreenId.breathing ? _clock.nowMillis() : null;
       _breathPhase = -1;
       _card = step.state.screen == ScreenId.reentry
           ? CardTimer.start(startMs: _clock.nowMillis())
           : null;
-      final cue = CueTable.forTransition(before.screen, step.state.screen);
+      // An interruption happens while the person is away, so it is silent; the
+      // return is announced by [announceReturn].
+      final cue = event is Interrupted
+          ? null
+          : CueTable.forTransition(before.screen, step.state.screen);
       if (cue != null) {
         _audio.play(cue.sound);
         _haptics.pulse(cue.haptic);

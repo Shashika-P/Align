@@ -13,6 +13,11 @@ class Cue {
 class CueTable {
   const CueTable._();
 
+  /// The person is back on the paused screen after an interruption or a kill.
+  /// The interruption itself is silent (the app was away); this announces what
+  /// they now see (CON-17).
+  static const Cue returned = Cue(CueSound.settle, CueHaptic.light);
+
   /// The cue for moving from [from] to [to], or null when nothing changed.
   static Cue? forTransition(ScreenId from, ScreenId to) {
     if (from == to) return null;
@@ -27,6 +32,11 @@ class CueTable {
         const Cue(
           CueSound.commit,
           CueHaptic.heavy,
+        ),
+      // Ending from the paused screen closes the block like finishing it.
+      (ScreenId.paused, ScreenId.closing) => const Cue(
+          CueSound.close,
+          CueHaptic.medium,
         ),
       // The card ending is the start of the block.
       (ScreenId.reentry, ScreenId.block) ||
