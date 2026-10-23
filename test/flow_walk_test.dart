@@ -1,4 +1,6 @@
+import 'package:align/domain/ledger_entry.dart';
 import 'package:align/domain/screen_spec.dart';
+import 'package:align/domain/session_flow.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/flow_walk.dart';
@@ -62,6 +64,49 @@ void main() {
             .skippable,
         isTrue,
       );
+    });
+
+    test('re-asks add no required input and the ceiling stays two (SC-03)', () {
+      final r = walk(specs);
+      final withAsks = r.paths.where(
+        (p) =>
+            p.contains(ScreenId.block) &&
+            p.contains(ScreenId.reask) &&
+            p.contains(ScreenId.closing),
+      );
+      expect(withAsks, isNotEmpty);
+      for (final p in withAsks) {
+        expect(r.requiredOn(p, specs), 2, reason: p.join('>'));
+      }
+      final viaReveal = r.paths.where((p) => p.contains(ScreenId.reveal));
+      expect(viaReveal, isNotEmpty);
+      for (final id in [ScreenId.reask, ScreenId.reveal]) {
+        expect(specs[id]!.inputs.where((i) => i.required), isEmpty);
+        expect(specs[id]!.exits, isNotEmpty);
+      }
+      assertCeiling(r, specs);
+    });
+
+    test('"skip these" is one control on the ask and reaches the new sentence',
+        () {
+      final ask = specs[ScreenId.reask]!;
+      final skipAll = ask.inputs.firstWhere((i) => i.id == 'reask.skipThese');
+      expect(skipAll.fires, FlowEventKind.skipThese);
+      expect(skipAll.skippable, isTrue);
+      final r = walk(specs);
+      expect(r.problems, isEmpty);
+      final step = SessionFlow.transition(
+        FlowState(
+          screen: ScreenId.reask,
+          reAsks: [
+            LedgerEntry.create(createdAtMs: 0, text: 'a', planSnapshot: ''),
+            LedgerEntry.create(createdAtMs: 1, text: 'b', planSnapshot: ''),
+          ],
+        ),
+        const SkipThese(),
+      );
+      expect(step.state.screen, ScreenId.closing);
+      expect(step.effects.whereType<AskOutcome>(), hasLength(2));
     });
 
     test('pausing the block adds no required input (SC-05)', () {

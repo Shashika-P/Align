@@ -164,6 +164,53 @@ class Copy {
     PsTag.ps05,
   );
 
+  // Re-asks (FR-CLS-05, FR-LED-04). The prompt templates are filled with one
+  // entry's own date and the plan saved with it (PS-01); nothing here counts
+  // or lists what is due (FR-LED-06).
+  static const reaskPromptPlan = CopyEntry(
+    'reask.promptPlan',
+    'On {date} you planned: {plan}',
+    PsTag.ps01,
+  );
+  static const reaskPromptDate = CopyEntry(
+    'reask.promptDate',
+    'On {date} you wrote a sentence.',
+    PsTag.ps01,
+  );
+  static const reaskAsk = CopyEntry(
+    'reask.ask',
+    'Write the sentence as far as you remember it.',
+    PsTag.ps03,
+  );
+
+  /// The shorter question, after a reset (FR-LED-04).
+  static const reaskAskShort = CopyEntry(
+    'reask.askShort',
+    'Write what you remember, even a few words.',
+    PsTag.ps03,
+  );
+  static const reaskCue = CopyEntry(
+    'reask.cue',
+    'It began: {cue}',
+    PsTag.ps01,
+  );
+  static const reaskAttempt =
+      CopyEntry('reask.attempt', 'Show it', PsTag.label);
+  static const reaskSkip = CopyEntry('reask.skip', 'Skip', PsTag.label);
+  static const reaskSkipThese =
+      CopyEntry('reask.skipThese', 'Skip these', PsTag.label);
+  static const reaskBack = CopyEntry('reask.back', 'Back', PsTag.label);
+  static const revealLead = CopyEntry(
+    'reveal.lead',
+    'This is what you wrote.',
+    PsTag.ps01,
+  );
+  static const revealRemembered =
+      CopyEntry('reveal.remembered', 'I remembered it', PsTag.ps08);
+  static const revealNotRemembered =
+      CopyEntry('reveal.notRemembered', 'I did not remember it', PsTag.ps08);
+  static const revealNext = CopyEntry('reveal.next', 'Next', PsTag.label);
+
   // Settings (placeholder until WP6)
   static const settingsTitle =
       CopyEntry('settings.title', 'Settings', PsTag.label);
@@ -206,6 +253,19 @@ class Copy {
     pausedResume,
     pausedEnd,
     pausedExit,
+    reaskPromptPlan,
+    reaskPromptDate,
+    reaskAsk,
+    reaskAskShort,
+    reaskCue,
+    reaskAttempt,
+    reaskSkip,
+    reaskSkipThese,
+    reaskBack,
+    revealLead,
+    revealRemembered,
+    revealNotRemembered,
+    revealNext,
     closingExit,
     closingPrompt,
     closingSave,

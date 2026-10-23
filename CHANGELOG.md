@@ -1,5 +1,46 @@
 # Changelog
 
+## Unreleased - SRS WP4: the re-asks (SC-03)
+
+Due sentences are asked again in the closing step, before the new sentence, with
+a typed attempt first, a fixed ladder, a small cap and a "skip these" control.
+Version stays 7.0.0+14.
+
+**Added.** `domain/ladder.dart`: the ladder (rises only on "I remembered it",
+resets only on "I did not remember it", an unmarked or skipped item holds its
+rung and returns no sooner than its current interval from the day it was last
+asked), selection (earliest-due first, up to the cap, minus the sentence the
+re-entry card showed), and display order (hardest rung first, then the new
+sentence). Two screens, `ReaskScreen` (date and saved plan, a field, Skip, Skip
+these) and `RevealScreen` (the original, optional marks). The queue arrives with
+the event that ends the block, so the state machine stays pure. One boolean per
+v4 entry, `easierNext` (set only by a reset, cleared by any later ask), drives
+the cue after a reset: half the words rounded down, or the shorter question for
+a one-word sentence. `LedgerStore.update`. DR-01 already lists the field.
+
+**Numbers, not evidence-based.** The intervals are the v7 build's declared
+"steady" pace from `docs/UX_BASELINE.md` section 8: 2 days doubling per rung,
+held at 60 days from rung 6. A fresh rung-1 entry with empty dates is due 2 days
+after it was written. The cap is the AgeProfile's `reAskCap` (2). The v7 build
+actually asked one item per session whatever the pace said; WP4 uses the
+declared 2 (owner ruling). Nothing is retired at the top rung (owner ruling).
+
+**Changed.** The closing step can be preceded by the re-ask screens; they add no
+required input (the flow-walk ceiling is still two). `core/review.dart` is now
+only the legacy `ReviewPace` name list that the settings code still reads.
+
+**Removed.** The v7 review logic: `ReviewSchedule` and the per-pace gaps, ratios,
+caps and per-session maxima (`core/review.dart`), `Ledger.due` and
+`Ledger.grade` (`core/ledger.dart`), `ui/review_view.dart` (the show-first card),
+`test/review_test.dart` (433 lines, replaced by `test/domain/ladder_test.dart`,
+`test/domain/reask_flow_test.dart` and `test/ui/reask_screen_test.dart`; its v1
+to v3 record tests moved to `test/ledger_v3_records_test.dart` for WP5), and
+`tool/simulate_ladder.py` (it simulated the removed Corsi staircase, not the
+re-ask ladder).
+
+**Not done here.** The settings pace picker (`ReviewPace`) and `ledgerTally` are
+legacy and are WP5/WP6's. Nothing was run on a device.
+
 ## Unreleased - SRS WP3: block robustness (pause, interruption, kill-restore)
 
 The locked block can be paused and resumed with no loss of position, survives an

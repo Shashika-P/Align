@@ -7,6 +7,7 @@ import 'breath_pacer.dart';
 import 'clock.dart';
 import 'cue_ports.dart';
 import 'cue_table.dart';
+import 'ladder.dart';
 import 'ledger_entry.dart';
 import 'plan.dart';
 import 'reentry.dart';
@@ -63,6 +64,11 @@ class SessionController {
   /// The newest Ledger entry, for the re-entry card. Held in memory so a card
   /// is never decided by reading the store mid-flow.
   LedgerEntry? _latest;
+
+  /// The entry whose sentence the re-entry card showed this session. It is
+  /// left out of this session's re-asks (FR-LED-08) and eligible again in the
+  /// next one.
+  String? _cardEntryId;
 
   /// Counted time at the last write of the running block, for the checkpoint.
   int _savedCountedMs = 0;
@@ -123,7 +129,12 @@ class SessionController {
     return ReentryCard(sentence: latest.text, writtenAtMs: latest.createdAtMs);
   }
 
-  Future<void> begin() => _dispatch(
+  Future<void> begin() {
+    _cardEntryId = null;
+    return _begin();
+  }
+
+  Future<void> _begin() => _dispatch(
         Begin(
           PlanRules.prefill(lastPlan: _lastPlan, neutralDefault: _neutral),
           card: _cardForSession(),
@@ -131,7 +142,8 @@ class SessionController {
       );
   Future<void> confirmPlan(String text) => _dispatch(PlanConfirmed(text));
   Future<void> skipPlan() => _dispatch(const PlanSkipped());
-  Future<void> finishBlock() => _dispatch(const BlockFinished());
+  Future<void> finishBlock() async =>
+      _dispatch(BlockFinished(reAsks: await _dueReAsks()));
   Future<void> saveSentence(String text) => _dispatch(SentenceSaved(text));
   Future<void> nothingComesToMind() => _dispatch(const NothingComesToMind());
   Future<void> skipClosing() => _dispatch(const ClosingSkipped());
@@ -139,7 +151,26 @@ class SessionController {
   Future<void> openBreathing() => _dispatch(const OpenBreathing());
   Future<void> pauseBlock() => _dispatch(const PauseBlock());
   Future<void> resumeBlock() => _dispatch(const ResumeBlock());
-  Future<void> endBlock() => _dispatch(const EndBlock());
+  Future<void> endBlock() async =>
+      _dispatch(EndBlock(reAsks: await _dueReAsks()));
+
+  Future<void> submitAttempt(String text) => _dispatch(AttemptSubmitted(text));
+  Future<void> skipReAsk() => _dispatch(const ReAskSkipped());
+  Future<void> skipTheseReAsks() => _dispatch(const SkipThese());
+  Future<void> markRemembered() => _dispatch(const MarkRemembered());
+  Future<void> markNotRemembered() => _dispatch(const MarkNotRemembered());
+  Future<void> nextReAsk() => _dispatch(const ReAskNext());
+
+  /// The sentences to ask at the end of this block: the cap's worth of the
+  /// earliest due, without the one the card showed. Read from the store at the
+  /// end of the block, so what was written in between is honoured. The cap is
+  /// the profile's; nothing counts what was left (FR-LED-05, FR-LED-06).
+  Future<List<LedgerEntry>> _dueReAsks() async => Ladder.select(
+        await _ledger.load(),
+        nowMs: _clock.nowMillis(),
+        cap: profile.reAskCap,
+        excludeId: _cardEntryId,
+      );
 
   /// The app was backgrounded or interrupted (FR-OPN-03, FR-BLK-04). Called by
   /// the shell's lifecycle observer; the machine decides whether it matters.
@@ -273,12 +304,25 @@ class SessionController {
           );
           await _ledger.add(entry);
           _latest = entry;
+        case AskOutcome(:final entry, :final outcome):
+          await _ledger.update(
+            Ladder.apply(entry, outcome, _clock.nowMillis()),
+          );
         case LeaveApp():
           _onLeaveApp();
       }
     }
 
     _state = step.state;
+    if (step.state.screen == ScreenId.reentry && step.changed) {
+      _cardEntryId = _latest?.id;
+    }
+    if (!step.changed && !identical(step.state, before)) {
+      // The same screen with a new item: still a state change, so still cued.
+      _audio.play(CueTable.nextItem.sound);
+      _haptics.pulse(CueTable.nextItem.haptic);
+      _out.add(_state);
+    }
     if (step.changed) {
       await _followBlock(before.screen, step.state);
       _lock.setImmersive(step.state.screen != ScreenId.paused);

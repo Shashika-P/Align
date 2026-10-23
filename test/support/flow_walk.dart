@@ -1,3 +1,4 @@
+import 'package:align/domain/ledger_entry.dart';
 import 'package:align/domain/reentry.dart';
 import 'package:align/domain/screen_spec.dart';
 import 'package:align/domain/session_flow.dart';
@@ -26,17 +27,33 @@ class WalkResult {
   }
 }
 
-FlowEvent sampleEvent(FlowEventKind kind) => switch (kind) {
+/// A due sentence for the re-ask controls. The queue is chosen outside the
+/// machine, so the walk supplies one in the variants where it matters.
+final _sampleEntry = LedgerEntry.create(
+  createdAtMs: 0,
+  text: 'sample',
+  planSnapshot: 'sample',
+);
+
+FlowEvent sampleEvent(FlowEventKind kind, {bool due = false}) => switch (kind) {
+      FlowEventKind.attemptSubmitted => const AttemptSubmitted('sample'),
+      FlowEventKind.reaskSkipped => const ReAskSkipped(),
+      FlowEventKind.skipThese => const SkipThese(),
+      FlowEventKind.markRemembered => const MarkRemembered(),
+      FlowEventKind.markNotRemembered => const MarkNotRemembered(),
+      FlowEventKind.reaskNext => const ReAskNext(),
       FlowEventKind.begin => const Begin('sample'),
       FlowEventKind.planConfirmed => const PlanConfirmed('sample'),
       FlowEventKind.planSkipped => const PlanSkipped(),
-      FlowEventKind.blockFinished => const BlockFinished(),
+      FlowEventKind.blockFinished =>
+        BlockFinished(reAsks: due ? [_sampleEntry] : const []),
       FlowEventKind.sentenceSaved => const SentenceSaved('sample'),
       FlowEventKind.nothingComesToMind => const NothingComesToMind(),
       FlowEventKind.closingSkipped => const ClosingSkipped(),
       FlowEventKind.pauseBlock => const PauseBlock(),
       FlowEventKind.resumeBlock => const ResumeBlock(),
-      FlowEventKind.endBlock => const EndBlock(),
+      FlowEventKind.endBlock =>
+        EndBlock(reAsks: due ? [_sampleEntry] : const []),
       FlowEventKind.reentrySkipped => const ReentrySkipped(),
       FlowEventKind.openBreathing => const OpenBreathing(),
       FlowEventKind.openSettings => const OpenSettings(),
@@ -66,22 +83,31 @@ List<Edge> edgesOf(Map<ScreenId, ScreenSpec> specs, List<String> problems) {
       for (final e in spec.exits) (e.id, FlowEventKind.exit),
     ];
     for (final (id, kind) in controls) {
+      var moved = false;
       for (final card in <ReentryCard?>[null, _sampleCard]) {
-        final step = SessionFlow.transition(
-          FlowState(screen: spec.id, planText: 'sample', card: card),
-          sampleEvent(kind),
-        );
-        final leaves = step.effects.any((e) => e is LeaveApp);
-        if (step.state.screen == spec.id && !leaves) {
-          problems.add('${spec.id.name}: control "$id" fires $kind, which the '
-              'machine ignores here');
-          continue;
+        for (final due in [false, true]) {
+          final step = SessionFlow.transition(
+            FlowState(
+              screen: spec.id,
+              planText: 'sample',
+              card: card,
+              reAsks: due ? [_sampleEntry] : const [],
+            ),
+            sampleEvent(kind, due: due),
+          );
+          final leaves = step.effects.any((e) => e is LeaveApp);
+          if (step.state.screen == spec.id && !leaves) continue;
+          moved = true;
+          final edge = Edge(spec.id, step.state.screen, id, leaves);
+          final seen = edges.any(
+            (e) => e.from == edge.from && e.to == edge.to && e.control == id,
+          );
+          if (!seen) edges.add(edge);
         }
-        final edge = Edge(spec.id, step.state.screen, id, leaves);
-        final seen = edges.any(
-          (e) => e.from == edge.from && e.to == edge.to && e.control == id,
-        );
-        if (!seen) edges.add(edge);
+      }
+      if (!moved) {
+        problems.add('${spec.id.name}: control "$id" fires $kind, which the '
+            'machine ignores here');
       }
     }
   }

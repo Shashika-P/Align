@@ -1,4 +1,3 @@
-import 'review.dart';
 import 'strings.dart';
 import 'store.dart';
 
@@ -219,67 +218,6 @@ class Ledger {
       _kEntries,
       updated.map((e) => e.encode()).join(_sep),
     );
-  }
-
-  /// The handful of sentences worth asking about right now, most-overdue
-  /// first, capped by the pace the person chose.
-  ///
-  /// **The cap is the feature.** Everything past it silently waits, and no
-  /// screen anywhere counts what is waiting. A backlog is a monument to having
-  /// stopped, and this is the audience that quits on seeing one.
-  ///
-  /// Entries written before v5.3 have `dueMs == 0`; they are scheduled from
-  /// when they were written rather than being dumped on somebody all at once
-  /// the first time they open the new build.
-  List<LedgerEntry> due(int nowMs, ReviewPace pace) {
-    if (!pace.isOn) return const [];
-    final schedule = ReviewSchedule(pace);
-    final ready = <LedgerEntry>[];
-    for (final e in entries()) {
-      if (schedule.isRetired(e.successes)) continue;
-      final dueAt = e.dueMs > 0
-          ? e.dueMs
-          : e.atMs + schedule.gapMsAfter(e.successes);
-      if (dueAt <= nowMs) ready.add(e);
-    }
-    ready.sort((a, b) {
-      final aDue = a.dueMs > 0 ? a.dueMs : a.atMs;
-      final bDue = b.dueMs > 0 ? b.dueMs : b.atMs;
-      return aDue.compareTo(bDue);
-    });
-    return ready.take(pace.maxPerSession).toList();
-  }
-
-  /// Record how a retrieval went and put the item back in the queue.
-  ///
-  /// Nothing is deleted on a miss and nothing is scored on a hit. The entry
-  /// keeps its original text and date — this is a schedule, not a report card.
-  Future<void> grade({
-    required LedgerEntry entry,
-    required bool remembered,
-    required int nowMs,
-    required ReviewPace pace,
-  }) async {
-    if (!pace.isOn) return;
-    final schedule = ReviewSchedule(pace);
-    final updated = entry.copyWith(
-      // The date of the retrieval, not a count of them. This is what makes the
-      // span sayable: written on one day, still there on this one.
-      heldMs: remembered ? nowMs : entry.heldMs,
-      successes: schedule.nextSuccesses(
-        successes: entry.successes,
-        remembered: remembered,
-      ),
-      dueMs: schedule.nextDueMs(
-        nowMs: nowMs,
-        successes: entry.successes,
-        remembered: remembered,
-      ),
-    );
-    final all = entries()
-        .map((e) => e.atMs == entry.atMs && e.text == entry.text ? updated : e)
-        .toList();
-    await _store.setString(_kEntries, all.map((e) => e.encode()).join(_sep));
   }
 
   /// Wipes it. Offered in settings, because a private record nobody can delete

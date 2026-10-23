@@ -4,8 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/aggregate_denylist.dart';
 
 /// DR-01, FR-LED-01, NFR-TST-06: the v4 Ledger entry holds exactly the listed
-/// fields, all per-entry, none an aggregate. The ladder fields are data only
-/// in WP1b; the rules arrive in WP4.
+/// fields, all per-entry, none an aggregate. The ladder rules are in
+/// `ladder_test.dart`; `easierNext` is the one boolean WP4 added (FR-LED-04).
 void main() {
   const fields = {
     'id',
@@ -15,6 +15,7 @@ void main() {
     'rung',
     'lastAskedMs',
     'nextEligibleMs',
+    'easierNext',
   };
 
   LedgerEntry make() => LedgerEntry.create(
@@ -59,6 +60,26 @@ void main() {
     expect(back.rung, e.rung);
     expect(back.lastAskedMs, e.lastAskedMs);
     expect(back.nextEligibleMs, e.nextEligibleMs);
+  });
+
+  test('easierNext is false for a new entry and survives a round trip', () {
+    expect(make().easierNext, isFalse);
+    final set = make().copyWith(easierNext: true);
+    expect(LedgerEntry.fromJson(set.toJson())!.easierNext, isTrue);
+    expect(LedgerEntry.fromJson(make().toJson())!.easierNext, isFalse);
+  });
+
+  test('an entry stored without easierNext reads as false (migrated data)', () {
+    final old = make().toJson()..remove('easierNext');
+    expect(old.containsKey('easierNext'), isFalse);
+    final back = LedgerEntry.fromJson(old)!;
+    expect(back.easierNext, isFalse);
+    expect(back.text, 'the chain rule');
+  });
+
+  test('a non-boolean easierNext reads as no entry', () {
+    final bad = make().toJson()..['easierNext'] = 'yes';
+    expect(LedgerEntry.fromJson(bad), isNull);
   });
 
   test('malformed JSON reads as no entry rather than throwing', () {

@@ -6,10 +6,13 @@
 /// as [FlowEffect]s for the controller to carry out.
 ///
 /// Start, Plan, the re-entry card (with its optional breathing offer), the
-/// block and the closing step are modelled; pause and re-asks are later work
-/// packages and are not modelled yet.
+/// block, the re-asks (an ask and its reveal) and the closing step are
+/// modelled. The re-ask queue is chosen outside and arrives with the event that
+/// ends the block, so this function stays free of clocks and storage.
 library;
 
+import 'ladder.dart';
+import 'ledger_entry.dart';
 import 'plan.dart';
 import 'reentry.dart';
 import 'screen_spec.dart';
@@ -25,6 +28,8 @@ class FlowState {
     this.savedText,
     this.card,
     this.pauseReason,
+    this.reAsks = const [],
+    this.reAskIndex = 0,
   });
 
   factory FlowState.initial() => const FlowState(screen: ScreenId.start);
@@ -43,6 +48,17 @@ class FlowState {
 
   /// Set only on the paused screen.
   final PauseReason? pauseReason;
+
+  /// The due sentences to ask this session, in the order to show them, and the
+  /// place in that list. Empty outside the re-asks. In memory only; nothing
+  /// here is stored or shown as a count (FR-LED-05, FR-LED-06).
+  final List<LedgerEntry> reAsks;
+  final int reAskIndex;
+
+  LedgerEntry? get currentReAsk =>
+      screen == ScreenId.reask || screen == ScreenId.reveal
+          ? (reAskIndex < reAsks.length ? reAsks[reAskIndex] : null)
+          : null;
 }
 
 sealed class FlowEvent {
@@ -66,7 +82,10 @@ class PlanSkipped extends FlowEvent {
 }
 
 class BlockFinished extends FlowEvent {
-  const BlockFinished();
+  const BlockFinished({this.reAsks = const []});
+
+  /// The due sentences chosen for the closing step; empty when none are due.
+  final List<LedgerEntry> reAsks;
 }
 
 /// The person pauses the block (FR-BLK-03). Only the block can be paused; the
@@ -82,7 +101,38 @@ class ResumeBlock extends FlowEvent {
 /// End the block from the paused screen: on to the closing step, which works
 /// at any block length.
 class EndBlock extends FlowEvent {
-  const EndBlock();
+  const EndBlock({this.reAsks = const []});
+  final List<LedgerEntry> reAsks;
+}
+
+/// An attempt was typed for the sentence being asked (FR-CLS-05). The text is
+/// never kept or compared; it only unlocks the reveal.
+class AttemptSubmitted extends FlowEvent {
+  const AttemptSubmitted(this.text);
+  final String text;
+}
+
+/// This item is skipped: nothing is revealed and it is held.
+class ReAskSkipped extends FlowEvent {
+  const ReAskSkipped();
+}
+
+/// Skip every remaining re-ask and go to the new-sentence step.
+class SkipThese extends FlowEvent {
+  const SkipThese();
+}
+
+class MarkRemembered extends FlowEvent {
+  const MarkRemembered();
+}
+
+class MarkNotRemembered extends FlowEvent {
+  const MarkNotRemembered();
+}
+
+/// On to the next item (or the new-sentence step) without marking.
+class ReAskNext extends FlowEvent {
+  const ReAskNext();
 }
 
 class SentenceSaved extends FlowEvent {
@@ -143,6 +193,14 @@ class SaveEntry extends FlowEffect {
   const SaveEntry(this.text, this.planSnapshot);
   final String text;
   final String planSnapshot;
+}
+
+/// An asked item's ladder state changes with [outcome] (FR-LED-03). The
+/// controller applies it with the clock's time and writes the entry.
+class AskOutcome extends FlowEffect {
+  const AskOutcome(this.entry, this.outcome);
+  final LedgerEntry entry;
+  final ReAskOutcome outcome;
 }
 
 class LeaveApp extends FlowEffect {
@@ -217,7 +275,7 @@ class SessionFlow {
         };
       case ScreenId.block:
         return switch (e) {
-          BlockFinished() => to(ScreenId.closing),
+          BlockFinished(:final reAsks) => _closeBlock(s, reAsks),
           PauseBlock() => to(ScreenId.paused, reason: PauseReason.paused),
           // Only here is an interruption this machine's business beyond the
           // opening phase: the block freezes and waits (FR-BLK-04).
@@ -228,7 +286,26 @@ class SessionFlow {
       case ScreenId.paused:
         return switch (e) {
           ResumeBlock() => to(ScreenId.block),
-          EndBlock() => to(ScreenId.closing),
+          EndBlock(:final reAsks) => _closeBlock(s, reAsks),
+          Exit() => to(ScreenId.start),
+          _ => stay(),
+        };
+      case ScreenId.reask:
+        return switch (e) {
+          AttemptSubmitted(:final text) => _reveal(s, text),
+          ReAskSkipped() => _advance(s, ReAskOutcome.skipped),
+          SkipThese() => _skipThese(s, ReAskOutcome.skipped),
+          Exit() => to(ScreenId.start),
+          _ => stay(),
+        };
+      case ScreenId.reveal:
+        return switch (e) {
+          MarkRemembered() => _advance(s, ReAskOutcome.remembered),
+          MarkNotRemembered() => _advance(s, ReAskOutcome.notRemembered),
+          ReAskNext() => _advance(s, ReAskOutcome.unmarked),
+          // The original is already shown, so this item counts as answered
+          // without a mark; the rest are skipped and reveal nothing.
+          SkipThese() => _skipThese(s, ReAskOutcome.unmarked),
           Exit() => to(ScreenId.start),
           _ => stay(),
         };
@@ -246,6 +323,71 @@ class SessionFlow {
           _ => stay(),
         };
     }
+  }
+
+  /// The block is over: the due re-asks come first, hardest rung first, and
+  /// the new-sentence step follows them (FR-CLS-06).
+  static FlowStep _closeBlock(FlowState s, List<LedgerEntry> reAsks) =>
+      FlowStep(
+        s,
+        FlowState(
+          screen: reAsks.isEmpty ? ScreenId.closing : ScreenId.reask,
+          planText: s.planText,
+          card: s.card,
+          reAsks: reAsks,
+        ),
+      );
+
+  /// An attempt unlocks the original. Empty text stays: skip is the way to
+  /// leave the item alone (FR-CLS-04).
+  static FlowStep _reveal(FlowState s, String raw) {
+    if (s.currentReAsk == null || PlanRules.sanitize(raw).isEmpty) {
+      return FlowStep(s, s);
+    }
+    return FlowStep(
+      s,
+      FlowState(
+        screen: ScreenId.reveal,
+        planText: s.planText,
+        card: s.card,
+        reAsks: s.reAsks,
+        reAskIndex: s.reAskIndex,
+      ),
+    );
+  }
+
+  static FlowStep _advance(FlowState s, ReAskOutcome outcome) {
+    final item = s.currentReAsk;
+    if (item == null) return FlowStep(s, s);
+    final next = s.reAskIndex + 1;
+    final done = next >= s.reAsks.length;
+    return FlowStep(
+      s,
+      FlowState(
+        screen: done ? ScreenId.closing : ScreenId.reask,
+        planText: s.planText,
+        card: s.card,
+        reAsks: done ? const [] : s.reAsks,
+        reAskIndex: done ? 0 : next,
+      ),
+      [AskOutcome(item, outcome)],
+    );
+  }
+
+  /// One tap: the current item gets [current], every later one is held, and
+  /// the next screen is the new-sentence step.
+  static FlowStep _skipThese(FlowState s, ReAskOutcome current) {
+    final item = s.currentReAsk;
+    if (item == null) return FlowStep(s, s);
+    return FlowStep(
+      s,
+      FlowState(screen: ScreenId.closing, planText: s.planText, card: s.card),
+      [
+        AskOutcome(item, current),
+        for (final later in s.reAsks.skip(s.reAskIndex + 1))
+          AskOutcome(later, ReAskOutcome.skipped),
+      ],
+    );
   }
 
   /// FR-CLS-02: only text is an answer. Empty text stays on the step, where

@@ -31,7 +31,8 @@ void main() {
     expect(back.first.planSnapshot, 'read chapter two');
   });
 
-  test('every key written is in the align4. namespace and v3 keys are left '
+  test(
+      'every key written is in the align4. namespace and v3 keys are left '
       'alone', () async {
     final inner = MemoryStore();
     v3Fixture.forEach((k, v) {
@@ -85,6 +86,30 @@ void main() {
       expect(texts.first, 'first', reason: 'interrupted at write $failAt');
       expect(texts.length, inInclusiveRange(1, 2));
     }
+  });
+
+  test('update replaces one entry by id and keeps the rest and their order',
+      () async {
+    final base = MemoryStore();
+    final s = V4LedgerStore(V4Store(base));
+    await s.add(entry(1, 'one'));
+    await s.add(entry(2, 'two'));
+    final first = (await s.load()).first;
+    await s.update(first.copyWith(rung: 3, easierNext: true));
+    final back = await V4LedgerStore(V4Store(base)).load();
+    expect(back.map((e) => e.text), ['one', 'two']);
+    expect(back.first.rung, 3);
+    expect(back.first.easierNext, isTrue);
+    expect(back.last.rung, 1);
+  });
+
+  test('update of an unknown id writes nothing', () async {
+    final observed = ObservedStore();
+    final s = V4LedgerStore(V4Store(observed));
+    await s.add(entry(1, 'one'));
+    final writes = observed.writes;
+    await s.update(entry(9, 'ghost'));
+    expect(observed.writes, writes);
   });
 
   test('an unreadable blob reads as an empty ledger', () async {

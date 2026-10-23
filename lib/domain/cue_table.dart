@@ -18,6 +18,10 @@ class CueTable {
   /// they now see (CON-17).
   static const Cue returned = Cue(CueSound.settle, CueHaptic.light);
 
+  /// The next re-ask item on the same screen: nothing else changes but the
+  /// sentence asked, and it is still a state change (CON-17).
+  static const Cue nextItem = Cue(CueSound.tick, CueHaptic.selection);
+
   /// The cue for moving from [from] to [to], or null when nothing changed.
   static Cue? forTransition(ScreenId from, ScreenId to) {
     if (from == to) return null;
@@ -45,7 +49,10 @@ class CueTable {
           CueSound.enter,
           CueHaptic.medium,
         ),
-      (ScreenId.block, ScreenId.closing) => const Cue(
+      (ScreenId.block, ScreenId.closing) ||
+      (ScreenId.block, ScreenId.reask) ||
+      (ScreenId.paused, ScreenId.reask) =>
+        const Cue(
           CueSound.close,
           CueHaptic.medium,
         ),

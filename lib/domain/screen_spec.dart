@@ -16,6 +16,8 @@ enum ScreenId {
   breathing,
   block,
   paused,
+  reask,
+  reveal,
   closing,
   settings,
 }
@@ -29,6 +31,12 @@ enum FlowEventKind {
   pauseBlock,
   resumeBlock,
   endBlock,
+  attemptSubmitted,
+  reaskSkipped,
+  skipThese,
+  markRemembered,
+  markNotRemembered,
+  reaskNext,
   sentenceSaved,
   nothingComesToMind,
   closingSkipped,
@@ -234,6 +242,66 @@ class ScreenSpecs {
         ),
       ],
       exits: [ExitSpec('paused.exit', ExitKind.control)],
+    ),
+    // A due sentence asked again (FR-CLS-05, SC-03 step 5). Nothing here is
+    // required: the attempt can be left, the item skipped, or every remaining
+    // item skipped at once. The original is not on this screen.
+    ScreenId.reask: ScreenSpec(
+      id: ScreenId.reask,
+      widget: 'ReaskScreen',
+      inputs: [
+        InputSpec('reask.field', InputKind.text),
+        InputSpec(
+          'reask.attempt',
+          InputKind.button,
+          fires: FlowEventKind.attemptSubmitted,
+          primary: true,
+        ),
+        InputSpec(
+          'reask.skip',
+          InputKind.link,
+          fires: FlowEventKind.reaskSkipped,
+          skippable: true,
+        ),
+        InputSpec(
+          'reask.skipThese',
+          InputKind.link,
+          fires: FlowEventKind.skipThese,
+          skippable: true,
+        ),
+      ],
+      exits: [ExitSpec('reask.exit', ExitKind.control)],
+    ),
+    // The original, shown after an attempt (SC-03 step 6). Marking is optional.
+    ScreenId.reveal: ScreenSpec(
+      id: ScreenId.reveal,
+      widget: 'RevealScreen',
+      inputs: [
+        InputSpec(
+          'reveal.remembered',
+          InputKind.button,
+          fires: FlowEventKind.markRemembered,
+        ),
+        InputSpec(
+          'reveal.notRemembered',
+          InputKind.button,
+          fires: FlowEventKind.markNotRemembered,
+        ),
+        InputSpec(
+          'reveal.next',
+          InputKind.link,
+          fires: FlowEventKind.reaskNext,
+          skippable: true,
+          primary: true,
+        ),
+        InputSpec(
+          'reveal.skipThese',
+          InputKind.link,
+          fires: FlowEventKind.skipThese,
+          skippable: true,
+        ),
+      ],
+      exits: [ExitSpec('reveal.exit', ExitKind.control)],
     ),
     ScreenId.closing: ScreenSpec(
       id: ScreenId.closing,

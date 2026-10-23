@@ -162,4 +162,12 @@ class InMemoryLedgerStore implements LedgerStore {
     writes++;
     entries.add(entry);
   }
+
+  @override
+  Future<void> update(LedgerEntry entry) async {
+    final i = entries.indexWhere((e) => e.id == entry.id);
+    if (i < 0) return;
+    writes++;
+    entries[i] = entry;
+  }
 }

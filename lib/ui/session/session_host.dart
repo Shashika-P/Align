@@ -8,6 +8,7 @@ import 'breathing_screen.dart';
 import 'closing_screen.dart';
 import 'paused_screen.dart';
 import 'plan_screen.dart';
+import 'reask_screen.dart';
 import 'reentry_screen.dart';
 import 'settings_placeholder.dart';
 import 'start_screen.dart';
@@ -104,6 +105,17 @@ class _SessionHostState extends State<SessionHost> with WidgetsBindingObserver {
             ScreenId.paused => PausedScreen(
                 controller: controller,
                 reason: state.pauseReason ?? PauseReason.interrupted,
+                reduceMotion: reduceMotion,
+              ),
+            ScreenId.reask => ReaskScreen(
+                key: ValueKey('reask.${state.currentReAsk!.id}'),
+                controller: controller,
+                entry: state.currentReAsk!,
+                reduceMotion: reduceMotion,
+              ),
+            ScreenId.reveal => RevealScreen(
+                controller: controller,
+                entry: state.currentReAsk!,
                 reduceMotion: reduceMotion,
               ),
             ScreenId.closing => ClosingScreen(
