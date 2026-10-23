@@ -1,0 +1,13 @@
+{
+  "_rules": "One profile ships in v1 (FR-AGE-02). Validated at load by lib/domain/age_profile.dart; an error names this file and the field. reAskCap is provisional (OD-05) and not evidence-based: it is the declared 'steady' pace of the v7 build.",
+  "version": 1,
+  "profiles": [
+    {
+      "id": "default",
+      "blockMinutes": 45,
+      "wordingSet": "default",
+      "closingFormat": "one_sentence",
+      "reAskCap": 2
+    }
+  ]
+}

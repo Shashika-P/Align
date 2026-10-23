@@ -42,6 +42,8 @@ flutter:
     # is a code change.
     - assets/data/protocols.json
     - assets/data/taxonomy.json
+    # One AgeProfile ships in v1 (FR-AGE-02); validated at load.
+    - assets/data/age_profile.json
     # Ten synthesised tones, 761 KB, one pentatonic scale. Regenerate with
     # `python3 tool/make_audio.py`.
     - assets/audio/

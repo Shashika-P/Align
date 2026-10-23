@@ -1,12 +1,7 @@
-/// Time source. Injected everywhere so the 180-second protocol can be verified
-/// deterministically in tests without a single real-time `await`.
-abstract class Clock {
-  /// Milliseconds since epoch. Used for lockout persistence.
-  int nowMillis();
+import '../domain/clock.dart';
 
-  /// Monotonic-ish elapsed time for the protocol itself.
-  Duration elapsed();
-}
+// The port lives in the domain now (ARC-02); this keeps the old import path.
+export '../domain/clock.dart' show Clock;
 
 /// Real clock. `elapsed()` counts from construction.
 class SystemClock implements Clock {

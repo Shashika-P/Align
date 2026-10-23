@@ -24,7 +24,8 @@ const skippedCeiling = 4;
 Map<String, String> skippedTestsInSource(String src, String file) {
   final found = <String, String>{};
   final skip = RegExp(r'''skip:\s*(['"])((?:(?!\1)[^\\]|\\.)*)\1''');
-  final call = RegExp(r'''\b(?:test|testWidgets)\(\s*(['"])((?:(?!\1)[^\\]|\\.)*)\1''');
+  final call =
+      RegExp(r'''\b(?:test|testWidgets)\(\s*(['"])((?:(?!\1)[^\\]|\\.)*)\1''');
   // `testWidgets` takes a bool, so it carries its reason in a comment:
   // `// skip-reason: WP6 ...` directly above `skip: true`.
   final bare = RegExp(r'skip:\s*true');

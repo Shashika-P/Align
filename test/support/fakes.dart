@@ -1,0 +1,114 @@
+import 'package:align/core/store.dart';
+import 'package:align/domain/clock.dart';
+import 'package:align/domain/cue_ports.dart';
+import 'package:align/domain/plan.dart';
+
+/// Fakes for the ports (ARC-02). Each records what it was asked to do, so a
+/// test can say "one sound, one haptic, nothing written".
+class FakeAudio implements AudioPort {
+  final List<CueSound> played = [];
+
+  @override
+  void play(CueSound sound) => played.add(sound);
+}
+
+class FakeHaptics implements HapticsPort {
+  final List<CueHaptic> pulsed = [];
+
+  @override
+  void pulse(CueHaptic haptic) => pulsed.add(haptic);
+}
+
+class FakeNotifications implements NotificationsPort {
+  final List<String> scheduled = [];
+  int cancelled = 0;
+
+  @override
+  Future<void> schedule({
+    required int hour,
+    required int minute,
+    required String body,
+  }) async =>
+      scheduled.add('$hour:$minute $body');
+
+  @override
+  Future<void> cancel() async => cancelled++;
+}
+
+/// A clock that only moves when told to.
+class StepClock implements Clock {
+  StepClock([this._now = 1700000000000]);
+
+  int _now;
+
+  void advance(Duration d) => _now += d.inMilliseconds;
+
+  @override
+  int nowMillis() => _now;
+
+  @override
+  Duration elapsed() => Duration.zero;
+}
+
+class InMemoryPlanStore implements PlanStore {
+  InMemoryPlanStore([this.current]);
+
+  LastPlan? current;
+  int writes = 0;
+
+  @override
+  Future<LastPlan?> load() async => current;
+
+  @override
+  Future<void> save(LastPlan plan) async {
+    writes++;
+    current = plan;
+  }
+}
+
+/// A store that counts writes and can fail on the Nth one (to interrupt a
+/// write half way).
+class ObservedStore implements KeyValueStore {
+  ObservedStore([MemoryStore? inner]) : inner = inner ?? MemoryStore();
+
+  final MemoryStore inner;
+  int writes = 0;
+
+  /// When set, the write with this 1-based number throws before it lands.
+  int? failOnWrite;
+
+  void _write() {
+    writes++;
+    if (failOnWrite == writes) throw StateError('interrupted write $writes');
+  }
+
+  @override
+  bool? getBool(String key) => inner.getBool(key);
+  @override
+  int? getInt(String key) => inner.getInt(key);
+  @override
+  String? getString(String key) => inner.getString(key);
+  @override
+  Future<void> setBool(String key, bool value) async {
+    _write();
+    await inner.setBool(key, value);
+  }
+
+  @override
+  Future<void> setInt(String key, int value) async {
+    _write();
+    await inner.setInt(key, value);
+  }
+
+  @override
+  Future<void> setString(String key, String value) async {
+    _write();
+    await inner.setString(key, value);
+  }
+
+  @override
+  Future<void> remove(String key) async {
+    _write();
+    await inner.remove(key);
+  }
+}

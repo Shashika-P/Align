@@ -1,0 +1,158 @@
+import 'package:align/domain/screen_spec.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'support/flow_walk.dart';
+
+/// NFR-TST-08, NFR-TST-05, ARC-06. The ceiling is two required inputs on any
+/// path. The walk follows the real state machine through the declared screen
+/// specs, so the design is what is tested; `test/ui/session_screens_test.dart`
+/// then checks the real widgets against the same specs.
+void main() {
+  const specs = ScreenSpecs.all;
+
+  group('the ceiling (CON-11)', () {
+    test('no path needs more than two required inputs', () {
+      final r = walk(specs);
+      expect(r.problems, isEmpty, reason: r.problems.join('\n'));
+      expect(r.paths, isNotEmpty);
+      assertCeiling(r, specs);
+    });
+
+    test('SC-01 and SC-02 need exactly two: the plan and the closing', () {
+      final r = walk(specs);
+      final session = r.paths.firstWhere(
+        (p) => p.contains(ScreenId.block) && p.contains(ScreenId.closing),
+      );
+      expect(r.requiredOn(session, specs), 2);
+    });
+
+    test('a seeded third required input fails the build', () {
+      final seeded = {
+        ...specs,
+        ScreenId.start: ScreenSpec(
+          id: ScreenId.start,
+          widget: 'StartScreen',
+          inputs: [
+            ...specs[ScreenId.start]!.inputs,
+            const InputSpec(
+              'seed.third',
+              InputKind.text,
+              required: true,
+            ),
+          ],
+          exits: specs[ScreenId.start]!.exits,
+          root: true,
+        ),
+      };
+      final r = walk(seeded);
+      expect(() => assertCeiling(r, seeded), throwsStateError);
+    });
+
+    test('a required input cannot be declared pre-filled or skippable', () {
+      const bad = ScreenSpec(
+        id: ScreenId.plan,
+        widget: 'PlanScreen',
+        inputs: [
+          InputSpec('a', InputKind.text, required: true, prefilled: true),
+          InputSpec('b', InputKind.button, required: true, skippable: true),
+        ],
+        exits: [ExitSpec('x', ExitKind.control)],
+      );
+      expect(bad.problems(), hasLength(2));
+    });
+  });
+
+  group('baseline (FR-ENT-01)', () {
+    // docs/UX_BASELINE.md section 4: 5 scripted taps and 3 required taps from
+    // launch to the locked block in v7 (onboarding included).
+    test('launch to the block is no worse than v7', () {
+      final r = walk(specs);
+      expect(r.tapsToBlock, lessThanOrEqualTo(5));
+      expect(r.tapsToBlock, 2, reason: 'Begin, then confirm the plan');
+    });
+  });
+
+  group('exit on every route (INV-5, NFR-TST-05)', () {
+    test('every screen declares an exit and the machine honours it', () {
+      for (final spec in specs.values) {
+        expect(spec.exits, isNotEmpty, reason: spec.id.name);
+      }
+      final r = walk(specs);
+      expect(r.problems, isEmpty);
+    });
+
+    test('a seeded screen with no exit is reported', () {
+      final seeded = {
+        ...specs,
+        ScreenId.closing: const ScreenSpec(
+          id: ScreenId.closing,
+          widget: 'ClosingPlaceholder',
+          inputs: [InputSpec('closing.done', InputKind.button)],
+          exits: [],
+        ),
+      };
+      expect(walk(seeded).problems, isNotEmpty);
+    });
+
+    test('a control that fires an event the machine ignores is reported', () {
+      final seeded = {
+        ...specs,
+        ScreenId.block: const ScreenSpec(
+          id: ScreenId.block,
+          widget: 'BlockPlaceholder',
+          inputs: [
+            InputSpec(
+              'block.bogus',
+              InputKind.button,
+              fires: FlowEventKind.planConfirmed,
+            ),
+          ],
+          exits: [ExitSpec('block.exit', ExitKind.control)],
+        ),
+      };
+      expect(walk(seeded).problems, isNotEmpty);
+    });
+
+    test('the system back exit is only allowed on the root', () {
+      const bad = ScreenSpec(
+        id: ScreenId.plan,
+        widget: 'PlanScreen',
+        inputs: [],
+        exits: [ExitSpec('x', ExitKind.systemBack)],
+      );
+      expect(bad.problems(), isNotEmpty);
+    });
+  });
+
+  group('reachability', () {
+    test('every screen is reachable from Start', () {
+      final r = walk(specs);
+      expect(r.reached, ScreenId.values.toSet());
+    });
+  });
+
+  group('how an undeclared screen is caught', () {
+    test('1. every ScreenId has a spec', () {
+      for (final id in ScreenId.values) {
+        expect(specs[id], isNotNull, reason: id.name);
+        expect(specs[id]!.id, id);
+      }
+    });
+
+    // Every screen class in lib/ui/session must be declared; that scan runs in
+    // test/ui/session_screens_test.dart, where the folder exists.
+    test('2. an undeclared screen class is not in the specs', () {
+      final seeded = RegExp(
+        r'^class (\w+(?:Screen|Placeholder))\b',
+        multiLine: true,
+      ).allMatches('class SneakyScreen extends StatelessWidget {}').map(
+            (m) => m.group(1)!,
+          );
+      expect(seeded, contains('SneakyScreen'));
+      expect(
+        specs.values.map((s) => s.widget),
+        isNot(contains('SneakyScreen')),
+      );
+    });
+  });
+}

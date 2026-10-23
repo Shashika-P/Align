@@ -1,17 +1,9 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Tiny key-value abstraction so every persistence path is testable without a
-/// platform channel. There is no network, no account and no analytics in this
-/// app — this is the entire storage layer.
-abstract class KeyValueStore {
-  int? getInt(String key);
-  String? getString(String key);
-  bool? getBool(String key);
-  Future<void> setInt(String key, int value);
-  Future<void> setString(String key, String value);
-  Future<void> setBool(String key, bool value);
-  Future<void> remove(String key);
-}
+import '../domain/key_value_store.dart';
+
+// The port lives in the domain now (ARC-02); this keeps the old import path.
+export '../domain/key_value_store.dart' show KeyValueStore;
 
 class MemoryStore implements KeyValueStore {
   final Map<String, Object> _m = {};

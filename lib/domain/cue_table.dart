@@ -1,0 +1,44 @@
+import 'cue_ports.dart';
+import 'screen_spec.dart';
+
+/// Which sound and haptic announce a state change (CON-17). The third cue, the
+/// visual one, is the screen changing.
+class Cue {
+  const Cue(this.sound, this.haptic);
+
+  final CueSound sound;
+  final CueHaptic haptic;
+}
+
+class CueTable {
+  const CueTable._();
+
+  /// The cue for moving from [from] to [to], or null when nothing changed.
+  static Cue? forTransition(ScreenId from, ScreenId to) {
+    if (from == to) return null;
+    return switch ((from, to)) {
+      (ScreenId.start, ScreenId.plan) => const Cue(
+          CueSound.enter,
+          CueHaptic.medium,
+        ),
+      // The plan committed: the largest cue the app makes, once per session.
+      (ScreenId.plan, ScreenId.block) => const Cue(
+          CueSound.commit,
+          CueHaptic.heavy,
+        ),
+      (ScreenId.block, ScreenId.closing) => const Cue(
+          CueSound.close,
+          CueHaptic.medium,
+        ),
+      (ScreenId.start, ScreenId.settings) ||
+      (ScreenId.settings, ScreenId.start) =>
+        const Cue(
+          CueSound.tick,
+          CueHaptic.selection,
+        ),
+      // Leaving a screen for Start.
+      (_, ScreenId.start) => const Cue(CueSound.settle, CueHaptic.light),
+      _ => const Cue(CueSound.tick, CueHaptic.selection),
+    };
+  }
+}

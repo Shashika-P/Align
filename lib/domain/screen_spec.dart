@@ -1,0 +1,190 @@
+/// Declared screen specs (ARC-06).
+///
+/// Each screen lists its inputs (id, kind, skippable, pre-filled, required) and
+/// its exits. The flow-walk test follows the real state machine through these
+/// specs and fails above two required inputs on any path (CON-11); the screen
+/// tests then fail when a real widget tree holds an input or exit that its
+/// spec does not declare. Neither check is trusted without the other.
+library;
+
+/// Every screen a person can see. The machine names screens only by this enum,
+/// so a screen that is not here cannot be navigated to.
+enum ScreenId { start, plan, block, closing, settings }
+
+/// The events a control can fire, by name. The machine owns their meaning.
+enum FlowEventKind {
+  begin,
+  planConfirmed,
+  planSkipped,
+  blockFinished,
+  closingDone,
+  openSettings,
+  exit,
+}
+
+enum InputKind { text, button, link }
+
+/// One input on a screen.
+///
+/// [required] means an input that counts against the two-interaction ceiling
+/// (R1 before the work, R2 after): one the person cannot leave alone. It may
+/// not also be [prefilled] or [skippable]. A [primary] action that only moves
+/// on (the Start button) is not an interaction in the SRS sense and is not
+/// counted; counting is conservative otherwise, every required input on a
+/// visited screen counts whichever branch is taken.
+class InputSpec {
+  const InputSpec(
+    this.id,
+    this.kind, {
+    this.fires,
+    this.required = false,
+    this.skippable = false,
+    this.prefilled = false,
+    this.primary = false,
+  });
+
+  final String id;
+  final InputKind kind;
+
+  /// The event this control fires; null for a field.
+  final FlowEventKind? fires;
+  final bool required;
+  final bool skippable;
+  final bool prefilled;
+  final bool primary;
+}
+
+enum ExitKind {
+  /// A visible control on the screen.
+  control,
+
+  /// The OS back gesture. Allowed on the root screen only: leaving it leaves
+  /// the app.
+  systemBack,
+}
+
+class ExitSpec {
+  const ExitSpec(this.id, this.kind);
+
+  final String id;
+  final ExitKind kind;
+}
+
+class ScreenSpec {
+  const ScreenSpec({
+    required this.id,
+    required this.widget,
+    required this.inputs,
+    required this.exits,
+    this.root = false,
+  });
+
+  final ScreenId id;
+
+  /// The name of the widget class in `lib/ui/session/` that draws this screen.
+  final String widget;
+  final List<InputSpec> inputs;
+  final List<ExitSpec> exits;
+  final bool root;
+
+  /// Problems with the spec itself, independent of any walk.
+  List<String> problems() {
+    final out = <String>[];
+    for (final i in inputs) {
+      if (i.required && i.prefilled) {
+        out.add('${id.name}.${i.id}: a pre-filled input cannot be required');
+      }
+      if (i.required && i.skippable) {
+        out.add('${id.name}.${i.id}: a skippable input cannot be required');
+      }
+    }
+    if (exits.isEmpty) out.add('${id.name}: no exit declared (INV-5)');
+    for (final e in exits) {
+      if (e.kind == ExitKind.systemBack && !root) {
+        out.add('${id.name}.${e.id}: system back is the exit of the root only');
+      }
+    }
+    return out;
+  }
+}
+
+class ScreenSpecs {
+  const ScreenSpecs._();
+
+  static const Map<ScreenId, ScreenSpec> all = {
+    ScreenId.start: ScreenSpec(
+      id: ScreenId.start,
+      widget: 'StartScreen',
+      root: true,
+      inputs: [
+        InputSpec(
+          'start.begin',
+          InputKind.button,
+          fires: FlowEventKind.begin,
+          primary: true,
+        ),
+        InputSpec(
+          'start.settings',
+          InputKind.link,
+          fires: FlowEventKind.openSettings,
+        ),
+      ],
+      exits: [ExitSpec('start.back', ExitKind.systemBack)],
+    ),
+    ScreenId.plan: ScreenSpec(
+      id: ScreenId.plan,
+      widget: 'PlanScreen',
+      inputs: [
+        InputSpec('plan.field', InputKind.text, prefilled: true),
+        // R1. The one control that commits the first move.
+        InputSpec(
+          'plan.confirm',
+          InputKind.button,
+          fires: FlowEventKind.planConfirmed,
+          required: true,
+          primary: true,
+        ),
+        InputSpec(
+          'plan.skip',
+          InputKind.link,
+          fires: FlowEventKind.planSkipped,
+          skippable: true,
+        ),
+      ],
+      exits: [ExitSpec('plan.back', ExitKind.control)],
+    ),
+    ScreenId.block: ScreenSpec(
+      id: ScreenId.block,
+      widget: 'BlockPlaceholder',
+      inputs: [
+        InputSpec(
+          'block.finish',
+          InputKind.button,
+          fires: FlowEventKind.blockFinished,
+          primary: true,
+        ),
+      ],
+      exits: [ExitSpec('block.exit', ExitKind.control)],
+    ),
+    ScreenId.closing: ScreenSpec(
+      id: ScreenId.closing,
+      widget: 'ClosingPlaceholder',
+      inputs: [
+        // Stands in for R2 until WP1b builds the closing question.
+        InputSpec(
+          'closing.done',
+          InputKind.button,
+          fires: FlowEventKind.closingDone,
+          required: true,
+        ),
+      ],
+      exits: [ExitSpec('closing.exit', ExitKind.control)],
+    ),
+    ScreenId.settings: ScreenSpec(
+      id: ScreenId.settings,
+      widget: 'SettingsPlaceholder',
+      inputs: [],
+      exits: [ExitSpec('settings.back', ExitKind.control)],
+    ),
+  };
+}

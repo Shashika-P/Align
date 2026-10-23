@@ -1,0 +1,141 @@
+/// The session as an explicit state machine (ARC-07).
+///
+/// Screens render a [FlowState] and send [FlowEvent]s; they hold no flow logic.
+/// [SessionFlow.transition] is a pure function: no clock, no storage, no
+/// widgets. What must happen outside (save the plan, leave the app) comes back
+/// as [FlowEffect]s for the controller to carry out.
+///
+/// WP1a builds Start and Plan for real. The block and the closing step are
+/// placeholders that WP1b replaces; the re-entry card, pause and re-asks are
+/// later work packages and are not modelled yet.
+library;
+
+import 'plan.dart';
+import 'screen_spec.dart';
+
+class FlowState {
+  const FlowState({required this.screen, this.planText = ''});
+
+  factory FlowState.initial() => const FlowState(screen: ScreenId.start);
+
+  final ScreenId screen;
+
+  /// The plan in force: the pre-fill while on Plan, the confirmed text after.
+  final String planText;
+}
+
+sealed class FlowEvent {
+  const FlowEvent();
+}
+
+/// Start to Plan, carrying the pre-filled first move.
+class Begin extends FlowEvent {
+  const Begin(this.prefill);
+  final String prefill;
+}
+
+class PlanConfirmed extends FlowEvent {
+  const PlanConfirmed(this.text);
+  final String text;
+}
+
+class PlanSkipped extends FlowEvent {
+  const PlanSkipped();
+}
+
+class BlockFinished extends FlowEvent {
+  const BlockFinished();
+}
+
+class ClosingDone extends FlowEvent {
+  const ClosingDone();
+}
+
+class OpenSettings extends FlowEvent {
+  const OpenSettings();
+}
+
+/// Leave the current screen. At Start this leaves the app.
+class Exit extends FlowEvent {
+  const Exit();
+}
+
+sealed class FlowEffect {
+  const FlowEffect();
+}
+
+/// Replace the last-plan record (DR-09).
+class SaveLastPlan extends FlowEffect {
+  const SaveLastPlan(this.text);
+  final String text;
+}
+
+class LeaveApp extends FlowEffect {
+  const LeaveApp();
+}
+
+class FlowStep {
+  const FlowStep(this.before, this.state, [this.effects = const []]);
+
+  final FlowState before;
+  final FlowState state;
+  final List<FlowEffect> effects;
+
+  /// True when the screen changed. A step that does not change the screen and
+  /// has no effect is an event that did not apply.
+  bool get changed => before.screen != state.screen;
+}
+
+class SessionFlow {
+  const SessionFlow._();
+
+  static FlowStep transition(FlowState s, FlowEvent e) {
+    FlowStep stay() => FlowStep(s, s);
+    FlowStep to(ScreenId id, {String? plan}) =>
+        FlowStep(s, FlowState(screen: id, planText: plan ?? s.planText));
+
+    switch (s.screen) {
+      case ScreenId.start:
+        return switch (e) {
+          Begin(:final prefill) => to(ScreenId.plan, plan: prefill),
+          OpenSettings() => to(ScreenId.settings),
+          Exit() => FlowStep(s, s, const [LeaveApp()]),
+          _ => stay(),
+        };
+      case ScreenId.plan:
+        return switch (e) {
+          PlanConfirmed(:final text) => _confirm(s, text),
+          PlanSkipped() => to(ScreenId.block),
+          Exit() => to(ScreenId.start),
+          _ => stay(),
+        };
+      case ScreenId.block:
+        return switch (e) {
+          BlockFinished() => to(ScreenId.closing),
+          Exit() => to(ScreenId.start),
+          _ => stay(),
+        };
+      case ScreenId.closing:
+        return switch (e) {
+          ClosingDone() => to(ScreenId.start),
+          Exit() => to(ScreenId.start),
+          _ => stay(),
+        };
+      case ScreenId.settings:
+        return switch (e) {
+          Exit() => to(ScreenId.start),
+          _ => stay(),
+        };
+    }
+  }
+
+  static FlowStep _confirm(FlowState s, String raw) {
+    final clean = PlanRules.sanitize(raw);
+    final text = clean.isEmpty ? s.planText : clean;
+    return FlowStep(
+      s,
+      FlowState(screen: ScreenId.block, planText: text),
+      [SaveLastPlan(text)],
+    );
+  }
+}
