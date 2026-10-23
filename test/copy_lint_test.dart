@@ -96,6 +96,69 @@ void main() {
       }
     });
 
+    test('each prohibited topic, one seeded phrase per rule (NFR-CPY-02)', () {
+      const seeds = {
+        'physiology': [
+          'Your HRV rises',
+          'This calms the vagal system',
+          'It settles the nervous system',
+          'Six breaths per minute is optimal',
+        ],
+        'chemistry': [
+          'Releases dopamine',
+          'Raises BDNF',
+          'Lowers cortisol',
+          'Boosts acetylcholine',
+        ],
+        'phone presence': [
+          'A phone nearby drains you',
+          'Brain drain from your phone',
+        ],
+        'caffeine, sleep or exercise prescription': [
+          'Stop caffeine after noon',
+          'Get sleep before the exam',
+          'Exercise before you study',
+          'Set a cut-off hour for coffee',
+        ],
+        'attention span': [
+          'Your attention span is your age in minutes',
+          'Attention spans are short',
+        ],
+        'proof or consolidation': [
+          'Scientifically proven',
+          'It helps memory consolidation',
+        ],
+        'focus or calm for exams': [
+          'Stay calm for exams',
+          'Focus for your exam',
+        ],
+        'comparison with others': [
+          'Better than other students',
+          'Compared to your classmates',
+        ],
+        'worry or anxiety': [
+          'Write down your worries',
+          'For exam anxiety',
+        ],
+        'task-switching research': [
+          'Rogers and Monsell timed it',
+          'Leroy named attention residue',
+          'The task switch cost is paid early',
+        ],
+      };
+      for (final entry in seeds.entries) {
+        for (final text in entry.value) {
+          final problems = CopyLint.check([item(text)]);
+          expect(
+            problems.any((p) => p.contains('prohibited topic')),
+            isTrue,
+            reason: '${entry.key}: "$text" was not caught',
+          );
+        }
+      }
+      expect(seeds.keys.toSet(), CopyLint.prohibitedTopics.keys.toSet());
+    });
+
     test('a label that is a sentence or longer than three words', () {
       expect(
         CopyLint.check([item('One two three four', tag: 'label')]),
@@ -123,28 +186,49 @@ void main() {
       expect(CopyLint.check([item('Close everything.')]), isEmpty);
       expect(CopyLint.check([item('Write what you remember.')]), isEmpty);
     });
+
+    test('ordinary sentences are not caught by the prohibited-topic rules', () {
+      const harmless = [
+        'Pay attention to the first line.',
+        'Read one exercise from the book.',
+        'Do the exercises at the end of the chapter.',
+        'Asleep or awake, begin.',
+        'Sleepy readers can take a pause.',
+        'The leader of the group read first.',
+        'Focus on the first page.',
+        'Write what you remember about the exam board.',
+        'Calm words are fine on their own.',
+        'A phone call can wait.',
+        'Other apps are not blocked.',
+        'Your first move',
+        'Close everything. Write what you already remember.',
+        'On 3 Oct you planned: read chapter two',
+      ];
+      for (final text in harmless) {
+        expect(CopyLint.check([item(text)]), isEmpty, reason: text);
+      }
+    });
   });
 
-  group('legacy strings are frozen', () {
-    test('S has no key the legacy list does not know (a new string must be '
-        'in the tagged registry instead)', () {
-      final current = scanLegacyStringKeys(File('lib/core/strings.dart'));
-      final unknown = current.difference(legacyStringKeys);
-      expect(
-        unknown,
-        isEmpty,
-        reason: 'new strings go in lib/core/copy.dart with a tag: $unknown',
-      );
+  group('the transitional legacy list is empty (NFR-CPY-01, ARC-04)', () {
+    test('the untagged table and its list are both gone', () {
+      expect(legacyStringKeys, isEmpty);
+      expect(legacyStringCeiling, 0);
+      expect(File('lib/core/strings.dart').existsSync(), isFalse);
     });
 
-    test('the list only shrinks: no stale key and never above the ceiling', () {
-      final current = scanLegacyStringKeys(File('lib/core/strings.dart'));
-      expect(
-        legacyStringKeys.difference(current),
-        isEmpty,
-        reason: 'remove keys from legacy_lists.dart when they are deleted',
-      );
-      expect(legacyStringKeys.length, lessThanOrEqualTo(legacyStringCeiling));
+    test('nothing imports the removed table', () {
+      final offences = [
+        for (final f in dartFilesUnder('lib'))
+          if (RegExp(r'strings\.dart|\bS\.[a-z]\w*')
+              .hasMatch(stripComments(f.readAsStringSync())))
+            relativePath(f),
+      ];
+      expect(offences, isEmpty, reason: offences.join('\n'));
+    });
+
+    test('a seeded untagged string still fails the lint', () {
+      expect(CopyLint.check([item('Hello', tag: null)]), isNotEmpty);
     });
   });
 

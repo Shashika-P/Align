@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:align/core/copy.dart';
-import 'package:align/core/strings.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/copy_lint.dart';
@@ -99,8 +98,6 @@ void main() {
   /// around the test.
   bool governed(File f) {
     if (!f.path.endsWith('.dart')) return false;
-    // The string table is copy whether or not it imports Flutter.
-    if (f.path.endsWith('strings.dart')) return true;
     return f.readAsStringSync().contains("package:flutter/material.dart");
   }
 
@@ -145,16 +142,18 @@ void main() {
     expect(values.toSet().length, values.length);
   });
 
-  test('INV-7: the sport copy promises preparation, never improvement', () {
-    // The one place the app talks about what the sport modes are for. If this
-    // ever starts claiming a training effect, the claim outruns the evidence.
-    final about = S.aboutBody.toLowerCase();
-    expect(about.contains('warm-up'), isTrue);
-    expect(
-      about.contains('not practice'),
-      isTrue,
-      reason: 'the disclaimer is the feature, not the small print',
-    );
+  test('NFR-CPY-02: no literal in lib speaks of a prohibited topic', () {
+    // RMV-01, 02, 05, 06, 09, 12, 14. The registry is linted in
+    // copy_lint_test.dart; this covers every literal a widget file could hold.
+    final offences = <String>[];
+    for (final f in dartFiles('lib')) {
+      for (final lit in literalsIn(f)) {
+        CopyLint.prohibitedTopics.forEach((topic, re) {
+          if (re.hasMatch(lit)) offences.add('${f.path}: "$lit" ($topic)');
+        });
+      }
+    }
+    expect(offences, isEmpty, reason: offences.join('\n'));
   });
 
   test('the Ledger is a record, never a target', () {
@@ -186,7 +185,7 @@ void main() {
   });
 
   test('templates fill cleanly and leave no placeholder behind', () {
-    final filled = S.fill('See you in {minutes}.', {'minutes': '45 minutes'});
+    final filled = Copy.fill('See you in {minutes}.', {'minutes': '45 minutes'});
     expect(filled, 'See you in 45 minutes.');
     expect(filled.contains('{'), isFalse);
   });

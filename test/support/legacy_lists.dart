@@ -10,80 +10,25 @@
 library;
 
 /// Files that call `DateTime.now()` or construct a `Timer` (NFR-PRF-02).
-const legacyTimeViolators = <String>{
-  'lib/core/cue.dart',
-  'lib/core/haptics.dart',
-};
+const legacyTimeViolators = <String>{};
 
-const legacyTimeCeiling = 2;
+const legacyTimeCeiling = 0;
 
-/// Keys of the untagged legacy string table `S` (ARC-04). Empty at WP6.
-const legacyStringKeys = <String>{
-  'aboutBody',
-  'cueAnother',
-  'cueBody',
-  'cueNotNow',
-  'cueSet',
-  'cueTitle',
-  'exportFooter',
-  'exportShare',
-  'exportTitle',
-  'paceLight',
-  'paceLightWhy',
-  'paceOff',
-  'paceOffWhy',
-  'paceSteady',
-  'paceSteadyWhy',
-  'paceThorough',
-  'paceThoroughWhy',
-  'pickerBack',
-  'reviewGoneWhy',
-  'reviewNo',
-  'reviewSettingWhy',
-  'reviewSpan',
-  'reviewSpanFirst',
-  'reviewTitle',
-  'reviewWhy',
-  'reviewYes',
-  'settingsAbout',
-  'settingsBlock',
-  'settingsBlockWhy',
-  'settingsCue',
-  'settingsCueOff',
-  'settingsHaptics',
-  'settingsReduceMotion',
-  'settingsReview',
-  'settingsSound',
-  'settingsTitle',
-  'settingsUntilDone',
-  'settingsWhy',
-  'whyClose',
-  'whyFooter',
-  'whyKicker',
-  'whyOne',
-  'whyOneLabel',
-  'whyThree',
-  'whyThreeLabel',
-  'whyTitle',
-  'whyTwo',
-  'whyTwoLabel',
-};
+/// Keys of the untagged legacy string table `S` (ARC-04). Empty since WP6: the
+/// table is gone and every string is in the tagged registry.
+const legacyStringKeys = <String>{};
 
-const legacyStringCeiling = 48;
+const legacyStringCeiling = 0;
 
-/// Files with a denylisted identifier (CON-10). `cue.dart` names the
-/// notification plugin's own iOS options (`presentBadge`,
-/// `requestBadgePermission`), both set to false. WP6 rewrites the cue and drops
-/// the iOS block (Android only, CON-20).
-const legacyIdentifierViolators = <String>{
-  'lib/core/cue.dart',
-};
+/// Files with a denylisted identifier (CON-10). Empty since WP6: the cue
+/// dropped the plugin's iOS options (Android only, CON-20).
+const legacyIdentifierViolators = <String>{};
 
-const legacyIdentifierCeiling = 1;
+const legacyIdentifierCeiling = 0;
 
 /// Legacy files that `lib/main.dart` still reaches through the new code,
 /// because the new code reuses them: the theme, the settings
-/// reader and its review pace, the audio service, the quiet background and the
+/// reader, the audio service, the quiet background and the
 /// press effect. Everything else in the legacy tree must be unreachable
 /// (WP1a). `session.dart` left the list in WP1b with Mood; the rest go as their users
 /// are replaced. A file listed here that is no longer reachable must be removed
@@ -92,11 +37,10 @@ const legacyReachableAllowed = <String>{
   'lib/core/audio.dart',
   'lib/core/haptics.dart',
   'lib/core/motion.dart',
-  'lib/core/review.dart',
   'lib/core/settings.dart',
   'lib/core/theme.dart',
   'lib/ui/fx/atmosphere.dart',
   'lib/ui/fx/effects.dart',
 };
 
-const legacyReachableCeiling = 8;
+const legacyReachableCeiling = 7;

@@ -80,6 +80,8 @@ FlowEvent sampleEvent(FlowEventKind kind, {bool due = false}) => switch (kind) {
       FlowEventKind.openBreathing => const OpenBreathing(),
       FlowEventKind.openSettings => const OpenSettings(),
       FlowEventKind.openLedger => const OpenLedger(),
+      FlowEventKind.openWhy => const OpenWhy(),
+      FlowEventKind.chooseAgeBand => const AgeBandChosen('16-18'),
       FlowEventKind.deleteAll => const DeleteAll(),
       FlowEventKind.exit => const Exit(),
     };
@@ -138,9 +140,16 @@ List<Edge> edgesOf(Map<ScreenId, ScreenSpec> specs, List<String> problems) {
   return edges;
 }
 
-WalkResult walk(Map<ScreenId, ScreenSpec> specs) {
+/// The age picker (FR-AGE-03) exists only behind a flag. With the flag off it
+/// is not a screen a person can reach; with it on it is the app's first screen
+/// and leads to Start.
+WalkResult walk(Map<ScreenId, ScreenSpec> specs, {bool agePicker = false}) {
   final problems = <String>[];
-  for (final id in ScreenId.values) {
+  final ids = [
+    for (final id in ScreenId.values)
+      if (id != ScreenId.agePicker || agePicker) id,
+  ];
+  for (final id in ids) {
     final spec = specs[id];
     if (spec == null) {
       problems.add('${id.name}: no screen spec declared');
@@ -148,7 +157,10 @@ WalkResult walk(Map<ScreenId, ScreenSpec> specs) {
       problems.addAll(spec.problems());
     }
   }
-  final edges = edgesOf(specs, problems);
+  final edges = [
+    for (final e in edgesOf(specs, problems))
+      if (agePicker || e.from != ScreenId.agePicker) e,
+  ];
 
   final paths = <List<ScreenId>>[];
   void dfs(ScreenId at, List<ScreenId> path) {
@@ -162,10 +174,16 @@ WalkResult walk(Map<ScreenId, ScreenSpec> specs) {
   }
 
   dfs(ScreenId.start, [ScreenId.start]);
+  if (agePicker) dfs(ScreenId.agePicker, [ScreenId.agePicker]);
 
-  // Breadth-first for the shortest way to the block.
+  // Breadth-first for the shortest way to the block. The picker, when it is
+  // on, is where the app opens, so it is a root as well.
   final dist = <ScreenId, int>{ScreenId.start: 0};
   final queue = [ScreenId.start];
+  if (agePicker) {
+    dist[ScreenId.agePicker] = 0;
+    queue.add(ScreenId.agePicker);
+  }
   while (queue.isNotEmpty) {
     final at = queue.removeAt(0);
     for (final e in edges.where((e) => e.from == at && !e.leavesApp)) {
@@ -175,7 +193,7 @@ WalkResult walk(Map<ScreenId, ScreenSpec> specs) {
       }
     }
   }
-  for (final id in ScreenId.values) {
+  for (final id in ids) {
     if (!dist.containsKey(id)) problems.add('${id.name}: not reachable');
   }
   return WalkResult(

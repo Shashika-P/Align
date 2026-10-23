@@ -24,9 +24,18 @@ enum MigrationResult {
   /// this run wrote to v4 was taken out again.
   verificationFailed,
 
-  /// A write threw; v3 was left readable and the next launch retries. The app
-  /// shows nothing about it (a known gap, reported at WP5).
+  /// A write threw; v3 was left readable and the next launch retries. Settings
+  /// and the Ledger screen say so ([MigrationResultNotice.sentencesNotMoved]).
   failed,
+}
+
+extension MigrationResultNotice on MigrationResult {
+  /// True when the person's earlier sentences are still where v3 kept them: a
+  /// write failed or the copy did not read back. Settings and the Ledger screen
+  /// say so, and the next launch tries again.
+  bool get sentencesNotMoved =>
+      this == MigrationResult.failed ||
+      this == MigrationResult.verificationFailed;
 }
 
 /// The record that says the v4 copy was written and verified (DR-03). It is

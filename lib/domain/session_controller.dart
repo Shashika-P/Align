@@ -1,11 +1,13 @@
 import 'dart:async';
 
+import 'age_band.dart';
 import 'age_profile.dart';
 import 'block_state.dart';
 import 'block_timer.dart';
 import 'breath_pacer.dart';
 import 'clock.dart';
 import 'cue_ports.dart';
+import 'cue_service.dart';
 import 'cue_table.dart';
 import 'data_eraser.dart';
 import 'ladder.dart';
@@ -34,6 +36,9 @@ class SessionController {
     required this.profile,
     required String neutralDefaultPlan,
     required void Function() onLeaveApp,
+    CueService? cue,
+    AgeBandStore? ageBands,
+    bool startOnAgePicker = false,
   })  : _plans = plans,
         _ledger = ledger,
         _blocks = blocks,
@@ -43,7 +48,12 @@ class SessionController {
         _audio = audio,
         _haptics = haptics,
         _neutral = neutralDefaultPlan,
-        _onLeaveApp = onLeaveApp;
+        _onLeaveApp = onLeaveApp,
+        _cue = cue,
+        _ageBands = ageBands,
+        _state = startOnAgePicker
+            ? const FlowState(screen: ScreenId.agePicker)
+            : FlowState.initial();
 
   final PlanStore _plans;
   final LedgerStore _ledger;
@@ -56,11 +66,18 @@ class SessionController {
   final String _neutral;
   final void Function() _onLeaveApp;
 
+  /// The daily cue, kept current with each confirmed plan and cancelled when
+  /// all data is deleted (FR-CUE-02, DR-05). Null where there is no reminder.
+  final CueService? _cue;
+
+  /// Where a chosen age band is kept; null where the picker does not exist.
+  final AgeBandStore? _ageBands;
+
   /// Session length, wording and the re-ask cap. Read by the screens that need
   /// them; nothing here asks the person for any of it.
   final AgeProfile profile;
 
-  FlowState _state = FlowState.initial();
+  FlowState _state;
   BlockTimer? _block;
   CardTimer? _card;
   LastPlan? _lastPlan;
@@ -289,6 +306,8 @@ class SessionController {
 
   Future<void> openSettings() => _dispatch(const OpenSettings());
   Future<void> openLedger() => _dispatch(const OpenLedger());
+  Future<void> openWhy() => _dispatch(const OpenWhy());
+  Future<void> chooseAgeBand(String label) => _dispatch(AgeBandChosen(label));
   Future<void> deleteAllData() => _dispatch(const DeleteAll());
 
   /// The person's sentences, oldest first, for the Ledger screen (FR-LED-07).
@@ -318,6 +337,8 @@ class SessionController {
           final plan = LastPlan(text, _clock.nowMillis());
           await _plans.save(plan);
           _lastPlan = plan;
+          // The cue carries the newest plan.
+          await _cue?.refresh();
         case SaveEntry(:final text, :final planSnapshot):
           final entry = LedgerEntry.create(
             createdAtMs: _clock.nowMillis(),
@@ -330,10 +351,17 @@ class SessionController {
           await _ledger.update(
             Ladder.apply(entry, outcome, _clock.nowMillis()),
           );
+        case SaveAgeBand(:final label):
+          await _ageBands?.saveBand(label);
+        case MarkAgePickerSeen():
+          await _ageBands?.markPickerSeen();
         case LeaveApp():
           _onLeaveApp();
         case EraseAll():
           await _eraser.eraseAll();
+          // The stored choice went with the data; the pending notification
+          // is the platform's, so it is cancelled too.
+          await _cue?.cancelAll();
           // Nothing is carried in memory: the next session is a first one.
           _lastPlan = null;
           _latest = null;

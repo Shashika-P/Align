@@ -178,6 +178,17 @@ class OpenLedger extends FlowEvent {
   const OpenLedger();
 }
 
+/// Settings to the About screen (FR-WHY-02).
+class OpenWhy extends FlowEvent {
+  const OpenWhy();
+}
+
+/// A band was picked on the age picker (FR-AGE-04).
+class AgeBandChosen extends FlowEvent {
+  const AgeBandChosen(this.label);
+  final String label;
+}
+
 /// The person confirmed "delete all data" in Settings (DR-05).
 class DeleteAll extends FlowEvent {
   const DeleteAll();
@@ -215,6 +226,18 @@ class AskOutcome extends FlowEffect {
 
 class LeaveApp extends FlowEffect {
   const LeaveApp();
+}
+
+/// Keep the chosen age band (FR-AGE-04). A label only, never a date.
+class SaveAgeBand extends FlowEffect {
+  const SaveAgeBand(this.label);
+  final String label;
+}
+
+/// The picker has been shown, so it is not shown again (FR-AGE-04). Written
+/// whether or not a band was chosen.
+class MarkAgePickerSeen extends FlowEffect {
+  const MarkAgePickerSeen();
 }
 
 /// Erase everything the app stores (DR-05). The controller carries it out and
@@ -336,6 +359,7 @@ class SessionFlow {
       case ScreenId.settings:
         return switch (e) {
           OpenLedger() => to(ScreenId.ledger),
+          OpenWhy() => to(ScreenId.why),
           // Everything is erased and the next screen is a fresh Start: no
           // saved note, no plan, no card (DR-05).
           DeleteAll() => FlowStep(s, FlowState.initial(), const [EraseAll()]),
@@ -345,6 +369,23 @@ class SessionFlow {
       case ScreenId.ledger:
         return switch (e) {
           Exit() => to(ScreenId.settings),
+          _ => stay(),
+        };
+      case ScreenId.why:
+        return switch (e) {
+          Exit() => to(ScreenId.settings),
+          _ => stay(),
+        };
+      case ScreenId.agePicker:
+        // Choosing and leaving alone both go on to Start; only the first stores
+        // a band. Either way the picker has been shown.
+        return switch (e) {
+          AgeBandChosen(:final label) =>
+            FlowStep(s, FlowState.initial(), [
+              SaveAgeBand(label),
+              const MarkAgePickerSeen(),
+            ]),
+          Exit() => FlowStep(s, FlowState.initial(), const [MarkAgePickerSeen()]),
           _ => stay(),
         };
     }

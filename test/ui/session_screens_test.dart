@@ -13,6 +13,7 @@ import 'package:align/ui/session/spec_control.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/deps.dart';
 import '../support/fakes.dart';
 import '../support/scan.dart';
 import '../support/screen_audit.dart';
@@ -59,7 +60,11 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: buildTheme(),
-        home: SessionHost(controller: controller, reduceMotion: true),
+        home: SessionHost(
+          controller: controller,
+          reduceMotion: true,
+          deps: testDeps(),
+        ),
       ),
     );
     await tester.pump(const Duration(milliseconds: 200));
@@ -84,7 +89,11 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: buildTheme(),
-        home: SessionHost(controller: controller, reduceMotion: true),
+        home: SessionHost(
+          controller: controller,
+          reduceMotion: true,
+          deps: testDeps(),
+        ),
       ),
     );
     await tester.pump(const Duration(milliseconds: 200));

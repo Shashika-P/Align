@@ -16,6 +16,11 @@ void main() {
     'lib/core/copy.dart',
     'lib/core/clock.dart',
     'lib/core/store.dart',
+    // Rewritten in WP6: the notifications adapter, its zone resolver and the
+    // flag list.
+    'lib/core/cue.dart',
+    'lib/core/local_zone.dart',
+    'lib/core/flags.dart',
   };
   const newDirs = [
     'lib/domain/',
@@ -47,14 +52,16 @@ void main() {
     );
   });
 
-  test('the old screens that remain exist but are not reached', () {
+  test('the old screens are gone', () {
     // The v3 root, Start, Plan, the runner, the lockout screen and the library
-    // were deleted in WP2 and the legacy Ledger screen in WP5
-    // (removed_files_test.dart); the old settings screen waits for WP6.
+    // were deleted in WP2, the legacy Ledger screen in WP5 and the legacy
+    // settings, Why and reminder-ask screens in WP6 (removed_files_test.dart).
     for (final legacy in [
       'lib/ui/settings_screen.dart',
+      'lib/ui/why_screen.dart',
+      'lib/ui/cue_ask.dart',
     ]) {
-      expect(File(legacy).existsSync(), isTrue, reason: legacy);
+      expect(File(legacy).existsSync(), isFalse, reason: legacy);
       expect(reached, isNot(contains(legacy)), reason: legacy);
     }
   });

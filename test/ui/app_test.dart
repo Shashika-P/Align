@@ -5,6 +5,7 @@ import 'package:align/domain/screen_spec.dart';
 import 'package:align/domain/session_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/deps.dart';
 import '../support/fakes.dart';
 
 /// The composition root opens on Start and walks SC-01 end to end through the
@@ -35,7 +36,11 @@ void main() {
     await controller.load();
 
     await tester.pumpWidget(
-      AlignApp(controller: controller, reduceMotion: true),
+      AlignApp(
+        controller: controller,
+        reduceMotion: true,
+        deps: testDeps(),
+      ),
     );
     await tester.pump(const Duration(milliseconds: 200));
     expect(find.text(Copy.startBegin.text), findsOneWidget);

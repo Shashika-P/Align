@@ -280,9 +280,89 @@ void main() {
   });
 
   group('reachability', () {
-    test('every screen is reachable from Start', () {
+    test('with the age picker off, every other screen is reachable from Start',
+        () {
       final r = walk(specs);
+      expect(r.problems, isEmpty, reason: r.problems.join('\n'));
+      expect(
+        r.reached,
+        ScreenId.values.where((id) => id != ScreenId.agePicker).toSet(),
+      );
+    });
+
+    test('with the age picker on, it is where the app opens and Start follows',
+        () {
+      final r = walk(specs, agePicker: true);
+      expect(r.problems, isEmpty, reason: r.problems.join('\n'));
       expect(r.reached, ScreenId.values.toSet());
+      assertCeiling(r, specs);
+      // Nothing is required on the picker, so the ceiling stays two and the
+      // launch-to-block count does not grow (FR-AGE-04).
+      expect(
+        specs[ScreenId.agePicker]!.inputs.where((i) => i.required),
+        isEmpty,
+      );
+      expect(r.tapsToBlock, 2);
+      expect(
+        r.paths.where((p) => p.first == ScreenId.agePicker),
+        isNotEmpty,
+      );
+    });
+
+    test('the ceiling holds in both flag states', () {
+      for (final on in [false, true]) {
+        final r = walk(specs, agePicker: on);
+        assertCeiling(r, specs);
+        for (final p in r.paths) {
+          expect(r.requiredOn(p, specs), lessThanOrEqualTo(2), reason: '$on');
+        }
+      }
+    });
+  });
+
+  group('Settings and the Why screen (FR-SET-01, FR-WHY-02)', () {
+    test('Settings declares exactly the final controls and nothing else', () {
+      expect(
+        specs[ScreenId.settings]!.inputs.map((i) => i.id).toSet(),
+        {
+          'settings.ledger',
+          'settings.why',
+          'settings.cue.0800',
+          'settings.cue.1200',
+          'settings.cue.1600',
+          'settings.cue.1900',
+          'settings.cue.2100',
+          'settings.cue.off',
+          'settings.sound',
+          'settings.haptics',
+          'settings.reduceMotion',
+          'settings.deleteAll',
+          'settings.deleteConfirm',
+          'settings.deleteKeep',
+        },
+      );
+      expect(
+        specs[ScreenId.settings]!.inputs.where((i) => i.required),
+        isEmpty,
+      );
+    });
+
+    test('the Why screen is two taps from Start and is never on a required '
+        'path', () {
+      final r = walk(specs);
+      expect(r.taps[ScreenId.why], 2);
+      expect(r.tapsToPress('settings.cue.1900', specs), 2);
+      expect(r.tapsToPress('settings.ledger', specs), 2);
+      expect(r.tapsToPress('settings.deleteAll', specs), 2);
+      // No path to the block, the closing step or a re-ask passes through it.
+      for (final p in r.paths) {
+        if (p.contains(ScreenId.why)) {
+          expect(p.contains(ScreenId.block), isFalse, reason: p.join('>'));
+          expect(p.contains(ScreenId.closing), isFalse, reason: p.join('>'));
+        }
+      }
+      expect(specs[ScreenId.why]!.inputs.where((i) => i.required), isEmpty);
+      expect(specs[ScreenId.why]!.exits, isNotEmpty);
     });
   });
 

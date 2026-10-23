@@ -22,17 +22,42 @@ class FakeHaptics implements HapticsPort {
   void pulse(CueHaptic haptic) => pulsed.add(haptic);
 }
 
+/// One call to `schedule`, as the port received it.
+class ScheduledCue {
+  const ScheduledCue(this.payload, this.hour, this.minute, this.firstFireMs);
+
+  final CuePayload payload;
+  final int hour;
+  final int minute;
+  final int firstFireMs;
+}
+
+/// The notifications port (EI-01). Defaults to a device in Asia/Colombo,
+/// UTC+05:30 with no DST, and a person who allows notifications.
 class FakeNotifications implements NotificationsPort {
-  final List<String> scheduled = [];
+  final List<ScheduledCue> scheduled = [];
   int cancelled = 0;
+  int permissionRequests = 0;
+  bool grant = true;
+  int Function(int utcMs) offsetAt = (_) => 330;
+
+  @override
+  Future<bool> requestPermission() async {
+    permissionRequests++;
+    return grant;
+  }
+
+  @override
+  int utcOffsetMinutesAt(int utcMs) => offsetAt(utcMs);
 
   @override
   Future<void> schedule({
+    required CuePayload payload,
     required int hour,
     required int minute,
-    required String body,
+    required int firstFireMs,
   }) async =>
-      scheduled.add('$hour:$minute $body');
+      scheduled.add(ScheduledCue(payload, hour, minute, firstFireMs));
 
   @override
   Future<void> cancel() async => cancelled++;

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'core/theme.dart';
 import 'domain/session_controller.dart';
 import 'ui/session/session_host.dart';
+import 'ui/session/settings_deps.dart';
 
 /// The v4 app shell. Everything it needs arrives from `main.dart`, the one
 /// composition root (ARC-02): the controller already holds its ports. The v3
@@ -12,10 +13,12 @@ class AlignApp extends StatelessWidget {
     super.key,
     required this.controller,
     required this.reduceMotion,
+    required this.deps,
   });
 
   final SessionController controller;
   final bool reduceMotion;
+  final SettingsDeps deps;
 
   @override
   Widget build(BuildContext context) => MaterialApp(
@@ -36,6 +39,10 @@ class AlignApp extends StatelessWidget {
             child: child ?? const SizedBox.shrink(),
           );
         },
-        home: SessionHost(controller: controller, reduceMotion: reduceMotion),
+        home: SessionHost(
+          controller: controller,
+          reduceMotion: reduceMotion,
+          deps: deps,
+        ),
       );
 }

@@ -45,6 +45,14 @@ void main() {
     // totals (CON-13, FR-LED-09); WP5's Ledger screen replaces them.
     'lib/ui/ledger_screen.dart',
     'lib/core/ledger.dart',
+    // WP6: the untagged string table, the review pace, and the legacy
+    // settings, Why and reminder-ask screens (RMV-01..14, ARC-04).
+    'lib/core/strings.dart',
+    'lib/core/review.dart',
+    'lib/ui/settings_screen.dart',
+    'lib/ui/why_screen.dart',
+    'lib/ui/cue_ask.dart',
+    'lib/ui/session/settings_placeholder.dart',
   ];
 
   /// Words that only the removed code used. A comment may still mention the
@@ -63,7 +71,16 @@ void main() {
     RegExp(r'\bSessionPlan\b'),
     RegExp(r'\bProtocolRunner\b'),
     RegExp(r'\bLockoutScreen\b'),
-    RegExp(r'ledgerTally'),
+    RegExp(r'ledgerTally'),
+    // WP6: review pace, the reminder-ask screen and the v3 preference helpers.
+    RegExp(r'\bReviewPace\b'),
+    RegExp(r'\bCueAsk\b'),
+    RegExp(r'\bDailyCue\b'),
+    RegExp(r'\bSettingsPlaceholder\b'),
+    RegExp(
+      r'\b(reviewPace|setReviewPace|seenWhy|markWhySeen|openBlocks|'
+      r'setOpenBlocks|setBlockMinutes|blockOptions)\b',
+    ),
     RegExp(r'taxonomy\.json'),
     RegExp(r'protocols\.json'),
     RegExp(r'lib/(activation|drills|grounding|legacy)/'),
@@ -114,6 +131,33 @@ void main() {
       isTrue,
     );
     expect(removedNames.any((r) => r.hasMatch('final c = Clock();')), isFalse);
+    expect(
+      removedNames.any((r) => r.hasMatch('final p = ReviewPace.steady;')),
+      isTrue,
+    );
+  });
+
+  test('the drill-era instance haptics are gone (WP6)', () {
+    // tick, settle, enter, latch, close and commit had no caller outside
+    // haptics.dart itself once the drills went.
+    final code = stripComments(File('lib/core/haptics.dart').readAsStringSync());
+    for (final name in ['tick', 'settle', 'enter', 'latch', 'close', 'commit']) {
+      expect(
+        RegExp('void $name\\(').hasMatch(code),
+        isFalse,
+        reason: 'Haptics.$name came back',
+      );
+    }
+    final callers = <String>[];
+    for (final f in dartFilesUnder('lib')) {
+      if (relativePath(f) == 'lib/core/haptics.dart') continue;
+      final c = stripComments(f.readAsStringSync());
+      if (RegExp(r'\b[hH]aptics\.(tick|settle|enter|latch|close|commit)\(')
+          .hasMatch(c)) {
+        callers.add(relativePath(f));
+      }
+    }
+    expect(callers, isEmpty);
   });
 
   test('the v3 key list is kept for the migration (WP5)', () {

@@ -2,11 +2,11 @@ import '../domain/key_value_store.dart';
 
 /// A view of the v3 store that cannot change it (ARC-09).
 ///
-/// The v4 app still reads a few v3 settings (sound, haptics, reduced motion)
-/// through the legacy `Settings` class. Handing that class this view instead
-/// of the real store means no code path can write a v3 key: in a debug build a
-/// write fails loudly, in a release build it is ignored. Only the WP5 migration
-/// and "delete all data" change v3 keys, and they hold the real store.
+/// The v4 app still reads a few v3 settings (sound, haptics, reduced motion,
+/// the reminder) as starting values, through `LayeredSettingsStore`. Handing it
+/// this view for the v3 side means no code path can write a v3 key: in a debug
+/// build a write fails loudly, in a release build it is ignored. Only the WP5
+/// migration and "delete all data" change v3 keys, and they hold the real store.
 class V3ReadOnlyStore implements KeyValueStore {
   V3ReadOnlyStore(this._inner);
 

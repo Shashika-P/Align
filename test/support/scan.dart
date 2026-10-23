@@ -124,11 +124,6 @@ List<String> denylistedIdentifiers(String src) {
   return found.toList()..sort();
 }
 
-/// The `static const` names declared in the legacy `S` table.
-Set<String> scanLegacyStringKeys(File f) => RegExp(
-      r'static const (?:String )?(\w+)\s*=',
-    ).allMatches(f.readAsStringSync()).map((m) => m.group(1)!).toSet();
-
 final _rendered = <RegExp>[
   RegExp(r'''Text\(\s*(?:const\s+)?r?['"]'''),
   RegExp(

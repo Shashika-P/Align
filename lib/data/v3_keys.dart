@@ -37,8 +37,9 @@ class V3Keys {
   /// palette or Mood key (none is written by v3; removed defensively).
   static const removedPrefixes = <String>['sc_', 'palette', 'mood'];
 
-  /// Not touched by the migration because live or legacy code still reads
-  /// them; "delete all data" erases them (WP6 moves settings into v4).
+  /// Not touched by the migration: settings read them as starting values until
+  /// the person changes one (WP6 writes settings to the v4 namespace instead).
+  /// "Delete all data" erases them.
   static const kept = <String>{
     'block_minutes',
     'sound_on',

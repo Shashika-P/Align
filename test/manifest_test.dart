@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/manifest.dart';
+import 'support/scan.dart';
 
 /// NFR-TST-09 / EI-06 / CON-01 / CON-02: the app asks for nothing that lets it
 /// reach a network or touch another app, and no package that does.
@@ -22,6 +23,24 @@ void main() {
         permissionsIn(xml),
         contains('android.permission.RECEIVE_BOOT_COMPLETED'),
       );
+    });
+
+    test('no exact-alarm permission is requested (FR-CUE-01, EI-01)', () {
+      final xml =
+          File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
+      final asked = permissionsIn(xml);
+      expect(asked, isNot(contains('android.permission.SCHEDULE_EXACT_ALARM')));
+      expect(asked, isNot(contains('android.permission.USE_EXACT_ALARM')));
+      // The adapter schedules inexactly; nothing in lib asks for exact mode.
+      for (final f in dartFilesUnder('lib')) {
+        final code = stripComments(f.readAsStringSync());
+        expect(
+          RegExp(r'(?<!in)exactAllowWhileIdle|AndroidScheduleMode\.exact\b')
+              .hasMatch(code),
+          isFalse,
+          reason: f.path,
+        );
+      }
     });
 
     test('every allowed permission has a reason', () {

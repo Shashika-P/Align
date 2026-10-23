@@ -21,6 +21,12 @@ enum ScreenId {
   closing,
   settings,
   ledger,
+
+  /// The About screen, reached from Settings only (FR-WHY-02).
+  why,
+
+  /// The first-run age picker, behind a flag that ships off (FR-AGE-03).
+  agePicker,
 }
 
 /// The events a control can fire, by name. The machine owns their meaning.
@@ -45,6 +51,8 @@ enum FlowEventKind {
   openBreathing,
   openSettings,
   openLedger,
+  openWhy,
+  chooseAgeBand,
   deleteAll,
   exit,
 }
@@ -334,19 +342,35 @@ class ScreenSpecs {
       ],
       exits: [ExitSpec('closing.exit', ExitKind.control)],
     ),
-    // Settings until WP6 completes it: the link to the Ledger screen and data
-    // deletion (FR-SET-01). Nothing is required. Deleting is two steps on the
+    // Settings, final (FR-SET-01): the Ledger link, the reminder time, sound,
+    // vibration, reduce motion, the About link and data deletion. Nothing is
+    // required. A reminder time is the opt-in (FR-CUE-01); the controls that
+    // change a stored choice fire no flow event. Deleting is two steps on the
     // screen: the first control asks, the confirm control deletes, keep leaves
     // it (only the first is on the screen until it is tapped).
     ScreenId.settings: ScreenSpec(
       id: ScreenId.settings,
-      widget: 'SettingsPlaceholder',
+      widget: 'SettingsScreen',
       inputs: [
         InputSpec(
           'settings.ledger',
           InputKind.link,
           fires: FlowEventKind.openLedger,
         ),
+        InputSpec(
+          'settings.why',
+          InputKind.link,
+          fires: FlowEventKind.openWhy,
+        ),
+        InputSpec('settings.cue.0800', InputKind.button),
+        InputSpec('settings.cue.1200', InputKind.button),
+        InputSpec('settings.cue.1600', InputKind.button),
+        InputSpec('settings.cue.1900', InputKind.button),
+        InputSpec('settings.cue.2100', InputKind.button),
+        InputSpec('settings.cue.off', InputKind.button),
+        InputSpec('settings.sound', InputKind.button),
+        InputSpec('settings.haptics', InputKind.button),
+        InputSpec('settings.reduceMotion', InputKind.button),
         InputSpec('settings.deleteAll', InputKind.link),
         InputSpec(
           'settings.deleteConfirm',
@@ -369,6 +393,42 @@ class ScreenSpecs {
         InputSpec('ledger.deleteKeep', InputKind.button, skippable: true),
       ],
       exits: [ExitSpec('ledger.back', ExitKind.control)],
+    ),
+    // The About screen (FR-WHY-01, FR-WHY-02): audited sentences and one exit,
+    // at the top. Never on a required path.
+    ScreenId.why: ScreenSpec(
+      id: ScreenId.why,
+      widget: 'WhyScreen',
+      inputs: [],
+      exits: [ExitSpec('why.exit', ExitKind.control)],
+    ),
+    // The first-run age picker (FR-AGE-03, FR-AGE-04). Behind a flag that ships
+    // off. Nothing is required: no option is preselected, choosing is optional
+    // and skip leaves with nothing stored.
+    ScreenId.agePicker: ScreenSpec(
+      id: ScreenId.agePicker,
+      widget: 'AgePickerScreen',
+      inputs: [
+        InputSpec(
+          'agePicker.band.1315',
+          InputKind.button,
+          fires: FlowEventKind.chooseAgeBand,
+          skippable: true,
+        ),
+        InputSpec(
+          'agePicker.band.1618',
+          InputKind.button,
+          fires: FlowEventKind.chooseAgeBand,
+          skippable: true,
+        ),
+        InputSpec(
+          'agePicker.band.19plus',
+          InputKind.button,
+          fires: FlowEventKind.chooseAgeBand,
+          skippable: true,
+        ),
+      ],
+      exits: [ExitSpec('agePicker.skip', ExitKind.control)],
     ),
   };
 }

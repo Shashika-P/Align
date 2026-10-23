@@ -1,104 +1,134 @@
-import 'package:align/core/cue.dart';
-import 'package:align/core/store.dart';
-import 'package:align/core/strings.dart';
+import 'dart:io';
+
+import 'package:align/core/copy.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// The explanation screen, and the sequencing rule it created.
-///
-/// This is the screen most likely to drift, for a reason worth writing down:
-/// it is the only place in Align that talks *about* the app, and everything
-/// persuasive that could be said here is a sentence INV-7 forbids. A test is
-/// cheaper than remembering that in eight months.
+import 'support/copy_lint.dart';
+import 'support/scan.dart';
+import 'support/why_audit.dart';
+
+/// FR-WHY-01, FR-WHY-02, CON-14. The Why screen is the only place the app talks
+/// about itself, and everything persuasive that could be said there is either a
+/// research statement (prohibited in v1) or a claim about the person (INV-7).
+/// Every sentence must map to a permitted kind (PS-01..PS-09); the table in
+/// `docs/WHY_AUDIT.md` lists each one, and this test holds the table and the
+/// registry together.
 void main() {
-  group('the explanation makes no claim about the person', () {
-    final passages = [S.whyOne, S.whyTwo, S.whyThree, S.whyFooter];
-    final all = passages.join(' ').toLowerCase();
+  final why = [
+    for (final e in Copy.all)
+      if (e.key.startsWith('why.')) e,
+  ];
+  final sentences = [
+    for (final e in why)
+      if (e.tag != PsTag.label) e,
+  ];
 
-    test('nothing here says anybody got better at anything', () {
-      // The FTC's line on Lumosity was that the company "simply did not have
-      // the science to back up its ads". Align's account of itself is that it
-      // moved a cost from inside the hour to before it. That is true, it is
-      // sufficient, and it is the only thing this screen is allowed to say.
-      for (final claim in [
-        'your brain',
-        'rewire',
-        'stronger',
-        'you will focus',
-        'makes you',
-        'more productive',
-        'attention span',
-        'concentration improves',
-        'proven to',
-        'scientifically',
-      ]) {
-        expect(
-          all.contains(claim),
-          isFalse,
-          reason: 'the why screen claims "$claim"',
-        );
+  group('every sentence has a permitted kind (FR-WHY-01)', () {
+    test('the screen has sentences, and each one is tagged PS-01..PS-09', () {
+      expect(sentences, isNotEmpty);
+      for (final s in sentences) {
+        expect(s.tag, isNot(PsTag.label), reason: s.key);
+      }
+      expect(
+        PsTag.values.map((t) => t.id),
+        isNot(contains('ps10')),
+        reason: 'PS-10 (research statements) is prohibited in v1',
+      );
+    });
+
+    test('the copy-lint passes every Why entry', () {
+      expect(
+        CopyLint.check([for (final e in why) LintItem.fromEntry(e)]),
+        isEmpty,
+      );
+    });
+
+    test('no number, study name or citation appears on the screen', () {
+      for (final e in why) {
+        expect(RegExp(r'\d').hasMatch(e.text), isFalse, reason: e.key);
+        expect(e.text.contains('!'), isFalse, reason: e.key);
       }
     });
 
-    test('it says outright that nothing about the person changed', () {
-      // The load-bearing sentence. If a rewrite ever drops it, the screen has
-      // quietly become an advertisement.
-      expect(S.whyThree.toLowerCase(), contains('nothing about you changed'));
-    });
-
-    test('both mechanisms are attributed, because that is the point', () {
-      // An explanation that names its sources is the thing people pass on. An
-      // unattributed one is a wellness slogan.
-      expect(S.whyOne, contains('Rogers and Monsell'));
-      expect(S.whyTwo, contains('Leroy'));
-    });
-
-    test('it is short enough to actually be read', () {
-      // Two minutes at a slow 200 words a minute. Anything longer is a page
-      // people leave, and a page people leave teaches them the app has
-      // homework in it.
-      final words = passages.join(' ').split(RegExp(r'\s+')).length;
-      expect(words, lessThan(400), reason: '$words words');
-      for (final p in passages) {
-        expect(p.contains('!'), isFalse);
+    test('no sentence says anything about the person or what the app does '
+        'for them', () {
+      final claims = RegExp(
+        r'\byour brain\b|\bmakes you\b|\bhelps you\b|\bwill help\b|'
+        r'\bnothing about you\b|\bbecome\b|\bbetter at\b|\bproductive\b',
+        caseSensitive: false,
+      );
+      for (final s in sentences) {
+        expect(claims.hasMatch(s.text), isFalse, reason: s.key);
       }
     });
 
-    test('the way out is offered in the person’s own words, not the app’s', () {
-      // INV-5. Not "Got it", not "I understand" — the exit is not a place to
-      // make somebody agree with you.
-      final close = S.whyClose.toLowerCase();
-      for (final word in ['got it', 'understood', 'ok, thanks', 'continue']) {
-        expect(close.contains(word), isFalse);
+    test('there is no claim that the notification is hidden', () {
+      final all = why.map((e) => e.text).join(' ').toLowerCase();
+      expect(all, isNot(contains('hidden')));
+    });
+  });
+
+  group('the audit table matches the registry (docs/WHY_AUDIT.md)', () {
+    test('the file exists and lists rows', () {
+      expect(File(whyAuditPath).existsSync(), isTrue);
+      expect(readWhyAudit(), isNotEmpty);
+    });
+
+    test('every kept row is a registry entry with the same text and kind', () {
+      final byKey = {for (final e in why) e.key: e};
+      for (final row in readWhyAudit().where((r) => r.kept)) {
+        final e = byKey[row.key];
+        expect(e, isNotNull, reason: '${row.key} is not in the registry');
+        expect(e!.text, row.sentence, reason: row.key);
+        expect(e.tag.id, row.kind, reason: row.key);
+      }
+    });
+
+    test('every sentence in the registry has a kept row', () {
+      final kept = {for (final r in readWhyAudit().where((r) => r.kept)) r.key};
+      for (final s in sentences) {
+        expect(kept, contains(s.key), reason: '${s.key} has no audit row');
+      }
+    });
+
+    test('every kept row names a permitted kind; every removed row says none',
+        () {
+      const permitted = {
+        'ps01', 'ps02', 'ps03', 'ps04', 'ps05', 'ps06', 'ps07', 'ps08', 'ps09',
+      };
+      for (final row in readWhyAudit()) {
+        if (row.kept) {
+          expect(permitted, contains(row.kind), reason: row.key);
+        } else {
+          expect(row.verdict, 'removed', reason: row.key);
+          expect(row.kind, 'none', reason: row.key);
+        }
+      }
+    });
+
+    test('a removed sentence is nowhere in the registry or the source', () {
+      final removed = readWhyAudit().where((r) => !r.kept).toList();
+      expect(removed, isNotEmpty, reason: 'the audit records what was removed');
+      final registry = Copy.all.map((e) => e.text).toSet();
+      final source = [
+        for (final f in dartFilesUnder('lib')) f.readAsStringSync(),
+      ].join('\n');
+      for (final row in removed) {
+        expect(registry, isNot(contains(row.sentence)), reason: row.key);
+        expect(source.contains(row.sentence), isFalse, reason: row.key);
       }
     });
   });
 
-  group('the two post-block screens do not stack', () {
-    late DailyCue cue;
-
-    setUp(() => cue = DailyCue(MemoryStore()));
-
-    test('the cue waits for the second block, so the first one earns the '
-        'explanation alone', () {
-      expect(cue.shouldAsk(blocksCompleted: 0), isFalse);
-      expect(
-        cue.shouldAsk(blocksCompleted: 1),
-        isFalse,
-        reason: 'the first finished block belongs to the explanation screen',
-      );
-      expect(cue.shouldAsk(blocksCompleted: 2), isTrue);
-    });
-
-    test('and once it has been put, it is never put again', () async {
-      // The decline path matters more than the accept path here: someone who
-      // taps "No reminders" and is asked again after their next block has been
-      // nagged, which is the behaviour this whole feature is defined against.
-      // `markAsked` is what closes that door, and `cue_ask.dart` calls it on
-      // both answers.
-      await cue.markAsked();
-      for (final n in [2, 3, 50]) {
-        expect(cue.shouldAsk(blocksCompleted: n), isFalse, reason: '$n blocks');
+  group('the Why screen is reachable and never forced (FR-WHY-02)', () {
+    test('no screen except Settings links to it', () {
+      final linkers = <String>[];
+      for (final f in dartFilesUnder('lib/ui/session')) {
+        if (f.readAsStringSync().contains('openWhy')) {
+          linkers.add(relativePath(f));
+        }
       }
+      expect(linkers, ['lib/ui/session/settings_screen.dart']);
     });
   });
 }

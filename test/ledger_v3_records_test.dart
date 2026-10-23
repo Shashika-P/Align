@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:align/data/v3_records.dart';
-import 'package:align/core/strings.dart';
+import 'package:align/core/copy.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// The v1 to v3 record formats of the legacy Ledger (`lib/data/v3_records.dart`).
@@ -107,7 +107,7 @@ void main() {
     });
 
     test('the copy states a span and credits nothing', () {
-      final line = S.fill(S.reviewSpan, {'days': '19'});
+      final line = Copy.fill(Copy.reentryWroteDays.text, {'days': '19'});
       expect(line.contains('19'), isTrue);
       for (final claim in ['align', 'better', 'improv', 'stronger']) {
         expect(line.toLowerCase().contains(claim), isFalse, reason: claim);

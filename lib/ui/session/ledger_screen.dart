@@ -20,10 +20,15 @@ class LedgerScreen extends StatefulWidget {
     super.key,
     required this.controller,
     required this.reduceMotion,
+    this.migrationPending = false,
   });
 
   final SessionController controller;
   final bool reduceMotion;
+
+  /// The migration has not completed: say the earlier sentences are still on
+  /// the device. A line of text, no control.
+  final bool migrationPending;
 
   /// The entry's own day, like "3 Oct 2026".
   static String dateOf(int createdAtMs) {
@@ -82,6 +87,13 @@ class _LedgerScreenState extends State<LedgerScreen> {
               ),
               const SizedBox(height: 28),
               Text(Copy.ledgerTitle.text, style: t.displaySmall),
+              if (widget.migrationPending) ...[
+                const SizedBox(height: 12),
+                Text(
+                  Copy.settingsMigration.text,
+                  style: t.bodyMedium?.copyWith(color: Palette.neutral.textDim),
+                ),
+              ],
               const SizedBox(height: 24),
               if (snapshot.hasData && entries.isEmpty)
                 Text(Copy.ledgerEmpty.text, style: t.bodyLarge),

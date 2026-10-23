@@ -8,7 +8,7 @@ import 'package:flutter/rendering.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
-import '../core/strings.dart';
+import '../core/copy.dart';
 import '../core/theme.dart';
 import '../data/v3_records.dart';
 
@@ -60,7 +60,7 @@ class LedgerExport {
         [XFile(file.path)],
         // No hashtags, no call to action, no link. Whatever the person wants
         // to say about it is better than whatever we would put here.
-        text: S.exportTitle,
+        text: Copy.exportTitle.text,
       );
       return true;
     } catch (_) {
@@ -107,9 +107,9 @@ class LedgerCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  S.exportTitle,
-                  style: TextStyle(
+                Text(
+                  Copy.exportTitle.text,
+                  style: const TextStyle(
                     fontSize: 25,
                     height: 1.2,
                     letterSpacing: -0.5,
@@ -157,7 +157,7 @@ class LedgerCard extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
                     Text(
-                      S.exportFooter,
+                      Copy.exportFooter.text,
                       style: TextStyle(
                         fontSize: 10.5,
                         letterSpacing: 3,

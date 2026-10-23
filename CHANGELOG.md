@@ -1,5 +1,62 @@
 # Changelog
 
+## Unreleased - SRS WP6: reminders, Settings, the About screen and copy
+
+The reminder, Settings and the Why screen meet the requirements, and every string
+is in the tagged registry with no legacy exceptions. Version stays 7.0.0+14.
+
+**Added.** A notifications port in `domain/cue_ports.dart` with a fake, and
+`domain/cue_service.dart`: the reminder is opt-in, chosen once, and the OS
+permission is requested only when the person picks a time in Settings. The
+body is the person's last plan and nothing else (the service cannot read the
+Ledger), on one silent low-importance channel with private lock-screen
+visibility requested and inexact scheduling. Declining leaves it off and nothing
+asks again. `domain/cue_schedule.dart` works out the next fire at the local
+wall-clock time from a Clock instant and the device's UTC offset. `core/cue.dart`
+is now only the Android adapter and sets the local time zone (`core/local_zone.dart`):
+the old code initialised the time-zone database and never set the local
+location, so `tz.local` was UTC. Settings (`ui/session/settings_screen.dart`):
+Ledger link, reminder time, sound, vibration, reduce motion, About link, delete
+all data, and a neutral line when the v3 to v4 migration has not completed
+(also on the Ledger screen). Preferences are stored in the v4 namespace
+(`data/layered_settings_store.dart`), with a v3 value read, never written, as
+the starting value. The About screen (`ui/session/why_screen.dart`) rewritten to
+five audited sentences, with the table in `docs/WHY_AUDIT.md`. The first-run age
+picker (`ui/session/age_picker_screen.dart`, bands 13-15, 16-18, 19 and over)
+behind `core/flags.dart`, off, with its removal criterion in `docs/AGE_PICKER.md`.
+Prohibited-topic rules in the copy-lint (whole-word patterns). New machine
+screens `why` and `agePicker` and events `OpenWhy` and `AgeBandChosen`.
+
+**Changed.** The Settings link to the Why screen reads "About this app" instead
+of "Read why this works"; the screen is titled the same. Sound, vibration and
+reduce motion changes take effect straight away.
+
+**Removed.** The untagged string table `lib/core/strings.dart`: 48 legacy keys,
+36 deleted (`pickerBack`; `cueTitle`, `cueBody`, `cueNotNow`, `cueAnother`;
+`settingsTitle`, `settingsBlock`, `settingsBlockWhy`, `settingsUntilDone`;
+`paceOff`, `paceLight`, `paceSteady`, `paceThorough` and their four `...Why`
+lines; `reviewTitle`, `reviewWhy`, `reviewYes`, `reviewNo`, `reviewSpan`,
+`reviewSpanFirst`, `reviewGoneWhy`, `reviewSettingWhy`, `settingsReview`;
+`settingsAbout`, `aboutBody`; `whyKicker`, `whyOne`, `whyOneLabel`, `whyTwo`,
+`whyTwoLabel`, `whyThree`, `whyThreeLabel`, `whyFooter`) and 12 re-registered
+with a tag. The transitional list is empty and its ceiling is 0. The Why
+sentences with no permitted kind (Rogers and Monsell, Leroy, "the warm-up moved
+that reconfiguration", "Nothing about you changed", and the rest: 13 rows in
+`docs/WHY_AUDIT.md`). No physiology, chemistry, phone-presence, caffeine,
+sleep, exercise or attention-span copy was left in the registry or in `lib/`
+(WP2 removed it with the protocol data), so nothing was deleted for those
+items; the lint now rejects them. The Settings block-length and
+"until it is done" choices, the review-pace picker and the About text; `ReviewPace`
+(`core/review.dart`) and `Settings.reviewPace`, `blockMinutes`, `openBlocks`,
+`seenWhy`. The legacy `ui/settings_screen.dart`, `ui/why_screen.dart`,
+`ui/cue_ask.dart` (the post-block reminder question) and
+`ui/session/settings_placeholder.dart`. The six unused instance methods in
+`core/haptics.dart` (`tick`, `settle`, `enter`, `latch`, `close`, `commit`; no
+caller outside the file) and the `Timer` they used. The iOS notification options
+in `core/cue.dart`. The one skipped test (`widget_test.dart`), replaced by real
+tests; the skipped-test list is empty. Legacy exclusion lists: time violators
+2 to 0, identifier violators 1 to 0, reachable legacy files 8 to 7.
+
 ## Unreleased - SRS WP5: v3 to v4 migration, deletion and the Ledger screen
 
 The first launch of this build moves v3 data to v4, the person can read and

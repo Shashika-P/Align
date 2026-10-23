@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/aggregate_denylist.dart';
+import '../support/deps.dart';
 import '../support/fakes.dart';
 import '../support/screen_audit.dart';
 
@@ -75,7 +76,11 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: buildTheme(),
-        home: SessionHost(controller: controller, reduceMotion: true),
+        home: SessionHost(
+          controller: controller,
+          reduceMotion: true,
+          deps: testDeps(),
+        ),
       ),
     );
     await tester.pump(const Duration(milliseconds: 200));
@@ -87,9 +92,11 @@ void main() {
   Future<void> tapSpec(WidgetTester tester, String id, {int at = 0}) async {
     final target = control(id);
     expect(target, findsWidgets, reason: id);
-    await tester.tap(
-      find.descendant(of: target.at(at), matching: find.byType(Press)),
-    );
+    final press =
+        find.descendant(of: target.at(at), matching: find.byType(Press));
+    await tester.ensureVisible(press);
+    await tester.pump();
+    await tester.tap(press);
     await tester.pump(const Duration(milliseconds: 200));
     // The Ledger screen loads its sentences asynchronously: one more frame.
     await tester.pump();
