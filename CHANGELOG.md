@@ -25,7 +25,12 @@ without `PYTHONUTF8`. `analysis_options.yaml` excludes `_to_delete/**` and the
 platform folders. The "slot arithmetic" test no longer depends on shipped
 protocol timings.
 
-**Removed.** (filled in when WP1a lands)
+**Removed.** The onboarding screen (`ui/onboarding_screen.dart`), its stage in
+the legacy root, the `seenFirstRun`/`markFirstRunSeen` flag code in `Settings`
+(the stored `seen_first_run` key stays until the WP5 migration), the
+`S.onboard*` strings, and the onboarding assertions in `copy_test.dart`. Nothing
+else: `library_screen.dart` stays because the legacy Start screen still imports
+it, and the legacy root moved to `lib/legacy/app_v3.dart`, unreachable.
 
 ## 7.0.0 — 2026-09-13
 

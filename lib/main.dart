@@ -6,61 +6,56 @@ import 'package:flutter/services.dart';
 import 'app.dart';
 import 'core/audio.dart';
 import 'core/clock.dart';
-import 'core/cue.dart';
-import 'core/home_shortcut.dart';
-import 'core/intent_router.dart';
-import 'core/ledger.dart';
-import 'core/protocol.dart';
-import 'core/recents.dart';
+import 'core/copy.dart';
+import 'core/haptics.dart';
 import 'core/settings.dart';
 import 'core/store.dart';
-import 'lockout/lockout_service.dart';
+import 'data/v3_read_only_store.dart';
+import 'data/v4_store.dart';
+import 'domain/age_profile.dart';
+import 'domain/session_controller.dart';
+import 'platform/audio_adapter.dart';
+import 'platform/haptics_adapter.dart';
 
+/// The one composition root (ARC-02): the real adapters are built here and
+/// injected; nothing below this file constructs a store, a clock or a plugin.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   // Portrait only, and the system bars go away. A status bar full of
-  // notification icons is the exact thing we are pulling the person out of.
+  // notification icons is the exact thing the person is stepping out of.
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersive);
 
-  final source = await rootBundle.loadString('assets/data/protocols.json');
-  // Deliberately unguarded: a protocol file that fails validation is a build
-  // error, not a runtime degradation. The invariants that used to live in Dart
-  // constants now live in that JSON, and a silent fallback would let a content
-  // edit quietly break them.
-  final repository = ProtocolRepository.parse(source);
-
-  // Same contract as the protocol file: a taxonomy that points at a protocol
-  // which does not exist is a build error, caught here, rather than a text
-  // field that silently stops routing on somebody's phone.
-  final router = IntentRouter.parse(
-    await rootBundle.loadString('assets/data/taxonomy.json'),
+  // Deliberately unguarded: a malformed data file is a build error, not a
+  // runtime degradation (ARC-03).
+  final profile = AgeProfile.parse(
+    await rootBundle.loadString('assets/data/age_profile.json'),
   );
-  router.validateAgainst(repository.ordered.map((p) => p.id).toSet());
 
-  final store = await PrefsStore.open();
-  final clock = SystemClock();
-  final settings = Settings(store);
+  final prefs = await PrefsStore.open();
 
-  // Warmed here rather than on first play, so the opening tone of a session is
-  // never the one that stutters. Failures are swallowed inside the service —
-  // the app is complete in silence.
+  // v3 is read, never written, until the WP5 migration (ARC-09): the legacy
+  // settings class only sees a read-only view. v4 lives under `align4.`.
+  final settings = Settings(V3ReadOnlyStore(prefs));
+  Haptics.enabled = settings.hapticsOn;
+
+  // Warmed here so the first cue of a session is not the one that stutters.
   final audio = AudioService(settings);
   unawaited(audio.warmUp());
-  unawaited(HomeShortcut.init());
+
+  final controller = SessionController(
+    plans: V4PlanStore(V4Store(prefs)),
+    clock: SystemClock(),
+    audio: AudioAdapter(audio),
+    haptics: HapticsAdapter(settings),
+    profile: profile,
+    neutralDefaultPlan: Copy.planNeutralDefault.text,
+    onLeaveApp: SystemNavigator.pop,
+  );
+  await controller.load();
 
   runApp(
-    AlignApp(
-      clock: clock,
-      settings: settings,
-      recents: Recents(store),
-      ledger: Ledger(store),
-      lockout: LockoutService(store: store, clock: clock),
-      repository: repository,
-      router: router,
-      audio: audio,
-      cue: DailyCue(store),
-    ),
+    AlignApp(controller: controller, reduceMotion: settings.reduceMotion),
   );
 }

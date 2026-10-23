@@ -29,6 +29,9 @@ class SessionHost extends StatelessWidget {
       initialData: controller.state,
       builder: (context, snapshot) {
         final state = snapshot.data ?? controller.state;
+        // The person's setting, or the platform's own reduce-motion flag.
+        final reduceMotion = this.reduceMotion ||
+            (MediaQuery.maybeOf(context)?.disableAnimations ?? false);
         return PopScope(
           // On Start the OS back gesture leaves the app, as an exit should.
           // Everywhere else it is the machine's exit event.

@@ -150,3 +150,40 @@ List<String> scanRenderedLiterals(String dir) => [
       for (final f in dartFilesUnder(dir))
         ...scanRenderedLiteralsIn(f.readAsStringSync(), relativePath(f)),
     ];
+
+/// The files reachable from [root] by following `import` and `export`.
+/// `package:align/...` and relative imports are followed; other packages and
+/// `dart:` libraries are not.
+Set<String> reachableFrom(String root) {
+  final seen = <String>{};
+  final queue = [root];
+  while (queue.isNotEmpty) {
+    final path = queue.removeLast();
+    if (!seen.add(path)) continue;
+    final f = File(path);
+    if (!f.existsSync()) continue;
+    for (final i in importsOf(f)) {
+      final target = resolveImport(path, i);
+      if (target != null) queue.add(target);
+    }
+  }
+  return seen;
+}
+
+/// The repo-relative path an import points at, or null for a library outside
+/// `lib/` (SDK and other packages).
+String? resolveImport(String fromPath, String import) {
+  if (import.startsWith('package:align/')) {
+    return 'lib/${import.substring('package:align/'.length)}';
+  }
+  if (import.contains(':')) return null;
+  final parts = fromPath.split('/')..removeLast();
+  for (final seg in import.split('/')) {
+    if (seg == '..') {
+      if (parts.isNotEmpty) parts.removeLast();
+    } else if (seg != '.' && seg.isNotEmpty) {
+      parts.add(seg);
+    }
+  }
+  return parts.join('/');
+}

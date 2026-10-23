@@ -2,28 +2,27 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import 'core/audio.dart';
-import 'core/clock.dart';
-import 'core/cue.dart';
-import 'core/first_moves.dart';
-import 'core/home_shortcut.dart';
-import 'core/haptics.dart';
-import 'core/intent_router.dart';
-import 'core/ledger.dart';
-import 'core/protocol.dart';
-import 'core/recents.dart';
-import 'core/session.dart';
-import 'core/settings.dart';
-import 'core/theme.dart';
-import 'handoff/intention.dart';
-import 'lockout/lockout_service.dart';
-import 'ui/cue_ask.dart';
-import 'ui/lockout_screen.dart';
-import 'ui/onboarding_screen.dart';
-import 'ui/start_screen.dart';
-import 'ui/protocol_runner.dart';
-import 'ui/return_view.dart';
-import 'ui/why_screen.dart';
+import '../core/audio.dart';
+import '../core/clock.dart';
+import '../core/cue.dart';
+import '../core/first_moves.dart';
+import '../core/home_shortcut.dart';
+import '../core/haptics.dart';
+import '../core/intent_router.dart';
+import '../core/ledger.dart';
+import '../core/protocol.dart';
+import '../core/recents.dart';
+import '../core/session.dart';
+import '../core/settings.dart';
+import '../core/theme.dart';
+import '../handoff/intention.dart';
+import '../lockout/lockout_service.dart';
+import '../ui/cue_ask.dart';
+import '../ui/lockout_screen.dart';
+import '../ui/start_screen.dart';
+import '../ui/protocol_runner.dart';
+import '../ui/return_view.dart';
+import '../ui/why_screen.dart';
 
 class AlignApp extends StatelessWidget {
   const AlignApp({
@@ -91,8 +90,11 @@ class AlignApp extends StatelessWidget {
 /// introspection at the exact moment somebody is trying to escape it. The start
 /// field remembers instead of resuming, and the mood question became an offer
 /// inside the breath phase.
-enum _Stage { firstRun, start, running, why, cueAsk }
+enum _Stage { start, running, why, cueAsk }
 
+/// The v3 root, kept compiled but unreachable (WP1a). `lib/app.dart` is the
+/// composition root now; this goes with the rest of the legacy code.
+///
 /// Decides what a cold open shows.
 ///
 /// The order matters: the first run wins once, then a block in progress, then
@@ -159,10 +161,6 @@ class _AlignRootState extends State<AlignRoot> {
   void initState() {
     super.initState();
     _widgetTaps = HomeShortcut.clicks.listen((_) => _openQuick());
-    if (!widget.settings.seenFirstRun) {
-      _stage = _Stage.firstRun;
-      return;
-    }
     // A cold open lands on the start screen and waits. Nothing runs until
     // somebody presses Begin — the widget tap below is the one exception, and
     // it is an explicit instruction rather than a timer.
@@ -309,17 +307,6 @@ class _AlignRootState extends State<AlignRoot> {
 
   @override
   Widget build(BuildContext context) {
-    if (_stage == _Stage.firstRun) {
-      return OnboardingScreen(
-        settings: widget.settings,
-        onDone: () async {
-          await widget.settings.markFirstRunSeen();
-          if (!mounted) return;
-          setState(() => _stage = _Stage.start);
-        },
-      );
-    }
-
     if (widget.lockout.isLocked) {
       return LockoutScreen(
         lockout: widget.lockout,
@@ -366,7 +353,6 @@ class _AlignRootState extends State<AlignRoot> {
     final protocol = _protocol;
 
     switch (_stage) {
-      case _Stage.firstRun:
       case _Stage.why:
       case _Stage.cueAsk:
       case _Stage.start:

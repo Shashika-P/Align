@@ -13,7 +13,6 @@ class Settings extends ChangeNotifier {
   static const _kSound = 'sound_on';
   static const _kHaptics = 'haptics_on';
   static const _kReduceMotion = 'reduce_motion';
-  static const _kSeenFirstRun = 'seen_first_run';
   static const _kSeenWhy = 'seen_why';
   static const _kReviewPace = 'review_pace';
   static const _kOpenBlocks = 'open_blocks';
@@ -30,14 +29,6 @@ class Settings extends ChangeNotifier {
 
   /// User override; the platform's own reduce-motion flag also applies.
   bool get reduceMotion => _store.getBool(_kReduceMotion) ?? false;
-
-  /// The first-run screen is shown once, ever. There is no "replay the tour".
-  bool get seenFirstRun => _store.getBool(_kSeenFirstRun) ?? false;
-
-  Future<void> markFirstRunSeen() async {
-    await _store.setBool(_kSeenFirstRun, true);
-    notifyListeners();
-  }
 
   /// The explanation screen is offered once, unprompted, after a block has
   /// actually been finished. After that it stays in settings and is never

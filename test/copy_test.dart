@@ -173,8 +173,6 @@ void main() {
       S.resetOffer,
       S.pickerStudy,
       S.pickerSport,
-      S.onboardTitle,
-      S.onboardStart,
       S.ledgerTitle,
       S.ledgerEmpty,
       S.ledgerClear,
@@ -266,16 +264,6 @@ void main() {
         isFalse,
         reason: 'the Ledger copy contains "$word"',
       );
-    }
-  });
-
-  test('the first run asks rather than announces', () {
-    // Two questions and a button. If this ever grows a value proposition, it
-    // has become a carousel with one slide.
-    expect(S.onboardTitle.length, lessThan(60));
-    expect(S.onboardBody.length, lessThan(220));
-    for (final word in ['unlock', 'premium', 'sign up', 'account', 'free trial']) {
-      expect(S.onboardBody.toLowerCase().contains(word), isFalse);
     }
   });
 
