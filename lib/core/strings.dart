@@ -17,27 +17,6 @@ class S {
   // --- picker (kept for the Ledger and Settings screens until WP5/WP6) ---
   static const pickerBack = 'Back';
 
-  // --- the ledger ---
-  static const ledgerTitle = 'What you have kept';
-  static const ledgerOpen = 'What you have kept';
-  static const ledgerEmpty =
-      'This fills up with whatever you can say at the end of a block. Nothing '
-      'here is counted, compared, or taken away.';
-  static const ledgerTally = '{blocks} blocks · {time}';
-
-  /// Per entry, never aggregated. The rule that keeps this a record rather
-  /// than a score: there is no total, no average and no longest. An aggregate
-  /// is a number to optimise, and a number to optimise is the thing this screen
-  /// was built to avoid.
-  static const ledgerHeld = 'still there {days} days later';
-
-  static const ledgerClear = 'Clear what you have kept';
-  static const settingsClearSure = 'Tap again and it is gone';
-  static const ledgerToday = 'today';
-  static const ledgerYesterday = 'yesterday';
-  static const ledgerDaysAgo = '{n} days ago';
-  static const ledgerWeeksAgo = '{n} weeks ago';
-
   // --- the daily cue ---
   static const cueTitle = 'What time do you usually try to study?';
   static const cueBody =

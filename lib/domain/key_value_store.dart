@@ -12,4 +12,9 @@ abstract class KeyValueStore {
   Future<void> setString(String key, String value);
   Future<void> setBool(String key, bool value);
   Future<void> remove(String key);
+
+  /// Every key present. The v3 to v4 migration and "delete all data" (WP5) need
+  /// it to find keys whose names are not fixed (`sc_<drill>`) and to leave
+  /// nothing of the app behind.
+  Set<String> get keys;
 }

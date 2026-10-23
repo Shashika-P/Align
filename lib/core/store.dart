@@ -22,6 +22,8 @@ class MemoryStore implements KeyValueStore {
   Future<void> setString(String key, String value) async => _m[key] = value;
   @override
   Future<void> remove(String key) async => _m.remove(key);
+  @override
+  Set<String> get keys => _m.keys.toSet();
 }
 
 class PrefsStore implements KeyValueStore {
@@ -47,4 +49,6 @@ class PrefsStore implements KeyValueStore {
       _prefs.setString(key, value);
   @override
   Future<void> remove(String key) => _prefs.remove(key);
+  @override
+  Set<String> get keys => _prefs.getKeys();
 }

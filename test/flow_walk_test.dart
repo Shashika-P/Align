@@ -286,6 +286,89 @@ void main() {
     });
   });
 
+  group('the Ledger and deletion are reachable (NFR-TST-11, FR-LED-07, '
+      'FR-SET-01)', () {
+    test('the Ledger screen is two taps from Start', () {
+      final r = walk(specs);
+      expect(r.problems, isEmpty, reason: r.problems.join('\n'));
+      expect(r.taps[ScreenId.settings], 1);
+      expect(r.taps[ScreenId.ledger], 2);
+    });
+
+    test('delete all data can be pressed within two taps of Start', () {
+      final r = walk(specs);
+      expect(r.tapsToPress('settings.deleteAll', specs), 2);
+      // Confirming it lands on Start with the erase effect.
+      final step = SessionFlow.transition(
+        const FlowState(screen: ScreenId.settings),
+        sampleEvent(FlowEventKind.deleteAll),
+      );
+      expect(step.state.screen, ScreenId.start);
+      expect(step.effects.whereType<EraseAll>(), hasLength(1));
+      expect(
+        specs[ScreenId.settings]!
+            .inputs
+            .firstWhere((i) => i.id == 'settings.deleteConfirm')
+            .fires,
+        FlowEventKind.deleteAll,
+      );
+    });
+
+    test('a per-entry delete control is within three taps', () {
+      final r = walk(specs);
+      expect(r.tapsToPress('ledger.delete', specs), 3);
+    });
+
+    test('Settings and the Ledger screen require nothing and have exits', () {
+      for (final id in [ScreenId.settings, ScreenId.ledger]) {
+        expect(specs[id]!.inputs.where((i) => i.required), isEmpty);
+        expect(specs[id]!.exits, isNotEmpty);
+        expect(specs[id]!.inputs.where((i) => i.kind == InputKind.text), isEmpty);
+      }
+      assertCeiling(walk(specs), specs);
+    });
+
+    test('removing the Ledger link from Settings fails the walk', () {
+      final settings = specs[ScreenId.settings]!;
+      final seeded = {
+        ...specs,
+        ScreenId.settings: ScreenSpec(
+          id: ScreenId.settings,
+          widget: settings.widget,
+          inputs: [
+            for (final i in settings.inputs)
+              if (i.id != 'settings.ledger') i,
+          ],
+          exits: settings.exits,
+        ),
+      };
+      final r = walk(seeded);
+      expect(r.problems, contains('ledger: not reachable'));
+      expect(r.tapsToPress('ledger.delete', seeded), isNull);
+    });
+
+    test('removing the delete-all confirmation is noticed', () {
+      final settings = specs[ScreenId.settings]!;
+      final seeded = {
+        ...specs,
+        ScreenId.settings: ScreenSpec(
+          id: ScreenId.settings,
+          widget: settings.widget,
+          inputs: [
+            for (final i in settings.inputs)
+              if (i.fires != FlowEventKind.deleteAll) i,
+          ],
+          exits: settings.exits,
+        ),
+      };
+      final reachesStart = edgesOf(seeded, <String>[]).any(
+        (e) => e.from == ScreenId.settings && e.to == ScreenId.start &&
+            e.control != 'settings.back',
+      );
+      expect(reachesStart, isFalse);
+    });
+  });
+
   group('how an undeclared screen is caught', () {
     test('1. every ScreenId has a spec', () {
       for (final id in ScreenId.values) {

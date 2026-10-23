@@ -8,7 +8,29 @@ import 'package:align/domain/session_flow.dart';
 /// each fires; the machine says where that event goes. Neither is trusted
 /// alone: a control that fires an event the machine ignores is reported.
 class WalkResult {
-  WalkResult(this.paths, this.problems, this.reached, this.tapsToBlock);
+  WalkResult(
+    this.paths,
+    this.problems,
+    this.reached,
+    this.tapsToBlock,
+    this.taps,
+  );
+
+  /// Fewest taps from Start to each reachable screen.
+  final Map<ScreenId, int> taps;
+
+  /// Fewest taps from Start to pressing the control [id]: the taps to reach the
+  /// screen that declares it, plus the press itself (NFR-TST-11). Null when no
+  /// screen declares it or its screen is unreachable.
+  int? tapsToPress(String id, Map<ScreenId, ScreenSpec> specs) {
+    for (final spec in specs.values) {
+      if (spec.inputs.any((i) => i.id == id)) {
+        final to = taps[spec.id];
+        return to == null ? null : to + 1;
+      }
+    }
+    return null;
+  }
 
   /// Every simple path from Start back to Start (or out of the app).
   final List<List<ScreenId>> paths;
@@ -57,6 +79,8 @@ FlowEvent sampleEvent(FlowEventKind kind, {bool due = false}) => switch (kind) {
       FlowEventKind.reentrySkipped => const ReentrySkipped(),
       FlowEventKind.openBreathing => const OpenBreathing(),
       FlowEventKind.openSettings => const OpenSettings(),
+      FlowEventKind.openLedger => const OpenLedger(),
+      FlowEventKind.deleteAll => const DeleteAll(),
       FlowEventKind.exit => const Exit(),
     };
 
@@ -159,6 +183,7 @@ WalkResult walk(Map<ScreenId, ScreenSpec> specs) {
     problems,
     dist.keys.toSet(),
     dist[ScreenId.block] ?? -1,
+    dist,
   );
 }
 

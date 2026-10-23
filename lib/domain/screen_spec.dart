@@ -20,6 +20,7 @@ enum ScreenId {
   reveal,
   closing,
   settings,
+  ledger,
 }
 
 /// The events a control can fire, by name. The machine owns their meaning.
@@ -43,6 +44,8 @@ enum FlowEventKind {
   reentrySkipped,
   openBreathing,
   openSettings,
+  openLedger,
+  deleteAll,
   exit,
 }
 
@@ -331,11 +334,41 @@ class ScreenSpecs {
       ],
       exits: [ExitSpec('closing.exit', ExitKind.control)],
     ),
+    // Settings until WP6 completes it: the link to the Ledger screen and data
+    // deletion (FR-SET-01). Nothing is required. Deleting is two steps on the
+    // screen: the first control asks, the confirm control deletes, keep leaves
+    // it (only the first is on the screen until it is tapped).
     ScreenId.settings: ScreenSpec(
       id: ScreenId.settings,
       widget: 'SettingsPlaceholder',
-      inputs: [],
+      inputs: [
+        InputSpec(
+          'settings.ledger',
+          InputKind.link,
+          fires: FlowEventKind.openLedger,
+        ),
+        InputSpec('settings.deleteAll', InputKind.link),
+        InputSpec(
+          'settings.deleteConfirm',
+          InputKind.link,
+          fires: FlowEventKind.deleteAll,
+        ),
+        InputSpec('settings.deleteKeep', InputKind.button, skippable: true),
+      ],
       exits: [ExitSpec('settings.back', ExitKind.control)],
+    ),
+    // The person's own sentences (FR-LED-07): sentence, date and the plan saved
+    // with it, newest first. Deleting one is two steps on the screen, as in
+    // Settings, and stays on this screen. Nothing is required.
+    ScreenId.ledger: ScreenSpec(
+      id: ScreenId.ledger,
+      widget: 'LedgerScreen',
+      inputs: [
+        InputSpec('ledger.delete', InputKind.link),
+        InputSpec('ledger.deleteConfirm', InputKind.link),
+        InputSpec('ledger.deleteKeep', InputKind.button, skippable: true),
+      ],
+      exits: [ExitSpec('ledger.back', ExitKind.control)],
     ),
   };
 }

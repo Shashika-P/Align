@@ -118,4 +118,8 @@ abstract class LedgerStore {
   /// Replaces the stored entry with the same id (ladder state after a re-ask).
   /// Nothing happens when no entry has that id.
   Future<void> update(LedgerEntry entry);
+
+  /// Removes the entry with this id, its text and ladder state with it
+  /// (DR-04). Nothing happens when no entry has that id.
+  Future<void> delete(String id);
 }

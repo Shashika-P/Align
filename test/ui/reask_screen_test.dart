@@ -55,6 +55,7 @@ void main() {
       plans: InMemoryPlanStore(),
       ledger: ledger,
       blocks: InMemoryBlockStore(),
+      eraser: InMemoryDataEraser(),
       lock: FakeScreenLock(),
       clock: clock,
       audio: FakeAudio(),
@@ -179,6 +180,15 @@ void main() {
       await toFirstAsk(tester);
       await tapSpec(tester, 'reask.exit');
       expect(controller.state.screen, ScreenId.start);
+      // Leaving holds the item as "skip these" would, and reveals nothing.
+      expect(ledger.entries.single.lastAskedMs, noon);
+      expect(ledger.entries.single.rung, 1);
+      expect(
+        ledger.entries.single.nextEligibleMs,
+        noon + Ladder.gapMs(1),
+      );
+      expect(find.text('the product rule'), findsNothing);
+      clock.advance(Duration(milliseconds: Ladder.gapMs(1)));
       await tapSpec(tester, 'start.begin');
       await tapSpec(tester, 'plan.skip');
       await tapSpec(tester, 'block.finish');

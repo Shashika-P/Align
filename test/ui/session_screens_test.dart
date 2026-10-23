@@ -35,6 +35,7 @@ void main() {
         plans: plans,
         ledger: ledger,
         blocks: blocks,
+        eraser: InMemoryDataEraser(),
         lock: lock,
         clock: clock,
         audio: audio,
@@ -121,7 +122,11 @@ void main() {
       await tapSpec(tester, 'closing.skip');
       await tapSpec(tester, 'start.settings');
       expect(
-        auditScreen(tester, ScreenSpecs.all[ScreenId.settings]!),
+        auditScreen(
+          tester,
+          ScreenSpecs.all[ScreenId.settings]!,
+          absent: {'settings.deleteConfirm', 'settings.deleteKeep'},
+        ),
         isEmpty,
       );
     });

@@ -34,6 +34,16 @@ class V4LedgerStore implements LedgerStore {
     await _write([for (final e in all) e.id == entry.id ? entry : e]);
   }
 
+  @override
+  Future<void> delete(String id) async {
+    final all = await load();
+    if (!all.any((e) => e.id == id)) return;
+    await _write([
+      for (final e in all)
+        if (e.id != id) e,
+    ]);
+  }
+
   Future<void> _write(List<LedgerEntry> all) => _store.write(_name, {
         'entries': [for (final e in all) e.toJson()],
       });

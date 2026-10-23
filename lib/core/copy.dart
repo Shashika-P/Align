@@ -211,7 +211,7 @@ class Copy {
       CopyEntry('reveal.notRemembered', 'I did not remember it', PsTag.ps08);
   static const revealNext = CopyEntry('reveal.next', 'Next', PsTag.label);
 
-  // Settings (placeholder until WP6)
+  // Settings (placeholder until WP6, with the Ledger link and deletion from WP5)
   static const settingsTitle =
       CopyEntry('settings.title', 'Settings', PsTag.label);
   static const settingsPrivacy = CopyEntry(
@@ -220,6 +220,44 @@ class Copy {
     PsTag.ps05,
   );
   static const settingsBack = CopyEntry('settings.back', 'Back', PsTag.label);
+  static const settingsLedger =
+      CopyEntry('settings.ledger', 'Your sentences', PsTag.label);
+
+  // Data deletion (DR-05): two steps on the screen, the first asks, the second
+  // deletes. Plain words; nothing here says what the person did or did not do.
+  static const settingsDeleteAll =
+      CopyEntry('settings.deleteAll', 'Delete all data', PsTag.label);
+  static const settingsDeleteAsk = CopyEntry(
+    'settings.deleteAsk',
+    'Delete everything this app has saved on this device? '
+        'This cannot be undone.',
+    PsTag.ps05,
+  );
+  static const settingsDeleteConfirm =
+      CopyEntry('settings.deleteConfirm', 'Delete it all', PsTag.label);
+  static const settingsDeleteKeep =
+      CopyEntry('settings.deleteKeep', 'Keep it', PsTag.label);
+
+  // The Ledger screen (FR-LED-07): the person's own sentences, nothing
+  // combined, nothing counted. Per-entry facts only (CON-13).
+  static const ledgerTitle =
+      CopyEntry('ledger.title', 'Your sentences', PsTag.label);
+  static const ledgerBack = CopyEntry('ledger.back', 'Back', PsTag.label);
+  static const ledgerEmpty =
+      CopyEntry('ledger.empty', 'No sentences saved yet.', PsTag.ps01);
+  static const ledgerPlan =
+      CopyEntry('ledger.plan', 'You planned: {plan}', PsTag.ps01);
+  static const ledgerDelete =
+      CopyEntry('ledger.delete', 'Delete', PsTag.label);
+  static const ledgerDeleteAsk = CopyEntry(
+    'ledger.deleteAsk',
+    'Delete this sentence? This cannot be undone.',
+    PsTag.ps05,
+  );
+  static const ledgerDeleteConfirm =
+      CopyEntry('ledger.deleteConfirm', 'Delete it', PsTag.label);
+  static const ledgerDeleteKeep =
+      CopyEntry('ledger.deleteKeep', 'Keep it', PsTag.label);
 
   // Plan exit
   static const planBack = CopyEntry('plan.back', 'Back', PsTag.label);
@@ -275,5 +313,18 @@ class Copy {
     settingsTitle,
     settingsPrivacy,
     settingsBack,
+    settingsLedger,
+    settingsDeleteAll,
+    settingsDeleteAsk,
+    settingsDeleteConfirm,
+    settingsDeleteKeep,
+    ledgerTitle,
+    ledgerBack,
+    ledgerEmpty,
+    ledgerPlan,
+    ledgerDelete,
+    ledgerDeleteAsk,
+    ledgerDeleteConfirm,
+    ledgerDeleteKeep,
   ];
 }

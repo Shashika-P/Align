@@ -1,5 +1,56 @@
 # Changelog
 
+## Unreleased - SRS WP5: v3 to v4 migration, deletion and the Ledger screen
+
+The first launch of this build moves v3 data to v4, the person can read and
+delete their own sentences, and the aggregates are gone. Version stays
+7.0.0+14.
+
+**Added.** `data/migration_v3_to_v4.dart`: copies every v3 sentence and its
+date into the v4 Ledger (rung 1, next eligible two days after the migration
+date, no plan snapshot, so prompts show the date), merges with sentences a v4
+build already saved, carries the v3 last plan over unless v4 has one, reads the
+copy back and compares it, writes a marker, then removes the old keys. v3 is
+untouched until the check passes; a failed or interrupted run leaves it
+readable and the next launch retries; a run that finds nothing writes nothing.
+`data/v3_keys.dart` (the only place the v3 key names live), `data/v3_records.dart`
+(the v1 to v3 record decoder, moved from `core/ledger.dart`),
+`KeyValueStore.keys`, `LedgerStore.delete`, and a `DataEraser` port with
+`AppDataEraser`. The Ledger screen (`ui/session/ledger_screen.dart`, reached
+from Settings): each sentence with its date and the plan saved with it, newest
+first, with a two-step delete on the row. Settings gains "Your sentences" and
+"Delete all data" (two steps, no dialog); delete all data removes every
+`align4.` name and every v3 key and returns to a fresh Start. New machine
+screen `ledger` and events `OpenLedger` and `DeleteAll`.
+
+**Changed.** Leaving a re-ask screen with the exit control now holds every
+remaining due item exactly as "skip these" does (rung unchanged, asked today,
+next ask one current interval away) and reveals nothing; before, it wrote
+nothing. Migrated entries all fall due on the same day; the selection's
+tie-break (oldest first, then id) decides which are asked first, and there is no
+spreading rule.
+
+**Not carried over.** v3 per-entry `successes`, due and held dates, and the
+sentences' minutes. They are not mapped to a rung (owner ruling), and the held
+span is not shown.
+
+**Removed.** The aggregates and the state of removed features, deleted from
+storage by the migration once the v4 copy is verified: `ledger_blocks`,
+`ledger_minutes` ("Total minutes committed"), `session_count`,
+`protocol_use_count`, `protocol_used_at`, `last_protocol_id`, `sc_*` (staircase),
+`rt_history`, `seen_first_run` (onboarding), any palette or Mood key,
+`last_target` and `last_recall` (subject-label state), the v3 `last_plan` pair
+(after it is carried over), and finally `ledger_entries` (the sentences in v3
+form). In code: the `Ledger` class and `lib/core/ledger.dart` (block and minute
+totals, `record`, `capacity`, `clear`), the legacy `lib/ui/ledger_screen.dart`
+and its `ledgerTally` ("{blocks} blocks · {time}"), the block and minute
+totals on the export card (`ledger_export.dart`), the clear-the-ledger row in
+the legacy settings screen, 11 legacy strings (`ledgerTitle`, `ledgerOpen`,
+`ledgerEmpty`, `ledgerTally`, `ledgerHeld`, `ledgerClear`, `settingsClearSure`,
+`ledgerToday`, `ledgerYesterday`, `ledgerDaysAgo`, `ledgerWeeksAgo`; the legacy
+string ceiling goes from 59 to 48), and the `Ledger` test group in
+`test/craft_test.dart`.
+
 ## Unreleased - SRS WP4: the re-asks (SC-03)
 
 Due sentences are asked again in the closing step, before the new sentence, with

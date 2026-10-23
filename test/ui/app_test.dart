@@ -17,6 +17,7 @@ void main() {
       plans: plans,
       ledger: InMemoryLedgerStore(),
       blocks: InMemoryBlockStore(),
+      eraser: InMemoryDataEraser(),
       lock: FakeScreenLock(),
       clock: StepClock(),
       audio: FakeAudio(),

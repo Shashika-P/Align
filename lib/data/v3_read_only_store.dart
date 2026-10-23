@@ -4,9 +4,9 @@ import '../domain/key_value_store.dart';
 ///
 /// The v4 app still reads a few v3 settings (sound, haptics, reduced motion)
 /// through the legacy `Settings` class. Handing that class this view instead
-/// of the real store means no code path can write a v3 key before the WP5
-/// migration: in a debug build a write fails loudly, in a release build it is
-/// ignored.
+/// of the real store means no code path can write a v3 key: in a debug build a
+/// write fails loudly, in a release build it is ignored. Only the WP5 migration
+/// and "delete all data" change v3 keys, and they hold the real store.
 class V3ReadOnlyStore implements KeyValueStore {
   V3ReadOnlyStore(this._inner);
 
@@ -32,6 +32,9 @@ class V3ReadOnlyStore implements KeyValueStore {
 
   @override
   Future<void> remove(String key) => _refuse(key);
+
+  @override
+  Set<String> get keys => _inner.keys;
 
   Future<void> _refuse(String key) {
     assert(false, 'v3 data is read-only until the WP5 migration: "$key"');

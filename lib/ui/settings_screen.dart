@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../core/cue.dart';
-import '../core/ledger.dart';
 import '../core/motion.dart';
 import '../core/review.dart';
 import '../core/settings.dart';
@@ -16,7 +15,6 @@ class SettingsScreen extends StatefulWidget {
   const SettingsScreen({
     super.key,
     required this.settings,
-    this.ledger,
     this.cue,
   });
 
@@ -25,17 +23,11 @@ class SettingsScreen extends StatefulWidget {
   /// Present when settings was opened from the picker.
   final DailyCue? cue;
 
-  /// Present when settings was opened from the picker, which is the only place
-  /// that has anything to clear.
-  final Ledger? ledger;
-
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  bool _confirmingClear = false;
-
   @override
   Widget build(BuildContext context) {
     final s = widget.settings;
@@ -175,34 +167,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     setState(() {});
                   },
                 ),
-
-              if (widget.ledger != null && !widget.ledger!.isEmpty) ...[
-                const SizedBox(height: 22),
-                const Hairline(palette: palette),
-                const SizedBox(height: 18),
-                // A private record nobody can delete is not private.
-                Press(
-                  onTap: () async {
-                    if (!_confirmingClear) {
-                      setState(() => _confirmingClear = true);
-                      return;
-                    }
-                    await widget.ledger!.clear();
-                    if (context.mounted) Navigator.of(context).pop();
-                  },
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    child: Text(
-                      _confirmingClear ? S.settingsClearSure : S.ledgerClear,
-                      style: t.bodyMedium?.copyWith(
-                        color: _confirmingClear
-                            ? palette.text
-                            : palette.textDim,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
 
               const SizedBox(height: 30),
               const Hairline(palette: palette),

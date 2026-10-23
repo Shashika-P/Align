@@ -28,16 +28,6 @@ const legacyStringKeys = <String>{
   'exportFooter',
   'exportShare',
   'exportTitle',
-  'ledgerClear',
-  'ledgerDaysAgo',
-  'ledgerEmpty',
-  'ledgerHeld',
-  'ledgerOpen',
-  'ledgerTally',
-  'ledgerTitle',
-  'ledgerToday',
-  'ledgerWeeksAgo',
-  'ledgerYesterday',
   'paceLight',
   'paceLightWhy',
   'paceOff',
@@ -58,7 +48,6 @@ const legacyStringKeys = <String>{
   'settingsAbout',
   'settingsBlock',
   'settingsBlockWhy',
-  'settingsClearSure',
   'settingsCue',
   'settingsCueOff',
   'settingsHaptics',
@@ -80,7 +69,7 @@ const legacyStringKeys = <String>{
   'whyTwoLabel',
 };
 
-const legacyStringCeiling = 59;
+const legacyStringCeiling = 48;
 
 /// Files with a denylisted identifier (CON-10). `cue.dart` names the
 /// notification plugin's own iOS options (`presentBadge`,

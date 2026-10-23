@@ -10,6 +10,8 @@ import 'core/copy.dart';
 import 'core/haptics.dart';
 import 'core/settings.dart';
 import 'core/store.dart';
+import 'data/app_data_eraser.dart';
+import 'data/migration_v3_to_v4.dart';
 import 'data/v3_read_only_store.dart';
 import 'data/v4_block_store.dart';
 import 'data/v4_ledger_store.dart';
@@ -38,6 +40,11 @@ Future<void> main() async {
 
   final prefs = await PrefsStore.open();
 
+  // The first launch of this build moves v3 data to v4 (DR-02). A failure is
+  // swallowed on purpose: the app then starts on the intact v3 data and the next
+  // launch tries again. Nothing tells the person (a known gap, reported at WP5).
+  await MigrationV3ToV4(prefs, clock: SystemClock()).runSafely();
+
   // v3 is read, never written, until the WP5 migration (ARC-09): the legacy
   // settings class only sees a read-only view. v4 lives under `align4.`.
   final settings = Settings(V3ReadOnlyStore(prefs));
@@ -51,6 +58,7 @@ Future<void> main() async {
     plans: V4PlanStore(V4Store(prefs)),
     ledger: V4LedgerStore(V4Store(prefs)),
     blocks: V4BlockStore(V4Store(prefs)),
+    eraser: AppDataEraser(prefs),
     lock: ScreenLockAdapter(),
     clock: SystemClock(),
     audio: AudioAdapter(audio),

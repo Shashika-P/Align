@@ -8,9 +8,9 @@ import 'package:flutter/rendering.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
-import '../core/ledger.dart';
 import '../core/strings.dart';
 import '../core/theme.dart';
+import '../data/v3_records.dart';
 
 /// The shareable artefact.
 ///
@@ -76,14 +76,10 @@ class LedgerCard extends StatelessWidget {
   const LedgerCard({
     super.key,
     required this.entries,
-    required this.blocks,
-    required this.minutes,
     required this.nowMs,
   });
 
-  final List<LedgerEntry> entries;
-  final int blocks;
-  final int minutes;
+  final List<V3LedgerEntry> entries;
   final int nowMs;
 
   /// Six frames is the most that stays readable at share size. More than that
@@ -155,18 +151,11 @@ class LedgerCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 14),
+                // The block and minute totals that sat beside the footer were
+                // aggregates (CON-13) and are gone; WP8 rewrites this card.
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  mainAxisAlignment: MainAxisAlignment.end,
                   children: [
-                    Text(
-                      '$blocks · ${_time(minutes)}',
-                      style: const TextStyle(
-                        fontSize: 10.5,
-                        letterSpacing: 1.5,
-                        fontWeight: FontWeight.w500,
-                        color: Color(0xFF8B929B),
-                      ),
-                    ),
                     Text(
                       S.exportFooter,
                       style: TextStyle(
@@ -186,12 +175,7 @@ class LedgerCard extends StatelessWidget {
     );
   }
 
-  static String _time(int minutes) {
-    if (minutes < 90) return '$minutes minutes';
-    return '${minutes ~/ 60} hours';
-  }
-
-  static String _range(List<LedgerEntry> entries, int nowMs) {
+  static String _range(List<V3LedgerEntry> entries, int nowMs) {
     if (entries.isEmpty) return '';
     const day = 24 * 60 * 60 * 1000;
     final oldest = entries.last.atMs;
@@ -205,7 +189,7 @@ class LedgerCard extends StatelessWidget {
 
 class _Frame extends StatelessWidget {
   const _Frame({required this.entry, required this.nowMs});
-  final LedgerEntry entry;
+  final V3LedgerEntry entry;
   final int nowMs;
 
   @override

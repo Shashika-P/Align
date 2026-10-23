@@ -6,6 +6,7 @@ import '../../domain/session_flow.dart';
 import 'block_screen.dart';
 import 'breathing_screen.dart';
 import 'closing_screen.dart';
+import 'ledger_screen.dart';
 import 'paused_screen.dart';
 import 'plan_screen.dart';
 import 'reask_screen.dart';
@@ -123,6 +124,10 @@ class _SessionHostState extends State<SessionHost> with WidgetsBindingObserver {
                 reduceMotion: reduceMotion,
               ),
             ScreenId.settings => SettingsPlaceholder(
+                controller: controller,
+                reduceMotion: reduceMotion,
+              ),
+            ScreenId.ledger => LedgerScreen(
                 controller: controller,
                 reduceMotion: reduceMotion,
               ),

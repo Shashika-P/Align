@@ -173,6 +173,16 @@ class OpenSettings extends FlowEvent {
   const OpenSettings();
 }
 
+/// Settings to the Ledger screen (FR-LED-07).
+class OpenLedger extends FlowEvent {
+  const OpenLedger();
+}
+
+/// The person confirmed "delete all data" in Settings (DR-05).
+class DeleteAll extends FlowEvent {
+  const DeleteAll();
+}
+
 /// Leave the current screen. At Start this leaves the app.
 class Exit extends FlowEvent {
   const Exit();
@@ -205,6 +215,12 @@ class AskOutcome extends FlowEffect {
 
 class LeaveApp extends FlowEffect {
   const LeaveApp();
+}
+
+/// Erase everything the app stores (DR-05). The controller carries it out and
+/// forgets what it held in memory.
+class EraseAll extends FlowEffect {
+  const EraseAll();
 }
 
 class FlowStep {
@@ -295,7 +311,7 @@ class SessionFlow {
           AttemptSubmitted(:final text) => _reveal(s, text),
           ReAskSkipped() => _advance(s, ReAskOutcome.skipped),
           SkipThese() => _skipThese(s, ReAskOutcome.skipped),
-          Exit() => to(ScreenId.start),
+          Exit() => _leaveReAsks(s, ReAskOutcome.skipped),
           _ => stay(),
         };
       case ScreenId.reveal:
@@ -306,7 +322,7 @@ class SessionFlow {
           // The original is already shown, so this item counts as answered
           // without a mark; the rest are skipped and reveal nothing.
           SkipThese() => _skipThese(s, ReAskOutcome.unmarked),
-          Exit() => to(ScreenId.start),
+          Exit() => _leaveReAsks(s, ReAskOutcome.unmarked),
           _ => stay(),
         };
       case ScreenId.closing:
@@ -319,7 +335,16 @@ class SessionFlow {
         };
       case ScreenId.settings:
         return switch (e) {
+          OpenLedger() => to(ScreenId.ledger),
+          // Everything is erased and the next screen is a fresh Start: no
+          // saved note, no plan, no card (DR-05).
+          DeleteAll() => FlowStep(s, FlowState.initial(), const [EraseAll()]),
           Exit() => to(ScreenId.start),
+          _ => stay(),
+        };
+      case ScreenId.ledger:
+        return switch (e) {
+          Exit() => to(ScreenId.settings),
           _ => stay(),
         };
     }
@@ -388,6 +413,22 @@ class SessionFlow {
           AskOutcome(later, ReAskOutcome.skipped),
       ],
     );
+  }
+
+  /// Leaving with the exit control holds every item still to come exactly as
+  /// "skip these" does (rung unchanged, asked today, next ask one current
+  /// interval away), reveals nothing, and goes to Start. [current] is how the
+  /// item on show counts: skipped on the ask, answered without a mark on the
+  /// reveal, where the original is already shown.
+  static FlowStep _leaveReAsks(FlowState s, ReAskOutcome current) {
+    final item = s.currentReAsk;
+    final start = FlowState(screen: ScreenId.start, planText: s.planText);
+    if (item == null) return FlowStep(s, start);
+    return FlowStep(s, start, [
+      AskOutcome(item, current),
+      for (final later in s.reAsks.skip(s.reAskIndex + 1))
+        AskOutcome(later, ReAskOutcome.skipped),
+    ]);
   }
 
   /// FR-CLS-02: only text is an answer. Empty text stays on the step, where

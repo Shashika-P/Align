@@ -7,6 +7,7 @@ import 'breath_pacer.dart';
 import 'clock.dart';
 import 'cue_ports.dart';
 import 'cue_table.dart';
+import 'data_eraser.dart';
 import 'ladder.dart';
 import 'ledger_entry.dart';
 import 'plan.dart';
@@ -25,6 +26,7 @@ class SessionController {
     required PlanStore plans,
     required LedgerStore ledger,
     required BlockStore blocks,
+    required DataEraser eraser,
     required ScreenLockPort lock,
     required Clock clock,
     required AudioPort audio,
@@ -35,6 +37,7 @@ class SessionController {
   })  : _plans = plans,
         _ledger = ledger,
         _blocks = blocks,
+        _eraser = eraser,
         _lock = lock,
         _clock = clock,
         _audio = audio,
@@ -45,6 +48,7 @@ class SessionController {
   final PlanStore _plans;
   final LedgerStore _ledger;
   final BlockStore _blocks;
+  final DataEraser _eraser;
   final ScreenLockPort _lock;
   final Clock _clock;
   final AudioPort _audio;
@@ -284,6 +288,24 @@ class SessionController {
   }
 
   Future<void> openSettings() => _dispatch(const OpenSettings());
+  Future<void> openLedger() => _dispatch(const OpenLedger());
+  Future<void> deleteAllData() => _dispatch(const DeleteAll());
+
+  /// The person's sentences, oldest first, for the Ledger screen (FR-LED-07).
+  Future<List<LedgerEntry>> ledgerEntries() => _ledger.load();
+
+  /// Deletes one sentence and its ladder state (DR-04). It stays gone from the
+  /// re-entry card and from the next re-asks; the change is cued like any other
+  /// (CON-17).
+  Future<void> deleteEntry(String id) async {
+    await _ledger.delete(id);
+    final remaining = await _ledger.load();
+    _latest = remaining.isEmpty ? null : remaining.last;
+    if (_cardEntryId == id) _cardEntryId = null;
+    _audio.play(CueTable.nextItem.sound);
+    _haptics.pulse(CueTable.nextItem.haptic);
+  }
+
   Future<void> exit() => _dispatch(const Exit());
 
   Future<void> _dispatch(FlowEvent event) async {
@@ -310,6 +332,16 @@ class SessionController {
           );
         case LeaveApp():
           _onLeaveApp();
+        case EraseAll():
+          await _eraser.eraseAll();
+          // Nothing is carried in memory: the next session is a first one.
+          _lastPlan = null;
+          _latest = null;
+          _cardEntryId = null;
+          _block = null;
+          _card = null;
+          _savedCountedMs = 0;
+          _returnPending = false;
       }
     }
 

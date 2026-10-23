@@ -28,6 +28,7 @@ void main() {
         plans: plans,
         ledger: ledger,
         blocks: InMemoryBlockStore(),
+        eraser: InMemoryDataEraser(),
         lock: FakeScreenLock(),
         clock: clock,
         audio: audio,
@@ -139,6 +140,7 @@ void main() {
         plans: plans,
         ledger: real,
         blocks: InMemoryBlockStore(),
+        eraser: InMemoryDataEraser(),
         lock: FakeScreenLock(),
         clock: clock,
         audio: audio,
@@ -246,12 +248,60 @@ void main() {
       expect(latest.state.screen, ScreenId.reask);
     });
 
-    test('exit from an ask writes nothing', () async {
-      ledger.entries.add(due('a'));
+    test('exit from an ask holds every due item as "skip these" would', () async {
+      ledger.entries
+        ..add(due('a', ageDays: 9, rung: 3))
+        ..add(due('b'));
+      final c = await toEnd(make());
+      expect(c.state.screen, ScreenId.reask);
+      final now = clock.nowMillis();
+
+      await c.exit();
+
+      expect(c.state.screen, ScreenId.start);
+      final a = ledger.entries.firstWhere((e) => e.id == 'a');
+      final b = ledger.entries.firstWhere((e) => e.id == 'b');
+      expect(a.rung, 3);
+      expect(b.rung, 1);
+      expect(a.lastAskedMs, now);
+      expect(b.lastAskedMs, now);
+      expect(a.nextEligibleMs, now + Ladder.gapMs(3));
+      expect(b.nextEligibleMs, now + Ladder.gapMs(1));
+      expect(a.easierNext, isFalse);
+      // Nothing was revealed and no new sentence was asked for.
+      expect(plans.writes, 0);
+    });
+
+    test('exit from the reveal holds the item shown and the rest', () async {
+      ledger.entries
+        ..add(due('a', ageDays: 9, rung: 3))
+        ..add(due('b'));
+      final c = await toEnd(make());
+      await c.submitAttempt('my attempt');
+      expect(c.state.screen, ScreenId.reveal);
+      final now = clock.nowMillis();
+
+      await c.exit();
+
+      expect(c.state.screen, ScreenId.start);
+      for (final e in ledger.entries) {
+        expect(e.lastAskedMs, now, reason: e.id);
+        expect(e.nextEligibleMs, now + Ladder.gapMs(e.rung), reason: e.id);
+      }
+      expect(ledger.entries.firstWhere((e) => e.id == 'a').rung, 3);
+    });
+
+    test('a held item does not come back before its current interval',
+        () async {
+      ledger.entries.add(due('a', ageDays: 20, rung: 2));
       final c = await toEnd(make());
       await c.exit();
-      expect(c.state.screen, ScreenId.start);
-      expect(ledger.writes, 0);
+      clock.advance(Duration(milliseconds: Ladder.gapMs(2) - 1));
+      final early = await toEnd(make());
+      expect(early.state.screen, ScreenId.closing);
+      clock.advance(const Duration(milliseconds: 1));
+      final onTime = await toEnd(make());
+      expect(onTime.state.screen, ScreenId.reask);
     });
 
     test('after the re-asks the new sentence is saved as usual', () async {

@@ -49,10 +49,10 @@ void main() {
 
   test('the old screens that remain exist but are not reached', () {
     // The v3 root, Start, Plan, the runner, the lockout screen and the library
-    // were deleted in WP2 (removed_files_test.dart); these wait for WP5/WP6.
+    // were deleted in WP2 and the legacy Ledger screen in WP5
+    // (removed_files_test.dart); the old settings screen waits for WP6.
     for (final legacy in [
       'lib/ui/settings_screen.dart',
-      'lib/ui/ledger_screen.dart',
     ]) {
       expect(File(legacy).existsSync(), isTrue, reason: legacy);
       expect(reached, isNot(contains(legacy)), reason: legacy);

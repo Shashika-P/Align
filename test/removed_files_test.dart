@@ -41,6 +41,10 @@ void main() {
     // The v3 return screen (needed LockoutService); WP3's paused screen
     // replaces it.
     'lib/ui/return_view.dart',
+    // The v3 Ledger screen and the Ledger class that kept the block and minute
+    // totals (CON-13, FR-LED-09); WP5's Ledger screen replaces them.
+    'lib/ui/ledger_screen.dart',
+    'lib/core/ledger.dart',
   ];
 
   /// Words that only the removed code used. A comment may still mention the
@@ -59,6 +63,7 @@ void main() {
     RegExp(r'\bSessionPlan\b'),
     RegExp(r'\bProtocolRunner\b'),
     RegExp(r'\bLockoutScreen\b'),
+    RegExp(r'ledgerTally'),
     RegExp(r'taxonomy\.json'),
     RegExp(r'protocols\.json'),
     RegExp(r'lib/(activation|drills|grounding|legacy)/'),
@@ -113,5 +118,34 @@ void main() {
 
   test('the v3 key list is kept for the migration (WP5)', () {
     expect(File('test/support/v3_keys.dart').existsSync(), isTrue);
+  });
+
+  test('only the v3 key list names an aggregate or removed key (DR-08)', () {
+    // The migration and "delete all data" read the list in lib/data/v3_keys.
+    // Nothing else may read or write these keys, so none can come back.
+    const names = [
+      'session_count',
+      'protocol_use_count',
+      'protocol_used_at',
+      'last_protocol_id',
+      'ledger_blocks',
+      'ledger_minutes',
+      'rt_history',
+      'seen_first_run',
+      'last_target',
+      'last_recall',
+    ];
+    final offences = <String>[];
+    for (final f in dartFilesUnder('lib')) {
+      final path = relativePath(f);
+      if (path == 'lib/data/v3_keys.dart') continue;
+      final code = stripComments(f.readAsStringSync());
+      for (final n in names) {
+        if (code.contains("'$n'") || code.contains('"$n"')) {
+          offences.add('$path: $n');
+        }
+      }
+    }
+    expect(offences, isEmpty, reason: offences.join('\n'));
   });
 }

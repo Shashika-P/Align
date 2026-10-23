@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:align/core/copy.dart';
 import 'package:align/core/strings.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -137,10 +138,10 @@ void main() {
 
   test('the string table has no duplicates hiding a copy-paste', () {
     final values = <String>[
-      S.ledgerTitle,
-      S.ledgerEmpty,
-      S.ledgerClear,
+      for (final e in Copy.all)
+        if (e.key.startsWith('ledger.')) e.text,
     ];
+    expect(values, isNotEmpty);
     expect(values.toSet().length, values.length);
   });
 
@@ -160,10 +161,9 @@ void main() {
     // The whole reason this screen is allowed to exist. If any of these words
     // turn up in it, the streak mechanic has come back in through the window.
     final ledgerCopy = [
-      S.ledgerTitle,
-      S.ledgerEmpty,
-      S.ledgerTally,
-      S.ledgerOpen,
+      for (final e in Copy.all)
+        if (e.key.startsWith('ledger.') || e.key.startsWith('settings.'))
+          e.text,
     ].join(' ').toLowerCase();
     for (final word in [
       'streak',

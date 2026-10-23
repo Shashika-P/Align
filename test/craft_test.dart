@@ -1,9 +1,7 @@
 import 'dart:io';
 
 import 'package:align/core/audio.dart';
-import 'package:align/core/ledger.dart';
 import 'package:align/core/motion.dart';
-import 'package:align/core/store.dart';
 import 'package:align/core/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -147,74 +145,6 @@ void main() {
       final pubspec = File('pubspec.yaml').readAsStringSync();
       expect(pubspec.contains('assets/audio/'), isTrue);
       expect(pubspec.contains('audioplayers'), isTrue);
-    });
-  });
-
-  group('the ledger accumulates output, never attendance', () {
-    late Ledger ledger;
-    setUp(() => ledger = Ledger(MemoryStore()));
-
-    test('a fresh install has nothing and says so', () {
-      expect(ledger.isEmpty, isTrue);
-      expect(ledger.blocks, 0);
-      expect(ledger.entries(), isEmpty);
-    });
-
-    test('a block counts even when nothing was retrieved', () async {
-      await ledger.record(text: '', minutes: 45, nowMs: 1000);
-      expect(ledger.blocks, 1);
-      expect(ledger.minutes, 45);
-      expect(
-        ledger.entries(),
-        isEmpty,
-        reason: 'coming up empty is normal and is not an entry',
-      );
-    });
-
-    test('entries come back newest first', () async {
-      await ledger.record(text: 'first', minutes: 45, nowMs: 1000);
-      await ledger.record(text: 'second', minutes: 45, nowMs: 2000);
-      expect(ledger.entries().map((e) => e.text).toList(), ['second', 'first']);
-    });
-
-    test('a sentence with punctuation in it survives the round trip', () async {
-      const messy = 'Krebs: 2 ATP | 6 NADH, per glucose — probably';
-      await ledger.record(text: messy, minutes: 25, nowMs: 5);
-      expect(ledger.entries().single.text, isNotEmpty);
-      expect(ledger.entries().length, 1);
-    });
-
-    test('a newline cannot split one entry into two', () async {
-      await ledger.record(text: 'line one\nline two', minutes: 25, nowMs: 5);
-      expect(ledger.entries().length, 1);
-    });
-
-    test('the oldest fall off at capacity, which is also how memory works', () async {
-      for (var i = 0; i < Ledger.capacity + 12; i++) {
-        await ledger.record(text: 'entry $i', minutes: 45, nowMs: 1000 + i);
-      }
-      expect(ledger.entries().length, lessThanOrEqualTo(Ledger.capacity));
-      expect(ledger.entries().first.text, 'entry ${Ledger.capacity + 11}');
-      expect(
-        ledger.blocks,
-        Ledger.capacity + 12,
-        reason: 'the tally keeps counting even after entries roll off',
-      );
-    });
-
-    test('a gap costs nothing — there is no streak to break', () async {
-      await ledger.record(text: 'monday', minutes: 45, nowMs: 0);
-      const sixWeeks = 42 * 24 * 60 * 60 * 1000;
-      await ledger.record(text: 'later', minutes: 45, nowMs: sixWeeks);
-      expect(ledger.entries().length, 2);
-      expect(ledger.blocks, 2);
-    });
-
-    test('it can be wiped, because a record nobody can delete is not private', () async {
-      await ledger.record(text: 'something', minutes: 45, nowMs: 1);
-      await ledger.clear();
-      expect(ledger.isEmpty, isTrue);
-      expect(ledger.minutes, 0);
     });
   });
 }

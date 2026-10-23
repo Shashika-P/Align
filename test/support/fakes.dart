@@ -2,6 +2,7 @@ import 'package:align/core/store.dart';
 import 'package:align/domain/block_state.dart';
 import 'package:align/domain/clock.dart';
 import 'package:align/domain/cue_ports.dart';
+import 'package:align/domain/data_eraser.dart';
 import 'package:align/domain/ledger_entry.dart';
 import 'package:align/domain/plan.dart';
 
@@ -117,6 +118,9 @@ class ObservedStore implements KeyValueStore {
     _write(key);
     await inner.remove(key);
   }
+
+  @override
+  Set<String> get keys => inner.keys;
 }
 
 class InMemoryBlockStore implements BlockStore {
@@ -169,5 +173,30 @@ class InMemoryLedgerStore implements LedgerStore {
     if (i < 0) return;
     writes++;
     entries[i] = entry;
+  }
+
+  @override
+  Future<void> delete(String id) async {
+    final before = entries.length;
+    entries.removeWhere((e) => e.id == id);
+    if (entries.length != before) writes++;
+  }
+}
+
+/// Records that "delete all data" was asked for; clears the fakes it is given.
+class InMemoryDataEraser implements DataEraser {
+  InMemoryDataEraser({this.plans, this.ledger, this.blocks});
+
+  final InMemoryPlanStore? plans;
+  final InMemoryLedgerStore? ledger;
+  final InMemoryBlockStore? blocks;
+  int calls = 0;
+
+  @override
+  Future<void> eraseAll() async {
+    calls++;
+    plans?.current = null;
+    ledger?.entries.clear();
+    blocks?.current = null;
   }
 }
