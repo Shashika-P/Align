@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Two lines of text on a dark rounded rectangle, and nothing else.
+
+  The label is small-caps grey; the line is the person's own sentence in the
+  same off-white the app uses for its headlines. It is the app's typography,
+  shrunk, so the widget reads as a piece of Align rather than as a launcher.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:gravity="center_vertical"
+    android:padding="16dp"
+    android:background="@drawable/widget_background">
+
+    <TextView
+        android:id="@+id/widget_label"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:textSize="10sp"
+        android:letterSpacing="0.14"
+        android:textColor="#8B929B"
+        android:maxLines="1"
+        android:text="@string/widget_default_label" />
+
+    <TextView
+        android:id="@+id/widget_line"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:textSize="15sp"
+        android:lineSpacingMultiplier="1.25"
+        android:textColor="#E8E6E1"
+        android:maxLines="3"
+        android:ellipsize="end"
+        android:text="@string/widget_default_line" />
+
+</LinearLayout>

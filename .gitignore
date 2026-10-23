@@ -6,7 +6,6 @@
 build/
 .flutter-plugins
 .flutter-plugins-dependencies
-pubspec.lock
 
 # Generated platform folders — recreate with `flutter create .`
 #
@@ -14,7 +13,11 @@ pubspec.lock
 # depth, which silently untracked all five hand-written files in
 # `platform/android/` — the widget's Kotlin and layouts, the one part of this
 # repo that `flutter create .` cannot regenerate.
-/android/
+# android/ is tracked since WP1a: the manifest allowlist test reads it. Its own
+# android/.gitignore covers wrapper, local.properties, keystores and generated
+# registrants; these two lines cover what that file does not.
+/android/.kotlin/
+/android/app/build/
 /ios/
 /linux/
 /macos/
