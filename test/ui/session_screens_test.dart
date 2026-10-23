@@ -1,0 +1,295 @@
+import 'package:align/core/copy.dart';
+import 'package:align/core/theme.dart';
+import 'package:align/domain/age_profile.dart';
+import 'package:align/domain/plan.dart';
+import 'package:align/domain/screen_spec.dart';
+import 'package:align/domain/session_controller.dart';
+import 'package:align/ui/fx/effects.dart';
+import 'package:align/ui/session/session_chrome.dart';
+import 'package:align/ui/session/session_host.dart';
+import 'package:align/ui/session/spec_control.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../support/fakes.dart';
+import '../support/scan.dart';
+import '../support/screen_audit.dart';
+
+/// Every screen is checked against its declared spec (ARC-06), and the
+/// requirements that are visible in the widget tree (FR-ENT-01, FR-PLN-01,
+/// FR-PLN-03, FR-BLK-02, INV-5).
+void main() {
+  late InMemoryPlanStore plans;
+  late FakeAudio audio;
+  late FakeHaptics haptics;
+  late SessionController controller;
+  late int leftApp;
+
+  Future<void> boot(WidgetTester tester, {LastPlan? last}) async {
+    plans = InMemoryPlanStore(last);
+    audio = FakeAudio();
+    haptics = FakeHaptics();
+    leftApp = 0;
+    controller = SessionController(
+      plans: plans,
+      clock: StepClock(),
+      audio: audio,
+      haptics: haptics,
+      profile: const AgeProfile(
+        id: 'default',
+        blockMinutes: 45,
+        wordingSet: 'default',
+        closingFormat: 'one_sentence',
+        reAskCap: 2,
+      ),
+      neutralDefaultPlan: Copy.planNeutralDefault.text,
+      onLeaveApp: () => leftApp++,
+    );
+    await controller.load();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(),
+        home: SessionHost(controller: controller, reduceMotion: true),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 200));
+  }
+
+  Future<void> tapSpec(WidgetTester tester, String id) async {
+    final target = find.byWidgetPredicate(
+      (w) => w is SpecControl && w.id == id,
+    );
+    expect(target, findsOneWidget, reason: id);
+    await tester.tap(find.descendant(of: target, matching: find.byType(Press)));
+    await tester.pump(const Duration(milliseconds: 200));
+  }
+
+  group('each screen matches its spec', () {
+    testWidgets('Start', (tester) async {
+      await boot(tester);
+      expect(auditScreen(tester, ScreenSpecs.all[ScreenId.start]!), isEmpty);
+    });
+
+    testWidgets('Plan', (tester) async {
+      await boot(tester);
+      await tapSpec(tester, 'start.begin');
+      expect(controller.state.screen, ScreenId.plan);
+      expect(auditScreen(tester, ScreenSpecs.all[ScreenId.plan]!), isEmpty);
+    });
+
+    testWidgets('Block, Closing and Settings', (tester) async {
+      await boot(tester);
+      await tapSpec(tester, 'start.begin');
+      await tapSpec(tester, 'plan.confirm');
+      expect(auditScreen(tester, ScreenSpecs.all[ScreenId.block]!), isEmpty);
+      await tapSpec(tester, 'block.finish');
+      expect(auditScreen(tester, ScreenSpecs.all[ScreenId.closing]!), isEmpty);
+      await tapSpec(tester, 'closing.done');
+      await tapSpec(tester, 'start.settings');
+      expect(
+        auditScreen(tester, ScreenSpecs.all[ScreenId.settings]!),
+        isEmpty,
+      );
+    });
+  });
+
+  group('the audit bites', () {
+    testWidgets('an undeclared control is reported', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Column(
+            children: [
+              SpecControl(
+                id: 'start.begin',
+                child: Press(
+                  onTap: () {},
+                  child: const SizedBox(width: 80, height: 80),
+                ),
+              ),
+              Press(onTap: () {}, child: const SizedBox(width: 80, height: 80)),
+            ],
+          ),
+        ),
+      );
+      final problems = auditScreen(tester, ScreenSpecs.all[ScreenId.start]!);
+      expect(problems.any((p) => p.contains('outside a SpecControl')), isTrue);
+    });
+
+    testWidgets('a declared control that is missing is reported',
+        (tester) async {
+      await tester.pumpWidget(const MaterialApp(home: SizedBox()));
+      expect(auditScreen(tester, ScreenSpecs.all[ScreenId.plan]!), isNotEmpty);
+    });
+
+    testWidgets('a control below 48 x 48 is reported', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Align(
+            alignment: Alignment.topLeft,
+            child: Press(
+              onTap: () {},
+              child: const SizedBox(width: 20, height: 20),
+            ),
+          ),
+        ),
+      );
+      final problems = auditScreen(
+        tester,
+        const ScreenSpec(
+          id: ScreenId.settings,
+          widget: 'X',
+          inputs: [],
+          exits: [ExitSpec('x', ExitKind.control)],
+        ),
+      );
+      expect(problems.any((p) => p.contains('smaller than 48')), isTrue);
+    });
+
+    test('a screen class that is not in the specs is found by the scan', () {
+      final declared = ScreenSpecs.all.values.map((s) => s.widget).toSet();
+      final found = <String>{};
+      for (final f in dartFilesUnder('lib/ui/session')) {
+        found.addAll(
+          RegExp(r'^class (\w+(?:Screen|Placeholder))\b', multiLine: true)
+              .allMatches(f.readAsStringSync())
+              .map((m) => m.group(1)!),
+        );
+      }
+      expect(found, declared, reason: 'every screen class is declared');
+      final seeded = {...found, 'SneakyScreen'};
+      expect(seeded.difference(declared), {'SneakyScreen'});
+    });
+  });
+
+  group('Start (FR-ENT-01, FR-ENT-03)', () {
+    testWidgets('one primary control, one way to Settings, no field',
+        (tester) async {
+      await boot(tester);
+      expect(find.byType(PrimaryButton), findsOneWidget);
+      expect(find.text(Copy.startBegin.text), findsOneWidget);
+      expect(find.text(Copy.startSettings.text), findsOneWidget);
+      expect(find.byType(TextField), findsNothing);
+    });
+
+    testWidgets('the OS back gesture leaves the app from Start',
+        (tester) async {
+      await boot(tester);
+      final pop = tester.widget<PopScope>(
+        find
+            .descendant(
+              of: find.byType(SessionHost),
+              matching: find.byWidgetPredicate((w) => w is PopScope),
+            )
+            .first,
+      );
+      expect(pop.canPop, isTrue);
+    });
+  });
+
+  group('Plan (FR-PLN-01, FR-PLN-02, FR-PLN-03)', () {
+    testWidgets('first session: the field holds the neutral default',
+        (tester) async {
+      await boot(tester);
+      await tapSpec(tester, 'start.begin');
+      final field = tester.widget<TextField>(find.byType(TextField));
+      expect(field.controller!.text, Copy.planNeutralDefault.text);
+    });
+
+    testWidgets('later: the field holds the last plan', (tester) async {
+      await boot(tester, last: const LastPlan('read chapter two', 1));
+      await tapSpec(tester, 'start.begin');
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).controller!.text,
+        'read chapter two',
+      );
+    });
+
+    testWidgets('with a pre-fill, one tap reaches the block', (tester) async {
+      await boot(tester);
+      await tapSpec(tester, 'start.begin');
+      await tapSpec(tester, 'plan.confirm');
+      expect(controller.state.screen, ScreenId.block);
+      expect(plans.current!.text, Copy.planNeutralDefault.text);
+    });
+
+    testWidgets('an edit then confirm saves the edit', (tester) async {
+      await boot(tester);
+      await tapSpec(tester, 'start.begin');
+      await tester.enterText(find.byType(TextField), 'my own first move');
+      await tapSpec(tester, 'plan.confirm');
+      expect(plans.current!.text, 'my own first move');
+    });
+
+    testWidgets('skip starts the block and writes nothing', (tester) async {
+      await boot(tester);
+      await tapSpec(tester, 'start.begin');
+      await tapSpec(tester, 'plan.skip');
+      expect(controller.state.screen, ScreenId.block);
+      expect(plans.writes, 0);
+    });
+
+    testWidgets('the OS back gesture is the exit event, not a pop',
+        (tester) async {
+      await boot(tester);
+      await tapSpec(tester, 'start.begin');
+      await tester.binding.handlePopRoute();
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(controller.state.screen, ScreenId.start);
+      expect(leftApp, 0);
+    });
+  });
+
+  group('Block (FR-BLK-02)', () {
+    testWidgets('states the lock\'s limits verbatim and has an exit',
+        (tester) async {
+      await boot(tester);
+      await tapSpec(tester, 'start.begin');
+      await tapSpec(tester, 'plan.confirm');
+      expect(
+        find.text('This app locks only itself. It does not block other apps.'),
+        findsOneWidget,
+      );
+      await tapSpec(tester, 'block.exit');
+      expect(controller.state.screen, ScreenId.start);
+    });
+  });
+
+  group('every screen offers an exit that works (INV-5)', () {
+    testWidgets('Plan, Block, Closing and Settings leave for Start',
+        (tester) async {
+      await boot(tester);
+      await tapSpec(tester, 'start.begin');
+      await tapSpec(tester, 'plan.back');
+      expect(controller.state.screen, ScreenId.start);
+
+      await tapSpec(tester, 'start.begin');
+      await tapSpec(tester, 'plan.confirm');
+      await tapSpec(tester, 'block.exit');
+      expect(controller.state.screen, ScreenId.start);
+
+      await tapSpec(tester, 'start.begin');
+      await tapSpec(tester, 'plan.confirm');
+      await tapSpec(tester, 'block.finish');
+      await tapSpec(tester, 'closing.exit');
+      expect(controller.state.screen, ScreenId.start);
+
+      await tapSpec(tester, 'start.settings');
+      await tapSpec(tester, 'settings.back');
+      expect(controller.state.screen, ScreenId.start);
+    });
+  });
+
+  group('the full session, SC-01 on the placeholders', () {
+    testWidgets('Start, Plan, block, closing, Start, with a cue per change',
+        (tester) async {
+      await boot(tester);
+      await tapSpec(tester, 'start.begin');
+      await tapSpec(tester, 'plan.confirm');
+      await tapSpec(tester, 'block.finish');
+      await tapSpec(tester, 'closing.done');
+      expect(controller.state.screen, ScreenId.start);
+      expect(audio.played, hasLength(4));
+      expect(haptics.pulsed, hasLength(4));
+    });
+  });
+}

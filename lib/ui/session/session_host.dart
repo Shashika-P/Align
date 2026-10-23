@@ -1,0 +1,66 @@
+import 'package:flutter/material.dart';
+
+import '../../domain/screen_spec.dart';
+import '../../domain/session_controller.dart';
+import '../../domain/session_flow.dart';
+import 'block_placeholder.dart';
+import 'closing_placeholder.dart';
+import 'plan_screen.dart';
+import 'settings_placeholder.dart';
+import 'start_screen.dart';
+
+/// Renders the state machine's current screen. It holds no flow logic: it maps
+/// a [ScreenId] to a widget and turns the OS back gesture into the machine's
+/// exit event. Nothing here pushes a route.
+class SessionHost extends StatelessWidget {
+  const SessionHost({
+    super.key,
+    required this.controller,
+    required this.reduceMotion,
+  });
+
+  final SessionController controller;
+  final bool reduceMotion;
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<FlowState>(
+      stream: controller.states,
+      initialData: controller.state,
+      builder: (context, snapshot) {
+        final state = snapshot.data ?? controller.state;
+        return PopScope(
+          // On Start the OS back gesture leaves the app, as an exit should.
+          // Everywhere else it is the machine's exit event.
+          canPop: state.screen == ScreenId.start,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) controller.exit();
+          },
+          child: switch (state.screen) {
+            ScreenId.start => StartScreen(
+                controller: controller,
+                reduceMotion: reduceMotion,
+              ),
+            ScreenId.plan => PlanScreen(
+                controller: controller,
+                prefill: state.planText,
+                reduceMotion: reduceMotion,
+              ),
+            ScreenId.block => BlockPlaceholder(
+                controller: controller,
+                reduceMotion: reduceMotion,
+              ),
+            ScreenId.closing => ClosingPlaceholder(
+                controller: controller,
+                reduceMotion: reduceMotion,
+              ),
+            ScreenId.settings => SettingsPlaceholder(
+                controller: controller,
+                reduceMotion: reduceMotion,
+              ),
+          },
+        );
+      },
+    );
+  }
+}
