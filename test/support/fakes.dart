@@ -74,12 +74,16 @@ class ObservedStore implements KeyValueStore {
   final MemoryStore inner;
   int writes = 0;
 
+  /// Every key that was written or removed, in order.
+  final List<String> keysTouched = [];
+
   /// When set, the write with this 1-based number throws before it lands.
   int? failOnWrite;
 
-  void _write() {
+  void _write(String key) {
     writes++;
     if (failOnWrite == writes) throw StateError('interrupted write $writes');
+    keysTouched.add(key);
   }
 
   @override
@@ -90,25 +94,25 @@ class ObservedStore implements KeyValueStore {
   String? getString(String key) => inner.getString(key);
   @override
   Future<void> setBool(String key, bool value) async {
-    _write();
+    _write(key);
     await inner.setBool(key, value);
   }
 
   @override
   Future<void> setInt(String key, int value) async {
-    _write();
+    _write(key);
     await inner.setInt(key, value);
   }
 
   @override
   Future<void> setString(String key, String value) async {
-    _write();
+    _write(key);
     await inner.setString(key, value);
   }
 
   @override
   Future<void> remove(String key) async {
-    _write();
+    _write(key);
     await inner.remove(key);
   }
 }
