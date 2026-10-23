@@ -5,9 +5,8 @@
 /// widgets. What must happen outside (save the plan, leave the app) comes back
 /// as [FlowEffect]s for the controller to carry out.
 ///
-/// WP1a builds Start and Plan for real. The block and the closing step are
-/// placeholders that WP1b replaces; the re-entry card, pause and re-asks are
-/// later work packages and are not modelled yet.
+/// Start, Plan, the block and the closing step are modelled; the re-entry
+/// card, pause and re-asks are later work packages and are not modelled yet.
 library;
 
 import 'plan.dart';
@@ -54,10 +53,6 @@ class BlockFinished extends FlowEvent {
   const BlockFinished();
 }
 
-class ClosingDone extends FlowEvent {
-  const ClosingDone();
-}
-
 class SentenceSaved extends FlowEvent {
   const SentenceSaved(this.text);
   final String text;
@@ -90,7 +85,7 @@ class SaveLastPlan extends FlowEffect {
   final String text;
 }
 
-/// Write one Ledger entry (FR-LED-01). STUB: nothing emits it yet.
+/// Write one Ledger entry (FR-LED-01), with the plan in force as its snapshot.
 class SaveEntry extends FlowEffect {
   const SaveEntry(this.text, this.planSnapshot);
   final String text;
@@ -144,7 +139,9 @@ class SessionFlow {
         };
       case ScreenId.closing:
         return switch (e) {
-          ClosingDone() => to(ScreenId.start),
+          SentenceSaved(:final text) => _save(s, text),
+          // Neither writes anything: no record, no flag, no counter (DR-06).
+          NothingComesToMind() || ClosingSkipped() => to(ScreenId.start),
           Exit() => to(ScreenId.start),
           _ => stay(),
         };
@@ -154,6 +151,22 @@ class SessionFlow {
           _ => stay(),
         };
     }
+  }
+
+  /// FR-CLS-02: only text is an answer. Empty text stays on the step, where
+  /// the person can use "nothing comes to mind" or skip.
+  static FlowStep _save(FlowState s, String raw) {
+    final text = PlanRules.sanitize(raw);
+    if (text.isEmpty) return FlowStep(s, s);
+    return FlowStep(
+      s,
+      FlowState(
+        screen: ScreenId.start,
+        planText: s.planText,
+        savedText: text,
+      ),
+      [SaveEntry(text, s.planText)],
+    );
   }
 
   static FlowStep _confirm(FlowState s, String raw) {

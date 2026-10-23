@@ -1,16 +1,32 @@
 import '../domain/ledger_entry.dart';
 import 'v4_store.dart';
 
-/// STUB (WP1b tests-first): throws until the implementation lands.
+/// DR-01: the Ledger as one versioned, atomically written record under the
+/// `align4.` namespace. The whole list is rewritten on each add, which keeps the
+/// write atomic and is small: one sentence per session.
 class V4LedgerStore implements LedgerStore {
   V4LedgerStore(this._store);
 
-  // ignore: unused_field
+  static const _name = 'ledger';
+
   final V4Store _store;
 
   @override
-  Future<List<LedgerEntry>> load() => throw UnimplementedError('load');
+  Future<List<LedgerEntry>> load() async {
+    final raw = _store.read(_name)?['entries'];
+    if (raw is! List) return [];
+    return [
+      for (final item in raw)
+        if (item is Map<String, dynamic>)
+          if (LedgerEntry.fromJson(item) case final entry?) entry,
+    ];
+  }
 
   @override
-  Future<void> add(LedgerEntry entry) => throw UnimplementedError('add');
+  Future<void> add(LedgerEntry entry) async {
+    final all = [...await load(), entry];
+    await _store.write(_name, {
+      'entries': [for (final e in all) e.toJson()],
+    });
+  }
 }

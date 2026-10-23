@@ -235,10 +235,10 @@ const legacyIdentifierViolators = <String>{
 const legacyIdentifierCeiling = 1;
 
 /// Legacy files that `lib/main.dart` still reaches through the new code,
-/// because the new code reuses them: the theme and its Mood, the settings
+/// because the new code reuses them: the theme, the settings
 /// reader and its review pace, the audio service, the quiet background and the
 /// press effect. Everything else in the legacy tree must be unreachable
-/// (WP1a). WP1b removes `session.dart` with Mood; the rest go as their users
+/// (WP1a). `session.dart` left the list in WP1b with Mood; the rest go as their users
 /// are replaced. A file listed here that is no longer reachable must be removed
 /// from the list.
 const legacyReachableAllowed = <String>{
@@ -246,11 +246,10 @@ const legacyReachableAllowed = <String>{
   'lib/core/haptics.dart',
   'lib/core/motion.dart',
   'lib/core/review.dart',
-  'lib/core/session.dart',
   'lib/core/settings.dart',
   'lib/core/theme.dart',
   'lib/ui/fx/atmosphere.dart',
   'lib/ui/fx/effects.dart',
 };
 
-const legacyReachableCeiling = 9;
+const legacyReachableCeiling = 8;

@@ -6,7 +6,6 @@ import 'package:flutter/scheduler.dart';
 import '../core/haptics.dart';
 import '../core/protocol.dart';
 import '../core/recents.dart';
-import '../core/session.dart';
 import '../core/settings.dart';
 import '../core/motion.dart';
 import '../core/phase_guide.dart';
@@ -53,7 +52,6 @@ class ProtocolRunner extends StatefulWidget {
     required this.settings,
     required this.recents,
     required this.haptics,
-    required this.mood,
     required this.onCommitted,
     required this.onSwitchToReset,
     required this.onLeave,
@@ -70,7 +68,6 @@ class ProtocolRunner extends StatefulWidget {
   final Settings settings;
   final Recents recents;
   final Haptics haptics;
-  final Mood mood;
   final Future<void> Function(Intention) onCommitted;
   final VoidCallback onSwitchToReset;
 
@@ -175,9 +172,7 @@ class _ProtocolRunnerState extends State<ProtocolRunner>
 
   bool get _isIntentionSlot => _slot.drillId == DrillIds.intention;
 
-  Palette get _palette => widget.protocol.track == Track.sport
-      ? Palette.sport
-      : Palette.of(widget.mood);
+  Palette get _palette => Palette.neutral;
 
   /// How loud the room should be for the drill that is running. The breathing
   /// slots sit at zero; the reaction drills lift the background a little. It is
@@ -323,12 +318,7 @@ class _ProtocolRunnerState extends State<ProtocolRunner>
 
     switch (slot.drillId) {
       case DrillIds.breathPacer:
-        _pacer ??= BreathPacer(
-          slot.param<int>('exhaleMs', 6000) > slot.param<int>('inhaleMs', 4000)
-              ? Mood.buzzing
-              : Mood.foggy,
-          windowMs: slot.ms,
-        );
+        _pacer ??= BreathPacer(windowMs: slot.ms);
         _scorer ??= TapScorer(_pacer!);
         return GroundingView(
           key: key,
@@ -355,7 +345,6 @@ class _ProtocolRunnerState extends State<ProtocolRunner>
         return ActivationView(
           key: key,
           palette: palette,
-          mood: widget.mood,
           startSpan: _scorer?.startingSpan() ?? sc.level,
           haptics: widget.haptics,
           phaseElapsedMs: () => _slotElapsed,

@@ -223,6 +223,7 @@ WP3 and WP6 can run in either order after WP1b. WP8 stays optional; the owner de
 - **Implements:** RC-01, RC-02, RC-03, RC-04, RC-05, RC-06, RC-07, RC-08; NFR-REL-01 (first run, round R3); NFR-PRV-01, NFR-PRV-02, NFR-PRV-03; the moderated measurements (round R3) of NFR-N01, NFR-N03, NFR-N04, NFR-N05, NFR-N06, NFR-N07, NFR-N08, NFR-N09, NFR-N10, NFR-N13 (new metrics take their first measurement in R1/R2, per `50-test-plan.md` part J); NFR-I18N-03 (open question recorded); OD-06, OD-08.
 - **Files likely touched:** `docs/RELEASE_CHECKLIST.md` (new), `STORE_LISTING.md`, the Android manifest (backup setting) and build configuration, the R3 round record in `docs/research/`.
 - **Tests first:** the manifest allowlist test (final), copy-lint on the listing, the checklist completeness test.
+- **Gate note (WP1b ruling, NFR-REL-01):** run `flutter build apk --release` immediately before the gate and re-run `test/manifest_test.dart`. It checks the release merged manifest for INTERNET and any unrecorded permission, and prints "release manifest not checked" when no release build exists; that message fails the gate.
 - **Removes:** whatever the first round shows is not needed (recorded, not assumed).
 - **Risk:** The legal questions (OQ-004..OQ-009) are open; the round needs testers and the owner; no code is written beyond configuration.
 - **Done:** the checklist is complete or has recorded waivers; round R3 results are in `docs/`; the release is tagged.

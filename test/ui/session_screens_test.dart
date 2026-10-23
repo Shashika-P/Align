@@ -393,7 +393,7 @@ void main() {
     });
   });
 
-  group('the full session, SC-01 on the placeholders', () {
+  group('the full session, SC-01', () {
     testWidgets('Start, Plan, block, closing, Start, with a cue per change',
         (tester) async {
       await boot(tester);

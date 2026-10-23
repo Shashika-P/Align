@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import 'session.dart';
 
 /// The palette.
 ///
@@ -60,39 +59,6 @@ class Palette {
   static const _textDim = Color(0xFF8B929B);
   static const _grid = Color(0xFF1A1F27);
 
-  /// Cool teal, and a deep sea-green aurora behind it. Down-regulating.
-  static const buzzing = Palette(
-    background: _bg,
-    backgroundLift: _bgLift,
-    surface: _surface,
-    stroke: _stroke,
-    accent: Color(0xFF64C6BC),
-    accentDim: Color(0xFF2C5B58),
-    aurora: Color(0xFF2E6E8E),
-    text: _text,
-    textDim: _textDim,
-    grid: _grid,
-  );
-
-  /// Warm amber over a gold-brown aurora. Mildly activating.
-  ///
-  /// Amber, never red. The distinction is measured rather than eyeballed:
-  /// `craft_test.dart` computes the hue of every accent and fails anything
-  /// under 25°. The first draft of this aurora sat at 15° — rust, which reads
-  /// as red at a glance on an OLED panel at night.
-  static const foggy = Palette(
-    background: _bg,
-    backgroundLift: Color(0xFF15130F),
-    surface: Color(0xFF1A1712),
-    stroke: Color(0xFF2A2419),
-    accent: Color(0xFFE5A85C),
-    accentDim: Color(0xFF6B4E2A),
-    aurora: Color(0xFF7A5F30),
-    text: _text,
-    textDim: _textDim,
-    grid: Color(0xFF201C15),
-  );
-
   /// Before the protocol has an opinion, and after it has finished having one.
   static const neutral = Palette(
     background: _bg,
@@ -106,23 +72,6 @@ class Palette {
     textDim: _textDim,
     grid: _grid,
   );
-
-  /// The sport track. A colder, harder blue — the one palette in the app that
-  /// is allowed to feel like it is about to start.
-  static const sport = Palette(
-    background: Color(0xFF080A0E),
-    backgroundLift: Color(0xFF0E141C),
-    surface: Color(0xFF121A24),
-    stroke: Color(0xFF1E2A38),
-    accent: Color(0xFF5FA8E0),
-    accentDim: Color(0xFF27455F),
-    aurora: Color(0xFF3E5FA8),
-    text: _text,
-    textDim: Color(0xFF8892A0),
-    grid: Color(0xFF161E29),
-  );
-
-  static Palette of(Mood mood) => mood == Mood.buzzing ? buzzing : foggy;
 
   @override
   bool operator ==(Object other) =>

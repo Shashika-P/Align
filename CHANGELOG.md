@@ -1,5 +1,37 @@
 # Changelog
 
+## Unreleased - SRS WP1b: the first session, start to finish
+
+A person can now confirm a first move, study in a locked block, write one
+sentence (or choose "nothing comes to mind", or skip) and see it saved. Version
+stays 7.0.0+14.
+
+**Added.** The block as timestamp arithmetic (`domain/block_timer.dart`: end =
+start + the profile's block length, refreshed by a `Ticker`, no tick counting);
+the closing step with one field, save, "nothing comes to mind", skip and an exit;
+the v4 Ledger entry (`domain/ledger_entry.dart`, DR-01 field for field, rung 1 as
+data only) and its store on `V4Store`; a one-time "Saved on this device" note on
+Start. A killed app loses the block and opens on Start with no record. Skip and
+"nothing comes to mind" write nothing.
+
+**Owner rulings (after WP1a).**
+- Manifest: `WAKE_LOCK`, `ACCESS_NETWORK_STATE` and `FOREGROUND_SERVICE` (added
+  by `androidx.work`, which arrives through `home_widget` -> `glance-appwidget`)
+  are removed with `tools:node="remove"`. `RECEIVE_BOOT_COMPLETED` is declared
+  and allowlisted because the WP6 reminder must survive a reboot.
+- **Waiver, `http` (via `audioplayers`):** waived for v1. The guarantee is no
+  `INTERNET` in the release manifest, which `manifest_test.dart` now checks on the
+  release merged manifest (and always on the source manifest). Revisit only if
+  Play review or trust demands it.
+- Build: `kotlin.incremental=false` in `android/gradle.properties` fixes the
+  cross-drive Kotlin failure.
+
+**Removed.** The `Mood` type (buzzing, foggy) and its keying, replaced by one
+fixed `Pacing` set; the buzzing, foggy and sport palettes and `Palette.of`
+(RMV-16); the block and closing placeholder screens and `ClosingDone`;
+`session.dart` from the reachable-legacy list. Legacy screens are untouched
+(aurora, grain and vignette stay: OD-13 is open).
+
 ## Unreleased - SRS WP1a: skeleton and enforcement
 
 The v4 architecture is built next to the legacy code, and the rules that were

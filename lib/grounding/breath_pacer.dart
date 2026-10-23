@@ -12,13 +12,12 @@ class BreathPacer {
   /// [windowMs] is how long this breathing slot runs. It defaults to the
   /// original 60-second Phase 1, but protocols now declare their own slot
   /// lengths, and the tap targets have to stop when the slot does.
-  BreathPacer(this.mood, {int? windowMs})
+  BreathPacer({int? windowMs})
     : windowMs = windowMs ?? ProtocolTiming.groundingMs;
 
-  final Mood mood;
   final int windowMs;
 
-  int get cycleMs => mood.cycleMs;
+  int get cycleMs => Pacing.cycleMs;
 
   /// Number of complete breath cycles inside this slot.
   int get cycleCount => windowMs ~/ cycleMs;
@@ -27,16 +26,16 @@ class BreathPacer {
   double valueAt(int elapsedMs) {
     if (elapsedMs < 0) return 0;
     final t = elapsedMs % cycleMs;
-    if (t < mood.inhaleMs) {
-      final p = t / mood.inhaleMs;
+    if (t < Pacing.inhaleMs) {
+      final p = t / Pacing.inhaleMs;
       return 0.5 - 0.5 * math.cos(math.pi * p); // 0 → 1
     }
-    final p = (t - mood.inhaleMs) / mood.exhaleMs;
+    final p = (t - Pacing.inhaleMs) / Pacing.exhaleMs;
     return 0.5 + 0.5 * math.cos(math.pi * p); // 1 → 0
   }
 
   /// True while the breath is filling.
-  bool isInhaling(int elapsedMs) => (elapsedMs % cycleMs) < mood.inhaleMs;
+  bool isInhaling(int elapsedMs) => (elapsedMs % cycleMs) < Pacing.inhaleMs;
 
   /// Every moment the user is meant to tap: the top of each inhale and the
   /// bottom of each exhale. Twelve taps across six cycles.
@@ -44,7 +43,7 @@ class BreathPacer {
     final targets = <int>[];
     for (var i = 0; i < cycleCount; i++) {
       final base = i * cycleMs;
-      targets.add(base + mood.inhaleMs); // peak
+      targets.add(base + Pacing.inhaleMs); // peak
       final trough = base + cycleMs;
       if (trough <= windowMs) targets.add(trough);
     }

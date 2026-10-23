@@ -1,12 +1,13 @@
 import 'dart:async';
 
 import 'age_profile.dart';
+import 'block_timer.dart';
 import 'clock.dart';
 import 'cue_ports.dart';
 import 'cue_table.dart';
-import 'block_timer.dart';
 import 'ledger_entry.dart';
 import 'plan.dart';
+import 'screen_spec.dart';
 import 'session_flow.dart';
 
 /// Runs the session: applies events to the state machine, carries out its
@@ -34,7 +35,6 @@ class SessionController {
         _onLeaveApp = onLeaveApp;
 
   final PlanStore _plans;
-  // ignore: unused_field
   final LedgerStore _ledger;
   final Clock _clock;
   final AudioPort _audio;
@@ -47,6 +47,7 @@ class SessionController {
   final AgeProfile profile;
 
   FlowState _state = FlowState.initial();
+  BlockTimer? _block;
   LastPlan? _lastPlan;
   final _out = StreamController<FlowState>.broadcast();
 
@@ -68,13 +69,22 @@ class SessionController {
   Future<void> nothingComesToMind() => _dispatch(const NothingComesToMind());
   Future<void> skipClosing() => _dispatch(const ClosingSkipped());
 
-  /// STUB: the block in progress, or null outside the block.
-  BlockTimer? get blockTimer => throw UnimplementedError('blockTimer');
+  /// The block in progress, or null outside the block. In memory only: a
+  /// killed app loses the block and opens on Start with no record.
+  BlockTimer? get blockTimer => _block;
 
-  /// STUB: ends the block when the clock says it is over.
-  Future<void> checkBlock() => throw UnimplementedError('checkBlock');
+  /// The clock's reading, for screens that draw progress.
+  int nowMillis() => _clock.nowMillis();
 
-  Future<void> closingDone() => _dispatch(const ClosingDone());
+  /// Ends the block when the clock says it is over. The screen calls this on
+  /// each refresh; how often it does is of no consequence, because the answer
+  /// comes from the clock and not from a count of calls.
+  Future<void> checkBlock() async {
+    final block = _block;
+    if (_state.screen != ScreenId.block || block == null) return;
+    if (block.isOver(_clock.nowMillis())) await finishBlock();
+  }
+
   Future<void> openSettings() => _dispatch(const OpenSettings());
   Future<void> exit() => _dispatch(const Exit());
 
@@ -88,8 +98,14 @@ class SessionController {
           final plan = LastPlan(text, _clock.nowMillis());
           await _plans.save(plan);
           _lastPlan = plan;
-        case SaveEntry():
-          throw UnimplementedError('SaveEntry');
+        case SaveEntry(:final text, :final planSnapshot):
+          await _ledger.add(
+            LedgerEntry.create(
+              createdAtMs: _clock.nowMillis(),
+              text: text,
+              planSnapshot: planSnapshot,
+            ),
+          );
         case LeaveApp():
           _onLeaveApp();
       }
@@ -97,6 +113,12 @@ class SessionController {
 
     _state = step.state;
     if (step.changed) {
+      _block = step.state.screen == ScreenId.block
+          ? BlockTimer.start(
+              startMs: _clock.nowMillis(),
+              minutes: profile.blockMinutes,
+            )
+          : null;
       final cue = CueTable.forTransition(before.screen, step.state.screen);
       if (cue != null) {
         _audio.play(cue.sound);

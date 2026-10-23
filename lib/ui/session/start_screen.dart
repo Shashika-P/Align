@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/copy.dart';
+import '../../core/theme.dart';
 import '../../domain/session_controller.dart';
 import 'session_chrome.dart';
 import 'spec_control.dart';
@@ -12,10 +13,14 @@ class StartScreen extends StatelessWidget {
     super.key,
     required this.controller,
     required this.reduceMotion,
+    this.savedText,
   });
 
   final SessionController controller;
   final bool reduceMotion;
+
+  /// The sentence just saved, shown once so the person sees it was kept.
+  final String? savedText;
 
   @override
   Widget build(BuildContext context) {
@@ -28,6 +33,21 @@ class StartScreen extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
+                if (savedText != null) ...[
+                  Text(
+                    savedText!,
+                    style: Theme.of(context).textTheme.titleLarge,
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    Copy.startSaved.text,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: Palette.neutral.textDim,
+                        ),
+                  ),
+                  const SizedBox(height: 40),
+                ],
                 SpecControl(
                   id: 'start.begin',
                   child: PrimaryButton(

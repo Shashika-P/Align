@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import '../../domain/screen_spec.dart';
 import '../../domain/session_controller.dart';
 import '../../domain/session_flow.dart';
-import 'block_placeholder.dart';
-import 'closing_placeholder.dart';
+import 'block_screen.dart';
+import 'closing_screen.dart';
 import 'plan_screen.dart';
 import 'settings_placeholder.dart';
 import 'start_screen.dart';
@@ -42,6 +42,7 @@ class SessionHost extends StatelessWidget {
           child: switch (state.screen) {
             ScreenId.start => StartScreen(
                 controller: controller,
+                savedText: state.savedText,
                 reduceMotion: reduceMotion,
               ),
             ScreenId.plan => PlanScreen(
@@ -49,11 +50,11 @@ class SessionHost extends StatelessWidget {
                 prefill: state.planText,
                 reduceMotion: reduceMotion,
               ),
-            ScreenId.block => BlockPlaceholder(
+            ScreenId.block => BlockScreen(
                 controller: controller,
                 reduceMotion: reduceMotion,
               ),
-            ScreenId.closing => ClosingPlaceholder(
+            ScreenId.closing => ClosingScreen(
                 controller: controller,
                 reduceMotion: reduceMotion,
               ),

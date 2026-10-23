@@ -67,7 +67,7 @@ void main() {
 
   group('the palette keeps its own rules', () {
     test('never pure white on pure black', () {
-      for (final p in [Palette.buzzing, Palette.foggy, Palette.neutral, Palette.sport]) {
+      for (final p in [Palette.neutral]) {
         expect(p.text, isNot(const Color(0xFFFFFFFF)));
         expect(p.background, isNot(const Color(0xFF000000)));
       }
@@ -93,7 +93,7 @@ void main() {
         return h < 0 ? h + 360 : h;
       }
 
-      for (final p in [Palette.buzzing, Palette.foggy, Palette.neutral, Palette.sport]) {
+      for (final p in [Palette.neutral]) {
         for (final c in [p.accent, p.aurora, p.accentDim]) {
           final h = hue(c);
           final saturated = ([c.r, c.g, c.b].reduce((a, b) => a > b ? a : b) -
@@ -110,13 +110,13 @@ void main() {
     });
 
     test('the aurora is a different hue from the accent, or it collapses', () {
-      for (final p in [Palette.buzzing, Palette.foggy, Palette.sport]) {
+      for (final p in [Palette.neutral]) {
         expect(p.aurora, isNot(p.accent));
       }
     });
 
     test('every palette has a lift, so no screen is one flat value', () {
-      for (final p in [Palette.buzzing, Palette.foggy, Palette.neutral, Palette.sport]) {
+      for (final p in [Palette.neutral]) {
         expect(p.backgroundLift, isNot(p.background));
       }
     });

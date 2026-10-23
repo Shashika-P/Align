@@ -46,7 +46,6 @@ class CorsiTrial {
 class CorsiEngine {
   CorsiEngine({
     required int startSpan,
-    required this.mood,
     Random? random,
     int? closingAtMs,
   }) : _random = random ?? Random(),
@@ -70,7 +69,6 @@ class CorsiEngine {
   static const int minSpan = 2;
 
   final Random _random;
-  final Mood mood;
   final int _startSpan;
 
   int _span;
@@ -98,7 +96,7 @@ class CorsiEngine {
   /// How long a trial at [span] takes to reveal, in ms. The UI uses this to
   /// decide whether another trial fits before the closing window.
   int revealDurationMs(int span) =>
-      span * (mood.revealCellMs + mood.revealGapMs) + 400;
+      span * (Pacing.revealCellMs + Pacing.revealGapMs) + 400;
 
   /// A rough allowance for reveal plus recall, used for scheduling.
   int estimatedTrialMs(int span) => revealDurationMs(span) + span * 900 + 700;

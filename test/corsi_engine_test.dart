@@ -21,7 +21,6 @@ void main() {
     test('cells are distinct within a trial', () {
       final e = CorsiEngine(
         startSpan: 4,
-        mood: Mood.buzzing,
         random: Random(7),
       );
       for (var i = 0; i < 200; i++) {
@@ -35,7 +34,6 @@ void main() {
         () {
       final e = CorsiEngine(
         startSpan: 4,
-        mood: Mood.buzzing,
         random: Random(11),
       );
       for (var i = 0; i < 300; i++) {
@@ -54,7 +52,6 @@ void main() {
     test('span never exceeds 6 no matter how well it goes', () {
       final e = CorsiEngine(
         startSpan: 4,
-        mood: Mood.buzzing,
         random: Random(3),
       );
       for (var i = 0; i < 50; i++) {
@@ -68,7 +65,6 @@ void main() {
     test('span never exceeds max(startSpan, peak + 1)', () {
       final e = CorsiEngine(
         startSpan: 3,
-        mood: Mood.foggy,
         random: Random(5),
       );
       final rng = Random(99);
@@ -86,7 +82,6 @@ void main() {
     test('a first miss replays the identical sequence and costs nothing', () {
       final e = CorsiEngine(
         startSpan: 4,
-        mood: Mood.buzzing,
         random: Random(13),
       );
       final t = e.nextTrial(0);
@@ -100,7 +95,6 @@ void main() {
     test('a second miss latches the ceiling and that span never returns', () {
       final e = CorsiEngine(
         startSpan: 4,
-        mood: Mood.buzzing,
         random: Random(17),
       );
       e.nextTrial(0);
@@ -123,7 +117,6 @@ void main() {
     test('span never drops below the floor even on a very bad run', () {
       final e = CorsiEngine(
         startSpan: 3,
-        mood: Mood.foggy,
         random: Random(23),
       );
       for (var i = 0; i < 60; i++) {
@@ -139,7 +132,6 @@ void main() {
       for (var seed = 0; seed < 40; seed++) {
         final e = CorsiEngine(
           startSpan: seed.isEven ? 3 : 4,
-          mood: Mood.buzzing,
           random: Random(seed),
         );
         final rng = Random(seed + 500);
@@ -165,7 +157,6 @@ void main() {
     test('the closing trial cannot move the ladder or ask for another', () {
       final e = CorsiEngine(
         startSpan: 4,
-        mood: Mood.buzzing,
         random: Random(31),
       );
       e.nextTrial(0);
@@ -185,7 +176,6 @@ void main() {
     test('closing is issued exactly once', () {
       final e = CorsiEngine(
         startSpan: 3,
-        mood: Mood.foggy,
         random: Random(37),
       );
       final a = e.nextTrial(ProtocolTiming.closingTrialStartMs);
@@ -196,7 +186,7 @@ void main() {
   });
 
   test('trials fit inside the 90-second phase with room for the closer', () {
-    final e = CorsiEngine(startSpan: 4, mood: Mood.buzzing, random: Random(2));
+    final e = CorsiEngine(startSpan: 4, random: Random(2));
     var t = 0;
     var count = 0;
     while (e.hasRoomForTrial(t)) {

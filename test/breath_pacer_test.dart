@@ -6,31 +6,27 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   group('breath curve', () {
     test('buzzing is exhale-dominant at 6 breaths per minute', () {
-      final p = BreathPacer(Mood.buzzing);
-      expect(Mood.buzzing.inhaleMs, 4000);
-      expect(Mood.buzzing.exhaleMs, 6000);
+      final p = BreathPacer();
+      expect(Pacing.inhaleMs, 4000);
+      expect(Pacing.exhaleMs, 6000);
       expect(p.cycleMs, 10000);
       expect(p.cycleCount, 6, reason: '6 cycles in 60 s = 6 breaths/min');
       expect(
-        Mood.buzzing.exhaleMs > Mood.buzzing.inhaleMs,
+        Pacing.exhaleMs > Pacing.inhaleMs,
         isTrue,
         reason: 'lengthened exhale is the down-regulating half',
       );
     });
 
-    test('foggy is even, not calming', () {
-      expect(Mood.foggy.inhaleMs, Mood.foggy.exhaleMs);
-    });
-
     test('starts and ends a cycle at zero, peaks at the turn', () {
-      final p = BreathPacer(Mood.buzzing);
+      final p = BreathPacer();
       expect(p.valueAt(0), closeTo(0, 1e-9));
       expect(p.valueAt(4000), closeTo(1, 1e-9));
       expect(p.valueAt(10000), closeTo(0, 1e-9));
     });
 
     test('rises monotonically through the inhale (no overshoot)', () {
-      final p = BreathPacer(Mood.buzzing);
+      final p = BreathPacer();
       var last = -1.0;
       for (var t = 0; t <= 4000; t += 50) {
         final v = p.valueAt(t);
@@ -41,7 +37,7 @@ void main() {
     });
 
     test('falls monotonically through the exhale', () {
-      final p = BreathPacer(Mood.buzzing);
+      final p = BreathPacer();
       var last = 2.0;
       for (var t = 4000; t <= 10000; t += 50) {
         final v = p.valueAt(t);
@@ -52,7 +48,7 @@ void main() {
     });
 
     test('twelve tap targets, none past the end of the phase', () {
-      final p = BreathPacer(Mood.buzzing);
+      final p = BreathPacer();
       final targets = p.tapTargets();
       expect(targets.length, 12);
       expect(targets.every((t) => t <= ProtocolTiming.groundingMs), isTrue);
@@ -62,7 +58,7 @@ void main() {
 
   group('tap scorer sets the Phase 2 entry point and nothing else', () {
     test('steady tracking earns span 4', () {
-      final p = BreathPacer(Mood.buzzing);
+      final p = BreathPacer();
       final s = TapScorer(p);
       for (final t in p.tapTargets()) {
         s.registerTap(t + 90); // consistently a touch late
@@ -72,7 +68,7 @@ void main() {
     });
 
     test('a consistent offset is not treated as scattered', () {
-      final p = BreathPacer(Mood.buzzing);
+      final p = BreathPacer();
       final s = TapScorer(p);
       for (final t in p.tapTargets()) {
         s.registerTap(t - 300); // always early by the same amount
@@ -81,7 +77,7 @@ void main() {
     });
 
     test('scattered tapping starts gentler', () {
-      final p = BreathPacer(Mood.buzzing);
+      final p = BreathPacer();
       final s = TapScorer(p);
       final offsets = [-1400, 900, -1100, 1500, -800, 1300, -1600, 700];
       for (var i = 0; i < offsets.length; i++) {
@@ -91,7 +87,7 @@ void main() {
     });
 
     test('barely participating starts gentlest, never harder', () {
-      final p = BreathPacer(Mood.buzzing);
+      final p = BreathPacer();
       final s = TapScorer(p)..registerTap(4000);
       expect(s.startingSpan(), 3);
     });

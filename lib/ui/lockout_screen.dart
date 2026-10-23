@@ -5,7 +5,6 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
 import '../core/haptics.dart';
-import '../core/session.dart';
 import '../core/first_moves.dart';
 import '../core/session_plan.dart';
 import '../core/session_shape.dart';
@@ -71,7 +70,7 @@ class _LockoutScreenState extends State<LockoutScreen>
   static const int _sentenceMs = 4500;
   static const int _maxReentries = 2;
 
-  final BreathPacer _pacer = BreathPacer(Mood.buzzing, windowMs: _breatheMs);
+  final BreathPacer _pacer = BreathPacer(windowMs: _breatheMs);
   final Stopwatch _reentryClock = Stopwatch();
   final List<Timer> _timers = [];
   Ticker? _ticker;
@@ -309,7 +308,7 @@ class _LockoutScreenState extends State<LockoutScreen>
           child: CustomPaint(
             painter: BreathPainter(
               value: _pacer.valueAt(ms),
-              palette: Palette.buzzing,
+              palette: Palette.neutral,
               reduceMotion: widget.settings.reduceMotion,
               ripples: const [],
             ),
@@ -445,7 +444,7 @@ class _LockoutScreenState extends State<LockoutScreen>
                     child: Text(
                       S.reentryOffer,
                       style: t.titleLarge?.copyWith(
-                        color: Palette.buzzing.accent,
+                        color: Palette.neutral.accent,
                       ),
                     ),
                   ),
@@ -562,7 +561,7 @@ class _LockoutScreenState extends State<LockoutScreen>
                 padding: const EdgeInsets.symmetric(vertical: 10),
                 child: Text(
                   S.openDone,
-                  style: t.titleLarge?.copyWith(color: Palette.buzzing.accent),
+                  style: t.titleLarge?.copyWith(color: Palette.neutral.accent),
                 ),
               ),
             ),

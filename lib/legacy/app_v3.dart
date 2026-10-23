@@ -12,7 +12,6 @@ import '../core/intent_router.dart';
 import '../core/ledger.dart';
 import '../core/protocol.dart';
 import '../core/recents.dart';
-import '../core/session.dart';
 import '../core/settings.dart';
 import '../core/theme.dart';
 import '../handoff/intention.dart';
@@ -144,7 +143,6 @@ class _AlignRootState extends State<AlignRoot> {
   /// Asking somebody to introspect at the moment introspection is what they are
   /// trying to escape was never going to produce a better answer than watching
   /// their thumb.
-  static const Mood _mood = Mood.buzzing;
 
   /// What the person typed on the way in, if anything. Held for one protocol
   /// and handed to the hand-off; never persisted, because a target is about
@@ -372,7 +370,6 @@ class _AlignRootState extends State<AlignRoot> {
           settings: widget.settings,
           recents: widget.recents,
           haptics: _haptics,
-          mood: _mood,
           onCommitted: _commit,
           onSwitchToReset: _switchToReset,
           onLeave: () => setState(() => _stage = _Stage.start),

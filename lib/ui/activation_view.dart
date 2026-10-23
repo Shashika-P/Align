@@ -21,7 +21,6 @@ class ActivationView extends StatefulWidget {
   const ActivationView({
     super.key,
     required this.palette,
-    required this.mood,
     required this.startSpan,
     required this.haptics,
     required this.phaseElapsedMs,
@@ -30,7 +29,6 @@ class ActivationView extends StatefulWidget {
   });
 
   final Palette palette;
-  final Mood mood;
   final int startSpan;
   final Haptics haptics;
   final int Function() phaseElapsedMs;
@@ -47,7 +45,6 @@ class ActivationView extends StatefulWidget {
 class _ActivationViewState extends State<ActivationView> {
   late final CorsiEngine _engine = CorsiEngine(
     startSpan: widget.startSpan,
-    mood: widget.mood,
     closingAtMs: widget.slotMs - ProtocolTiming.closingTrialMs,
   );
 
@@ -98,8 +95,8 @@ class _ActivationViewState extends State<ActivationView> {
       _message = message;
     });
 
-    final on = widget.mood.revealCellMs;
-    final gap = widget.mood.revealGapMs;
+    const on = Pacing.revealCellMs;
+    const gap = Pacing.revealGapMs;
     var t = 350;
     for (var i = 0; i < trial.cells.length; i++) {
       _after(t, () {

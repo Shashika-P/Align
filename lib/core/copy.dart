@@ -81,7 +81,7 @@ class Copy {
     PsTag.ps03,
   );
 
-  // Block (placeholder until WP1b)
+  // Block
   static const blockStatement = CopyEntry(
     'block.statement',
     'This app locks only itself. It does not block other apps.',
@@ -90,8 +90,7 @@ class Copy {
   static const blockFinish = CopyEntry('block.finish', 'Finish', PsTag.label);
   static const blockExit = CopyEntry('block.exit', 'Exit', PsTag.label);
 
-  // Closing (placeholder until WP1b)
-  static const closingDone = CopyEntry('closing.done', 'Done', PsTag.label);
+  // Closing
   static const closingExit = CopyEntry('closing.exit', 'Back', PsTag.label);
   static const closingPrompt = CopyEntry(
     'closing.prompt',
@@ -135,7 +134,6 @@ class Copy {
     blockStatement,
     blockFinish,
     blockExit,
-    closingDone,
     closingExit,
     closingPrompt,
     closingSave,

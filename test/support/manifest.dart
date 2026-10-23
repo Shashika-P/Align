@@ -24,15 +24,18 @@ const removedPermissions = <String>{
   'android.permission.FOREGROUND_SERVICE',
 };
 
-/// Permissions the merged release manifest carries, measured once in WP1a from
-/// the debug build's manifest-merger report (docs/UX_BASELINE.md, addendum).
-/// The app asks for the first; the rest are added by plugin dependencies:
-/// `VIBRATE` by flutter_local_notifications, and `WAKE_LOCK`,
-/// `ACCESS_NETWORK_STATE`, `RECEIVE_BOOT_COMPLETED`, `FOREGROUND_SERVICE` by
-/// androidx.work. None of those four is INTERNET, and none lets the app reach a
-/// network or touch another app, but each is an addition beyond the v7 source
-/// manifest: **owner decision pending** (EI-06 says any addition needs one).
-/// The last entry is androidx.core's own-package signature permission.
+/// Permissions the merged release manifest carries, measured from the release
+/// build's merged manifest in WP1b (`flutter build apk --release`). The app asks
+/// for POST_NOTIFICATIONS and RECEIVE_BOOT_COMPLETED itself; `VIBRATE` comes
+/// from flutter_local_notifications. The last entry is androidx.core's
+/// own-package signature permission.
+///
+/// `androidx.work` arrives through `home_widget` -> `androidx.glance:glance-
+/// appwidget:1.0.0` -> `androidx.glance:glance` -> `work-runtime-ktx:2.7.1`
+/// (Gradle dependencyInsight, WP1b). It would add WAKE_LOCK,
+/// ACCESS_NETWORK_STATE and FOREGROUND_SERVICE; the source manifest removes
+/// those three with `tools:node="remove"`, and the merger report lists them as
+/// REJECTED. None is INTERNET.
 const mergedManifestPermissions = <String>{
   'android.permission.POST_NOTIFICATIONS',
   'android.permission.VIBRATE',

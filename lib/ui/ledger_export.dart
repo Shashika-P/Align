@@ -96,7 +96,7 @@ class LedgerCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const palette = Palette.buzzing;
+    const palette = Palette.neutral;
     final shown = entries.take(maxFrames).toList();
 
     return SizedBox(

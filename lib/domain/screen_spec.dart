@@ -17,7 +17,6 @@ enum FlowEventKind {
   planConfirmed,
   planSkipped,
   blockFinished,
-  closingDone,
   sentenceSaved,
   nothingComesToMind,
   closingSkipped,
@@ -158,7 +157,7 @@ class ScreenSpecs {
     ),
     ScreenId.block: ScreenSpec(
       id: ScreenId.block,
-      widget: 'BlockPlaceholder',
+      widget: 'BlockScreen',
       inputs: [
         InputSpec(
           'block.finish',
@@ -171,14 +170,28 @@ class ScreenSpecs {
     ),
     ScreenId.closing: ScreenSpec(
       id: ScreenId.closing,
-      widget: 'ClosingPlaceholder',
+      widget: 'ClosingScreen',
       inputs: [
-        // Stands in for R2 until WP1b builds the closing question.
+        InputSpec('closing.field', InputKind.text),
+        // R2. Saving needs text, so a person who writes nothing is not made to
+        // save anything: "nothing comes to mind" and skip are always there.
         InputSpec(
-          'closing.done',
+          'closing.save',
           InputKind.button,
-          fires: FlowEventKind.closingDone,
+          fires: FlowEventKind.sentenceSaved,
           required: true,
+          primary: true,
+        ),
+        InputSpec(
+          'closing.nothing',
+          InputKind.button,
+          fires: FlowEventKind.nothingComesToMind,
+        ),
+        InputSpec(
+          'closing.skip',
+          InputKind.link,
+          fires: FlowEventKind.closingSkipped,
+          skippable: true,
         ),
       ],
       exits: [ExitSpec('closing.exit', ExitKind.control)],
