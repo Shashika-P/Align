@@ -7,11 +7,28 @@ const allowedPermissions = <String>{
   'android.permission.POST_NOTIFICATIONS',
 };
 
-/// Permissions the merged manifest (app plus plugins) requests, measured once
-/// in WP1a from a debug build. See docs/UX_BASELINE.md, addendum.
+/// Permissions the merged release manifest carries, measured once in WP1a from
+/// the debug build's manifest-merger report (docs/UX_BASELINE.md, addendum).
+/// The app asks for the first; the rest are added by plugin dependencies:
+/// `VIBRATE` by flutter_local_notifications, and `WAKE_LOCK`,
+/// `ACCESS_NETWORK_STATE`, `RECEIVE_BOOT_COMPLETED`, `FOREGROUND_SERVICE` by
+/// androidx.work. None of those four is INTERNET, and none lets the app reach a
+/// network or touch another app, but each is an addition beyond the v7 source
+/// manifest: **owner decision pending** (EI-06 says any addition needs one).
+/// The last entry is androidx.core's own-package signature permission.
 const mergedManifestPermissions = <String>{
   'android.permission.POST_NOTIFICATIONS',
+  'android.permission.VIBRATE',
+  'android.permission.WAKE_LOCK',
+  'android.permission.ACCESS_NETWORK_STATE',
+  'android.permission.RECEIVE_BOOT_COMPLETED',
+  'android.permission.FOREGROUND_SERVICE',
+  'com.align.align.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION',
 };
+
+/// Added by `android/app/src/debug` and `profile` (Flutter's template, for hot
+/// reload). Not in a release build.
+const debugOnlyPermissions = <String>{'android.permission.INTERNET'};
 
 /// Never on the list, whatever an owner decision says about the rest
 /// (EI-06): network, exact alarms, accessibility, usage stats, overlays.

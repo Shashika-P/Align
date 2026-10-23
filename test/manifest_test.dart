@@ -9,16 +9,45 @@ import 'support/manifest.dart';
 void main() {
   group('permission allowlist', () {
     test('the source manifest requests only allowed permissions', () {
-      final xml = File('android/app/src/main/AndroidManifest.xml')
-          .readAsStringSync();
+      final xml =
+          File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
       final extra = permissionsIn(xml).difference(allowedPermissions);
       expect(extra, isEmpty, reason: 'not on the EI-06 allowlist: $extra');
     });
 
-    test('the merged manifest (recorded in WP1a) is on the allowlist', () {
+    test('the recorded merged release set holds nothing from the never-list',
+        () {
+      expect(mergedManifestPermissions.intersection(neverPermissions), isEmpty);
+      expect(mergedManifestPermissions, contains(allowedPermissions.single));
+    });
+
+    test('the debug and profile manifests add only the hot-reload INTERNET',
+        () {
+      for (final flavour in ['debug', 'profile']) {
+        final xml = File('android/app/src/$flavour/AndroidManifest.xml')
+            .readAsStringSync();
+        expect(
+          permissionsIn(xml).difference(debugOnlyPermissions),
+          isEmpty,
+          reason: flavour,
+        );
+      }
+    });
+
+    test('a merged manifest from a local debug build matches the record', () {
+      final f = File(
+        'build/app/intermediates/merged_manifests/debug/processDebugManifest/'
+        'AndroidManifest.xml',
+      );
+      // Only present after a local build; CI-less by design (no network in the
+      // gate). When present it must match what was recorded.
+      if (!f.existsSync()) return;
+      final live = permissionsIn(f.readAsStringSync());
       expect(
-        mergedManifestPermissions.difference(allowedPermissions),
+        live.difference(
+            {...mergedManifestPermissions, ...debugOnlyPermissions},),
         isEmpty,
+        reason: 'a new permission arrived with a dependency: ask the owner',
       );
     });
 

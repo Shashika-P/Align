@@ -324,3 +324,25 @@ Tests affected if the four items are removed (derived by reading imports, **not 
 
 - The preconditions hold with three caveats: (a) `MoveSets` lives in `first_moves.dart` and is used by protocol validation; (b) the default path must not be `quick_ready` (closing `none`) - choose the fixed study protocol; (c) `session_count`/`ledger_blocks` drive flow and must be replaced first.
 - Router, taxonomy, first-move suggestions, subject label: **REMOVE confirmed, subject to your approval of this report.** Recents: **REDUCE** to the one-record last-plan store (WP2 may reduce rather than delete), as the gap analysis already allows.
+
+---
+
+# Addendum (WP1a): merged manifest permissions
+
+Measured 2026-10-23 from the manifest-merger report of `flutter build apk --debug` (`build/app/outputs/logs/manifest-merger-debug-report.txt`). **The build itself failed** after the manifest step, in the Kotlin compile of `share_plus` (an incremental-cache error: the project is on `D:` and the pub cache on `C:`, so Kotlin cannot relativise paths). That is a Windows environment issue, not something in this repo's code; it is recorded, not fixed. A **release** merged manifest was not produced; the release set below is the debug set minus the permission from `android/app/src/debug`.
+
+| Permission | Added by | In release |
+|---|---|---|
+| `POST_NOTIFICATIONS` | the app (`src/main`) | yes |
+| `INTERNET` | `android/app/src/debug` (Flutter's hot-reload template) | **no** (debug and profile only) |
+| `VIBRATE` | `flutter_local_notifications` | yes |
+| `WAKE_LOCK` | `androidx.work:work-runtime:2.7.1` | yes |
+| `ACCESS_NETWORK_STATE` | `androidx.work:work-runtime:2.7.1` | yes |
+| `RECEIVE_BOOT_COMPLETED` | `androidx.work:work-runtime:2.7.1` | yes |
+| `FOREGROUND_SERVICE` | `androidx.work:work-runtime:2.7.1` | yes |
+| `com.align.align.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | `androidx.core:core:1.13.1` (own-package signature permission) | yes |
+
+Findings for the owner (EI-06: any addition beyond the source manifest needs a decision):
+- The v7 source manifest declares only `POST_NOTIFICATIONS`. Four more permissions arrive with `androidx.work` (a plugin dependency). None is `INTERNET`, accessibility, usage-stats, overlay or exact-alarm, but `RECEIVE_BOOT_COMPLETED`, `FOREGROUND_SERVICE` and `WAKE_LOCK` are not needed by a once-a-day silent reminder. Options: accept and list them, or remove them with a `tools:node="remove"` entry in the source manifest (a manifest change, which is yours to approve).
+- `pubspec.lock` holds the `http` package, pulled in by `audioplayers`. The app has no INTERNET permission in release and plays bundled assets only. CON-01 reads "no HTTP client in `pubspec.lock`": replace the audio package or waive. The test freezes it as a named exception.
+- `test/manifest_test.dart` records the release set in `test/support/manifest.dart` and, when a local build exists, compares its merged manifest to the record.
