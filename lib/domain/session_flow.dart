@@ -14,7 +14,11 @@ import 'plan.dart';
 import 'screen_spec.dart';
 
 class FlowState {
-  const FlowState({required this.screen, this.planText = ''});
+  const FlowState({
+    required this.screen,
+    this.planText = '',
+    this.savedText,
+  });
 
   factory FlowState.initial() => const FlowState(screen: ScreenId.start);
 
@@ -22,6 +26,9 @@ class FlowState {
 
   /// The plan in force: the pre-fill while on Plan, the confirmed text after.
   final String planText;
+
+  /// The sentence just saved, shown once on Start. Null otherwise.
+  final String? savedText;
 }
 
 sealed class FlowEvent {
@@ -51,6 +58,19 @@ class ClosingDone extends FlowEvent {
   const ClosingDone();
 }
 
+class SentenceSaved extends FlowEvent {
+  const SentenceSaved(this.text);
+  final String text;
+}
+
+class NothingComesToMind extends FlowEvent {
+  const NothingComesToMind();
+}
+
+class ClosingSkipped extends FlowEvent {
+  const ClosingSkipped();
+}
+
 class OpenSettings extends FlowEvent {
   const OpenSettings();
 }
@@ -68,6 +88,13 @@ sealed class FlowEffect {
 class SaveLastPlan extends FlowEffect {
   const SaveLastPlan(this.text);
   final String text;
+}
+
+/// Write one Ledger entry (FR-LED-01). STUB: nothing emits it yet.
+class SaveEntry extends FlowEffect {
+  const SaveEntry(this.text, this.planSnapshot);
+  final String text;
+  final String planSnapshot;
 }
 
 class LeaveApp extends FlowEffect {

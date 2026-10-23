@@ -1,10 +1,27 @@
 /// EI-06: the permission allowlist and the package denylist (CON-01, CON-02).
 library;
 
-/// Permissions the app may request. Recorded from the v7 manifest in WP0:
-/// notifications only.
-const allowedPermissions = <String>{
-  'android.permission.POST_NOTIFICATIONS',
+/// Permissions the app may request in its own source manifest, each with the
+/// reason it is there (EI-06: any addition needs an owner decision).
+const allowedPermissionReasons = <String, String>{
+  'android.permission.POST_NOTIFICATIONS': 'the daily cue (FR-CUE-*)',
+  // Owner ruling after WP1a: the WP6 reminder must survive a reboot.
+  'android.permission.RECEIVE_BOOT_COMPLETED':
+      'the WP6 reminder must survive a reboot',
+};
+
+/// Where Gradle leaves the merged release manifest after a release build.
+const releaseMergedManifest = 'build/app/intermediates/merged_manifests/'
+    'release/processReleaseManifest/AndroidManifest.xml';
+
+Set<String> get allowedPermissions => allowedPermissionReasons.keys.toSet();
+
+/// Permissions a plugin dependency adds that the source manifest removes with
+/// `tools:node="remove"` (owner ruling after WP1a). The app uses none of them.
+const removedPermissions = <String>{
+  'android.permission.WAKE_LOCK',
+  'android.permission.ACCESS_NETWORK_STATE',
+  'android.permission.FOREGROUND_SERVICE',
 };
 
 /// Permissions the merged release manifest carries, measured once in WP1a from
@@ -19,10 +36,7 @@ const allowedPermissions = <String>{
 const mergedManifestPermissions = <String>{
   'android.permission.POST_NOTIFICATIONS',
   'android.permission.VIBRATE',
-  'android.permission.WAKE_LOCK',
-  'android.permission.ACCESS_NETWORK_STATE',
   'android.permission.RECEIVE_BOOT_COMPLETED',
-  'android.permission.FOREGROUND_SERVICE',
   'com.align.align.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION',
 };
 
@@ -41,9 +55,24 @@ const neverPermissions = <String>{
   'android.permission.SYSTEM_ALERT_WINDOW',
 };
 
-Set<String> permissionsIn(String manifestXml) => RegExp(
-      r'<uses-permission(?:-sdk-23)?\b[^>]*android:name="([^"]+)"',
-    ).allMatches(manifestXml).map((m) => m.group(1)!).toSet();
+final _permissionTag = RegExp(r'<uses-permission(?:-sdk-23)?\b[^>]*>');
+final _permissionName = RegExp(r'android:name="([^"]+)"');
+final _isRemoval = RegExp(r'tools:node\s*=\s*"remove"');
+
+/// The permissions a manifest asks for. A `tools:node="remove"` entry asks for
+/// nothing, so it is not counted.
+Set<String> permissionsIn(String manifestXml) => {
+      for (final m in _permissionTag.allMatches(manifestXml))
+        if (!_isRemoval.hasMatch(m.group(0)!))
+          _permissionName.firstMatch(m.group(0)!)!.group(1)!,
+    };
+
+/// The permissions a manifest removes from the merge.
+Set<String> removalsIn(String manifestXml) => {
+      for (final m in _permissionTag.allMatches(manifestXml))
+        if (_isRemoval.hasMatch(m.group(0)!))
+          _permissionName.firstMatch(m.group(0)!)!.group(1)!,
+    };
 
 /// Package names declared in `pubspec.yaml` (dependencies and dev).
 Set<String> packageNamesInPubspec(String yaml) {
@@ -81,13 +110,13 @@ const _deniedPrefixes = [
 /// Denylisted packages that arrive only as someone else's dependency, with the
 /// reason. Frozen: nothing is added here, and a stale entry fails the test.
 ///
-/// `http` comes from `audioplayers`, which can play remote URLs. The app plays
-/// bundled assets only and holds no INTERNET permission, so nothing can reach
-/// the network; but CON-01 reads "no HTTP client in pubspec.lock", so this is
-/// an open owner decision (replace the audio package, or waive).
+/// `http` comes from `audioplayers`, which can play remote URLs. WAIVER for v1
+/// (owner ruling after WP1a): the guarantee is that the release manifest holds
+/// no INTERNET permission, which `manifest_test.dart` checks. Revisit only if
+/// Play review or trust demands it.
 const knownTransitiveExceptions = <String, String>{
-  'http': 'audioplayers depends on it; no INTERNET permission; owner decision '
-      'pending (CON-01)',
+  'http': 'WAIVED for v1: audioplayers depends on it; the guarantee is no '
+      'INTERNET in the release manifest (NFR-REL-01)',
 };
 
 bool isDeniedPackage(String name) =>

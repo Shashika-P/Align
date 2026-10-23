@@ -15,10 +15,82 @@ void main() {
       expect(extra, isEmpty, reason: 'not on the EI-06 allowlist: $extra');
     });
 
-    test('the recorded merged release set holds nothing from the never-list',
-        () {
+    test('the source manifest declares RECEIVE_BOOT_COMPLETED explicitly', () {
+      final xml =
+          File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
+      expect(
+        permissionsIn(xml),
+        contains('android.permission.RECEIVE_BOOT_COMPLETED'),
+      );
+    });
+
+    test('every allowed permission has a reason', () {
+      allowedPermissionReasons.forEach((p, why) {
+        expect(why.trim(), isNotEmpty, reason: p);
+      });
+    });
+
+    test('the source manifest removes the unused dependency permissions', () {
+      final xml =
+          File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
+      expect(removalsIn(xml), removedPermissions);
+      expect(xml, contains('xmlns:tools="http://schemas.android.com/tools"'));
+    });
+
+    test('a removal entry is not a request, and a plain entry is', () {
+      const xml = '''
+<manifest>
+  <uses-permission android:name="android.permission.WAKE_LOCK" tools:node="remove" />
+  <uses-permission android:name="android.permission.VIBRATE" />
+</manifest>''';
+      expect(permissionsIn(xml), {'android.permission.VIBRATE'});
+      expect(removalsIn(xml), {'android.permission.WAKE_LOCK'});
+    });
+
+    test('the recorded merged release set holds nothing from the never-list '
+        'and none of the removed permissions', () {
       expect(mergedManifestPermissions.intersection(neverPermissions), isEmpty);
-      expect(mergedManifestPermissions, contains(allowedPermissions.single));
+      expect(
+        mergedManifestPermissions.intersection(removedPermissions),
+        isEmpty,
+      );
+      expect(
+        mergedManifestPermissions,
+        containsAll(allowedPermissions),
+      );
+    });
+
+    test('the source manifest has no INTERNET (always checked)', () {
+      final xml =
+          File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
+      expect(
+        permissionsIn(xml),
+        isNot(contains('android.permission.INTERNET')),
+      );
+    });
+
+    test('the release merged manifest has no INTERNET and nothing unrecorded '
+        '(NFR-REL-01)', () {
+      final f = File(releaseMergedManifest);
+      if (!f.existsSync()) {
+        // ignore: avoid_print
+        print('release manifest not checked: build it with '
+            '`flutter build apk --release`, then re-run this test '
+            '(WP10 gate, NFR-REL-01)');
+        return;
+      }
+      final live = permissionsIn(f.readAsStringSync());
+      expect(live, isNot(contains('android.permission.INTERNET')));
+      expect(
+        live.difference(mergedManifestPermissions),
+        isEmpty,
+        reason: 'a new permission arrived with a dependency: ask the owner',
+      );
+    });
+
+    test('http is a named waiver, with its reason', () {
+      expect(knownTransitiveExceptions['http'], contains('WAIVED'));
+      expect(knownTransitiveExceptions['http'], contains('INTERNET'));
     });
 
     test('the debug and profile manifests add only the hot-reload INTERNET',

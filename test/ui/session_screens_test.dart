@@ -20,6 +20,8 @@ import '../support/screen_audit.dart';
 /// FR-PLN-03, FR-BLK-02, INV-5).
 void main() {
   late InMemoryPlanStore plans;
+  late InMemoryLedgerStore ledger;
+  late StepClock clock;
   late FakeAudio audio;
   late FakeHaptics haptics;
   late SessionController controller;
@@ -27,12 +29,15 @@ void main() {
 
   Future<void> boot(WidgetTester tester, {LastPlan? last}) async {
     plans = InMemoryPlanStore(last);
+    ledger = InMemoryLedgerStore();
+    clock = StepClock();
     audio = FakeAudio();
     haptics = FakeHaptics();
     leftApp = 0;
     controller = SessionController(
       plans: plans,
-      clock: StepClock(),
+      ledger: ledger,
+      clock: clock,
       audio: audio,
       haptics: haptics,
       profile: const AgeProfile(
@@ -84,7 +89,7 @@ void main() {
       expect(auditScreen(tester, ScreenSpecs.all[ScreenId.block]!), isEmpty);
       await tapSpec(tester, 'block.finish');
       expect(auditScreen(tester, ScreenSpecs.all[ScreenId.closing]!), isEmpty);
-      await tapSpec(tester, 'closing.done');
+      await tapSpec(tester, 'closing.skip');
       await tapSpec(tester, 'start.settings');
       expect(
         auditScreen(tester, ScreenSpecs.all[ScreenId.settings]!),
@@ -254,6 +259,115 @@ void main() {
     });
   });
 
+  group('Block (FR-BLK-01, FR-BLK-05, FR-BLK-06)', () {
+    Future<void> toBlock(WidgetTester tester) async {
+      await boot(tester);
+      await tapSpec(tester, 'start.begin');
+      await tapSpec(tester, 'plan.confirm');
+    }
+
+    testWidgets('offers Finish and Exit and nothing else to press',
+        (tester) async {
+      await toBlock(tester);
+      expect(find.text(Copy.blockFinish.text), findsOneWidget);
+      expect(find.text(Copy.blockExit.text), findsOneWidget);
+      expect(find.byType(TextField), findsNothing);
+    });
+
+    testWidgets('finish goes to the closing step', (tester) async {
+      await toBlock(tester);
+      await tapSpec(tester, 'block.finish');
+      expect(controller.state.screen, ScreenId.closing);
+    });
+
+    testWidgets('when the clock reaches the end the closing step appears',
+        (tester) async {
+      await toBlock(tester);
+      await tester.pump(const Duration(seconds: 2));
+      expect(controller.state.screen, ScreenId.block);
+      clock.advance(const Duration(minutes: 45));
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(controller.state.screen, ScreenId.closing);
+      expect(find.text(Copy.closingPrompt.text), findsOneWidget);
+      expect(audio.played, hasLength(3));
+      expect(haptics.pulsed, hasLength(3));
+    });
+  });
+
+  group('Closing (FR-CLS-01..04)', () {
+    Future<void> toClosing(WidgetTester tester) async {
+      await boot(tester);
+      await tapSpec(tester, 'start.begin');
+      await tapSpec(tester, 'plan.confirm');
+      await tapSpec(tester, 'block.finish');
+    }
+
+    testWidgets('one field, save, nothing comes to mind, skip and an exit',
+        (tester) async {
+      await toClosing(tester);
+      expect(find.text(Copy.closingPrompt.text), findsOneWidget);
+      expect(find.byType(TextField), findsOneWidget);
+      expect(find.text(Copy.closingSave.text), findsOneWidget);
+      expect(find.text(Copy.closingNothing.text), findsOneWidget);
+      expect(find.text(Copy.closingSkip.text), findsOneWidget);
+      expect(find.text(Copy.closingExit.text), findsOneWidget);
+    });
+
+    testWidgets('no character counter and no minimum is shown',
+        (tester) async {
+      await toClosing(tester);
+      await tester.enterText(find.byType(TextField), 'a');
+      await tester.pump();
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is Text && RegExp(r'\d+\s*/\s*\d+').hasMatch(w.data ?? ''),
+        ),
+        findsNothing,
+      );
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).decoration!.counterText,
+        '',
+      );
+    });
+
+    testWidgets('save with no text records nothing and stays', (tester) async {
+      await toClosing(tester);
+      await tapSpec(tester, 'closing.save');
+      expect(controller.state.screen, ScreenId.closing);
+      expect(ledger.writes, 0);
+    });
+
+    testWidgets('one word is saved, then Start shows it was saved',
+        (tester) async {
+      await toClosing(tester);
+      await tester.enterText(find.byType(TextField), 'limits');
+      await tapSpec(tester, 'closing.save');
+      expect(controller.state.screen, ScreenId.start);
+      expect(ledger.entries.single.text, 'limits');
+      expect(find.text(Copy.startSaved.text), findsOneWidget);
+      expect(find.textContaining('limits'), findsOneWidget);
+    });
+
+    testWidgets('nothing comes to mind writes nothing and shows no note',
+        (tester) async {
+      await toClosing(tester);
+      await tapSpec(tester, 'closing.nothing');
+      expect(controller.state.screen, ScreenId.start);
+      expect(ledger.writes, 0);
+      expect(find.text(Copy.startSaved.text), findsNothing);
+    });
+
+    testWidgets('skip writes nothing and shows no note', (tester) async {
+      await toClosing(tester);
+      await tester.enterText(find.byType(TextField), 'typed but skipped');
+      await tapSpec(tester, 'closing.skip');
+      expect(controller.state.screen, ScreenId.start);
+      expect(ledger.writes, 0);
+      expect(find.text(Copy.startSaved.text), findsNothing);
+    });
+  });
+
   group('every screen offers an exit that works (INV-5)', () {
     testWidgets('Plan, Block, Closing and Settings leave for Start',
         (tester) async {
@@ -286,7 +400,8 @@ void main() {
       await tapSpec(tester, 'start.begin');
       await tapSpec(tester, 'plan.confirm');
       await tapSpec(tester, 'block.finish');
-      await tapSpec(tester, 'closing.done');
+      await tester.enterText(find.byType(TextField), 'the chain rule');
+      await tapSpec(tester, 'closing.save');
       expect(controller.state.screen, ScreenId.start);
       expect(audio.played, hasLength(4));
       expect(haptics.pulsed, hasLength(4));

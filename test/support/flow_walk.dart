@@ -31,6 +31,9 @@ FlowEvent sampleEvent(FlowEventKind kind) => switch (kind) {
       FlowEventKind.planSkipped => const PlanSkipped(),
       FlowEventKind.blockFinished => const BlockFinished(),
       FlowEventKind.closingDone => const ClosingDone(),
+      FlowEventKind.sentenceSaved => const SentenceSaved('sample'),
+      FlowEventKind.nothingComesToMind => const NothingComesToMind(),
+      FlowEventKind.closingSkipped => const ClosingSkipped(),
       FlowEventKind.openSettings => const OpenSettings(),
       FlowEventKind.exit => const Exit(),
     };

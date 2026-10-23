@@ -1,6 +1,7 @@
 import 'package:align/core/store.dart';
 import 'package:align/domain/clock.dart';
 import 'package:align/domain/cue_ports.dart';
+import 'package:align/domain/ledger_entry.dart';
 import 'package:align/domain/plan.dart';
 
 /// Fakes for the ports (ARC-02). Each records what it was asked to do, so a
@@ -114,5 +115,19 @@ class ObservedStore implements KeyValueStore {
   Future<void> remove(String key) async {
     _write(key);
     await inner.remove(key);
+  }
+}
+
+class InMemoryLedgerStore implements LedgerStore {
+  final List<LedgerEntry> entries = [];
+  int writes = 0;
+
+  @override
+  Future<List<LedgerEntry>> load() async => List.of(entries);
+
+  @override
+  Future<void> add(LedgerEntry entry) async {
+    writes++;
+    entries.add(entry);
   }
 }

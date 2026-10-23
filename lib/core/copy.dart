@@ -93,6 +93,23 @@ class Copy {
   // Closing (placeholder until WP1b)
   static const closingDone = CopyEntry('closing.done', 'Done', PsTag.label);
   static const closingExit = CopyEntry('closing.exit', 'Back', PsTag.label);
+  static const closingPrompt = CopyEntry(
+    'closing.prompt',
+    'Write one sentence about what you worked on.',
+    PsTag.ps03,
+  );
+  static const closingSave = CopyEntry('closing.save', 'Save', PsTag.label);
+  static const closingNothing = CopyEntry(
+    'closing.nothing',
+    'Nothing comes to mind',
+    PsTag.ps02,
+  );
+  static const closingSkip = CopyEntry('closing.skip', 'Skip', PsTag.label);
+  static const startSaved = CopyEntry(
+    'start.saved',
+    'Saved on this device.',
+    PsTag.ps05,
+  );
 
   // Settings (placeholder until WP6)
   static const settingsTitle =
@@ -120,6 +137,11 @@ class Copy {
     blockExit,
     closingDone,
     closingExit,
+    closingPrompt,
+    closingSave,
+    closingNothing,
+    closingSkip,
+    startSaved,
     settingsTitle,
     settingsPrivacy,
     settingsBack,

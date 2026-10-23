@@ -62,6 +62,41 @@ void main() {
     });
   });
 
+  group('the closing step (FR-CLS-01, FR-CLS-03, FR-CLS-04)', () {
+    final closing = specs[ScreenId.closing]!;
+    InputSpec input(String id) => closing.inputs.firstWhere(
+          (i) => i.id == id,
+          orElse: () => throw StateError('closing declares no $id'),
+        );
+
+    test('declares one field, save, nothing comes to mind, skip and one exit',
+        () {
+      expect(
+        closing.inputs.map((i) => i.id).toSet(),
+        {'closing.field', 'closing.save', 'closing.nothing', 'closing.skip'},
+      );
+      expect(closing.exits.map((e) => e.id), ['closing.exit']);
+    });
+
+    test('the save control is the one required input of the step', () {
+      expect(input('closing.save').required, isTrue);
+      expect(input('closing.save').fires, FlowEventKind.sentenceSaved);
+      expect(closing.inputs.where((i) => i.required), hasLength(1));
+      expect(input('closing.skip').skippable, isTrue);
+    });
+
+    test('each control fires the event the machine expects', () {
+      expect(input('closing.nothing').fires, FlowEventKind.nothingComesToMind);
+      expect(input('closing.skip').fires, FlowEventKind.closingSkipped);
+    });
+
+    test('the block offers finish and an exit (INV-5)', () {
+      final block = specs[ScreenId.block]!;
+      expect(block.inputs.map((i) => i.id), contains('block.finish'));
+      expect(block.exits, isNotEmpty);
+    });
+  });
+
   group('baseline (FR-ENT-01)', () {
     // docs/UX_BASELINE.md section 4: 5 scripted taps and 3 required taps from
     // launch to the locked block in v7 (onboarding included).
@@ -87,7 +122,7 @@ void main() {
         ScreenId.closing: const ScreenSpec(
           id: ScreenId.closing,
           widget: 'ClosingPlaceholder',
-          inputs: [InputSpec('closing.done', InputKind.button)],
+          inputs: [InputSpec('closing.save', InputKind.button)],
           exits: [],
         ),
       };

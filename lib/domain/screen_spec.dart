@@ -18,6 +18,9 @@ enum FlowEventKind {
   planSkipped,
   blockFinished,
   closingDone,
+  sentenceSaved,
+  nothingComesToMind,
+  closingSkipped,
   openSettings,
   exit,
 }

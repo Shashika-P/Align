@@ -4,6 +4,8 @@ import 'age_profile.dart';
 import 'clock.dart';
 import 'cue_ports.dart';
 import 'cue_table.dart';
+import 'block_timer.dart';
+import 'ledger_entry.dart';
 import 'plan.dart';
 import 'session_flow.dart';
 
@@ -16,6 +18,7 @@ import 'session_flow.dart';
 class SessionController {
   SessionController({
     required PlanStore plans,
+    required LedgerStore ledger,
     required Clock clock,
     required AudioPort audio,
     required HapticsPort haptics,
@@ -23,6 +26,7 @@ class SessionController {
     required String neutralDefaultPlan,
     required void Function() onLeaveApp,
   })  : _plans = plans,
+        _ledger = ledger,
         _clock = clock,
         _audio = audio,
         _haptics = haptics,
@@ -30,6 +34,8 @@ class SessionController {
         _onLeaveApp = onLeaveApp;
 
   final PlanStore _plans;
+  // ignore: unused_field
+  final LedgerStore _ledger;
   final Clock _clock;
   final AudioPort _audio;
   final HapticsPort _haptics;
@@ -58,6 +64,16 @@ class SessionController {
   Future<void> confirmPlan(String text) => _dispatch(PlanConfirmed(text));
   Future<void> skipPlan() => _dispatch(const PlanSkipped());
   Future<void> finishBlock() => _dispatch(const BlockFinished());
+  Future<void> saveSentence(String text) => _dispatch(SentenceSaved(text));
+  Future<void> nothingComesToMind() => _dispatch(const NothingComesToMind());
+  Future<void> skipClosing() => _dispatch(const ClosingSkipped());
+
+  /// STUB: the block in progress, or null outside the block.
+  BlockTimer? get blockTimer => throw UnimplementedError('blockTimer');
+
+  /// STUB: ends the block when the clock says it is over.
+  Future<void> checkBlock() => throw UnimplementedError('checkBlock');
+
   Future<void> closingDone() => _dispatch(const ClosingDone());
   Future<void> openSettings() => _dispatch(const OpenSettings());
   Future<void> exit() => _dispatch(const Exit());
@@ -72,6 +88,8 @@ class SessionController {
           final plan = LastPlan(text, _clock.nowMillis());
           await _plans.save(plan);
           _lastPlan = plan;
+        case SaveEntry():
+          throw UnimplementedError('SaveEntry');
         case LeaveApp():
           _onLeaveApp();
       }

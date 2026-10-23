@@ -11,6 +11,7 @@ import 'core/haptics.dart';
 import 'core/settings.dart';
 import 'core/store.dart';
 import 'data/v3_read_only_store.dart';
+import 'data/v4_ledger_store.dart';
 import 'data/v4_store.dart';
 import 'domain/age_profile.dart';
 import 'domain/session_controller.dart';
@@ -46,6 +47,7 @@ Future<void> main() async {
 
   final controller = SessionController(
     plans: V4PlanStore(V4Store(prefs)),
+    ledger: V4LedgerStore(V4Store(prefs)),
     clock: SystemClock(),
     audio: AudioAdapter(audio),
     haptics: HapticsAdapter(settings),

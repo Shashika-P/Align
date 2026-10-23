@@ -56,13 +56,78 @@ void main() {
     });
   });
 
-  group('the rest of the session (placeholders until WP1b)', () {
-    test('block finishes into the closing step, which returns to Start', () {
-      var s = SessionFlow.transition(at(ScreenId.block), const BlockFinished());
+  group('the closing step (FR-CLS-01..04, DR-06)', () {
+    FlowState closing([String plan = 'read chapter two']) =>
+        at(ScreenId.closing, plan);
+
+    test('the block finishes into the closing step', () {
+      final s =
+          SessionFlow.transition(at(ScreenId.block), const BlockFinished());
       expect(s.state.screen, ScreenId.closing);
-      s = SessionFlow.transition(s.state, const ClosingDone());
+      expect(s.effects, isEmpty);
+    });
+
+    test('a sentence is saved with the plan in force, then Start', () {
+      final s = SessionFlow.transition(
+        closing(),
+        const SentenceSaved('  the chain\nrule  '),
+      );
+      expect(s.state.screen, ScreenId.start);
+      final save = s.effects.whereType<SaveEntry>().single;
+      expect(save.text, 'the chain rule');
+      expect(save.planSnapshot, 'read chapter two');
+      expect(s.state.savedText, 'the chain rule');
+    });
+
+    test('one word is a valid answer (FR-CLS-04)', () {
+      final s =
+          SessionFlow.transition(closing(), const SentenceSaved('limits'));
+      expect(s.effects.whereType<SaveEntry>().single.text, 'limits');
+    });
+
+    test('empty text cannot be saved (FR-CLS-02)', () {
+      for (final empty in ['', '   ', '\n\t']) {
+        final s = SessionFlow.transition(closing(), SentenceSaved(empty));
+        expect(s.state.screen, ScreenId.closing, reason: 'empty: "$empty"');
+        expect(s.effects, isEmpty);
+      }
+    });
+
+    test('nothing comes to mind ends the step and writes nothing (SC-06)', () {
+      final s = SessionFlow.transition(closing(), const NothingComesToMind());
       expect(s.state.screen, ScreenId.start);
       expect(s.effects, isEmpty);
+      expect(s.state.savedText, isNull);
+    });
+
+    test('skip ends the step and writes nothing', () {
+      final s = SessionFlow.transition(closing(), const ClosingSkipped());
+      expect(s.state.screen, ScreenId.start);
+      expect(s.effects, isEmpty);
+      expect(s.state.savedText, isNull);
+    });
+
+    test('the saved note is shown once: Begin clears it', () {
+      final saved = SessionFlow.transition(
+        closing(),
+        const SentenceSaved('limits'),
+      );
+      final next = SessionFlow.transition(saved.state, const Begin('x'));
+      expect(next.state.savedText, isNull);
+    });
+
+    test('the closing events do nothing on other screens', () {
+      for (final id in [ScreenId.start, ScreenId.plan, ScreenId.block]) {
+        for (final e in <FlowEvent>[
+          const SentenceSaved('x'),
+          const NothingComesToMind(),
+          const ClosingSkipped(),
+        ]) {
+          final s = SessionFlow.transition(at(id), e);
+          expect(s.changed, isFalse, reason: '${id.name} $e');
+          expect(s.effects, isEmpty);
+        }
+      }
     });
   });
 

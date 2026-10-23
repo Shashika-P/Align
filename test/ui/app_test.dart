@@ -15,6 +15,7 @@ void main() {
     final plans = InMemoryPlanStore();
     final controller = SessionController(
       plans: plans,
+      ledger: InMemoryLedgerStore(),
       clock: StepClock(),
       audio: FakeAudio(),
       haptics: FakeHaptics(),
