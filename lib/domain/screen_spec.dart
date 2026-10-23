@@ -9,7 +9,7 @@ library;
 
 /// Every screen a person can see. The machine names screens only by this enum,
 /// so a screen that is not here cannot be navigated to.
-enum ScreenId { start, plan, block, closing, settings }
+enum ScreenId { start, plan, reentry, breathing, block, closing, settings }
 
 /// The events a control can fire, by name. The machine owns their meaning.
 enum FlowEventKind {
@@ -20,6 +20,8 @@ enum FlowEventKind {
   sentenceSaved,
   nothingComesToMind,
   closingSkipped,
+  reentrySkipped,
+  openBreathing,
   openSettings,
   exit,
 }
@@ -154,6 +156,33 @@ class ScreenSpecs {
         ),
       ],
       exits: [ExitSpec('plan.back', ExitKind.control)],
+    ),
+    // The opening phase [OD-01] in v1: a card that asks for nothing (FR-OPN-01).
+    // It ends by itself, so nothing here is required; skip is one tap.
+    ScreenId.reentry: ScreenSpec(
+      id: ScreenId.reentry,
+      widget: 'ReentryScreen',
+      inputs: [
+        InputSpec(
+          'reentry.skip',
+          InputKind.link,
+          fires: FlowEventKind.reentrySkipped,
+          skippable: true,
+        ),
+        InputSpec(
+          'reentry.breathe',
+          InputKind.link,
+          fires: FlowEventKind.openBreathing,
+        ),
+      ],
+      exits: [ExitSpec('reentry.exit', ExitKind.control)],
+    ),
+    // The optional breathing offer (FR-OPN-05). Its one control is the exit.
+    ScreenId.breathing: ScreenSpec(
+      id: ScreenId.breathing,
+      widget: 'BreathingScreen',
+      inputs: [],
+      exits: [ExitSpec('breathing.exit', ExitKind.control)],
     ),
     ScreenId.block: ScreenSpec(
       id: ScreenId.block,

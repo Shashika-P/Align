@@ -7,7 +7,7 @@ library;
 
 /// Cue sounds. The audio adapter mixes with other audio and never requests
 /// audio focus (EI-04).
-enum CueSound { enter, commit, close, settle, tick }
+enum CueSound { enter, commit, close, settle, tick, breathIn, breathOut }
 
 /// Cue haptics. Nothing above a heavy impact; these are cues, not rewards.
 enum CueHaptic { selection, light, medium, heavy }

@@ -1,4 +1,6 @@
 import 'package:align/domain/age_profile.dart';
+import 'package:align/domain/cue_ports.dart';
+import 'package:align/domain/ledger_entry.dart';
 import 'package:align/domain/plan.dart';
 import 'package:align/domain/screen_spec.dart';
 import 'package:align/domain/session_controller.dart';
@@ -211,7 +213,8 @@ void main() {
       expect(c.blockTimer, isNull);
     });
 
-    test('a killed app loses the block: a new controller opens on Start with '
+    test(
+        'a killed app loses the block: a new controller opens on Start with '
         'no record', () async {
       await inBlock();
       final fresh = make();
@@ -288,6 +291,220 @@ void main() {
       await c.checkBlock();
       await c.saveSentence('limits');
       expect(ledger.entries.single.planSnapshot, neutral);
+    });
+  });
+
+  group('SC-02 and SC-04: the repeat session and the re-entry card', () {
+    LedgerEntry written(int at) => LedgerEntry.create(
+          createdAtMs: at,
+          text: 'the chain rule',
+          planSnapshot: 'read chapter two',
+        );
+
+    Future<SessionController> repeat() async {
+      plans.current = const LastPlan('read chapter two', 5);
+      ledger.entries.add(written(clock.nowMillis() - 3 * 86400000));
+      final c = make();
+      await c.load();
+      await c.begin();
+      return c;
+    }
+
+    test('the card follows the plan when a plan and a sentence both exist',
+        () async {
+      final c = await repeat();
+      expect(c.state.card!.sentence, 'the chain rule');
+      await c.confirmPlan('read chapter two');
+      expect(c.state.screen, ScreenId.reentry);
+      expect(c.blockTimer, isNull);
+      expect(c.cardTimer, isNotNull);
+    });
+
+    test('no card in a first session', () async {
+      final c = make();
+      await c.load();
+      await c.begin();
+      await c.confirmPlan('x');
+      expect(c.state.screen, ScreenId.block);
+      expect(c.cardTimer, isNull);
+    });
+
+    test('no saved last plan means no card, even with a sentence', () async {
+      ledger.entries.add(written(1));
+      final c = make();
+      await c.load();
+      await c.begin();
+      expect(c.state.card, isNull);
+      await c.confirmPlan('x');
+      expect(c.state.screen, ScreenId.block);
+    });
+
+    test('a saved plan but no sentence means no card', () async {
+      plans.current = const LastPlan('read chapter two', 5);
+      final c = make();
+      await c.load();
+      await c.begin();
+      await c.confirmPlan('x');
+      expect(c.state.screen, ScreenId.block);
+    });
+
+    test('a sentence just written shows on the next card', () async {
+      plans.current = const LastPlan('read chapter two', 5);
+      final c = make();
+      await c.load();
+      await c.begin();
+      await c.skipPlan();
+      await c.finishBlock();
+      await c.saveSentence('limits');
+      await c.begin();
+      expect(c.state.card!.sentence, 'limits');
+    });
+
+    test('the card advances to the block at ten seconds, with no input',
+        () async {
+      final c = await repeat();
+      await c.confirmPlan('read chapter two');
+      clock.advance(const Duration(seconds: 9, milliseconds: 999));
+      await c.checkCard();
+      expect(c.state.screen, ScreenId.reentry);
+      clock.advance(const Duration(milliseconds: 1));
+      await c.checkCard();
+      expect(c.state.screen, ScreenId.block);
+      expect(c.blockTimer!.startMs, clock.nowMillis());
+      expect(c.cardTimer, isNull);
+    });
+
+    test('one jump far past ten seconds is enough, and fires once', () async {
+      final c = await repeat();
+      await c.confirmPlan('read chapter two');
+      clock.advance(const Duration(minutes: 5));
+      final cues = audio.played.length;
+      await c.checkCard();
+      await c.checkCard();
+      expect(c.state.screen, ScreenId.block);
+      expect(audio.played, hasLength(cues + 1));
+    });
+
+    test('a check outside the card does nothing', () async {
+      final c = make();
+      await c.load();
+      clock.advance(const Duration(minutes: 5));
+      await c.checkCard();
+      expect(c.state.screen, ScreenId.start);
+    });
+
+    test('skip goes to the block and writes nothing (FR-OPN-04)', () async {
+      final c = await repeat();
+      await c.confirmPlan('read chapter two');
+      final planWrites = plans.writes;
+      final ledgerWrites = ledger.writes;
+      await c.skipReentry();
+      expect(c.state.screen, ScreenId.block);
+      expect(plans.writes, planWrites);
+      expect(ledger.writes, ledgerWrites);
+    });
+
+    test(
+        'an interruption on the card returns to the plan: no write, no '
+        'resume, no flag (FR-OPN-03, SC-04)', () async {
+      final c = await repeat();
+      await c.confirmPlan('read chapter two');
+      final planWrites = plans.writes;
+      final ledgerWrites = ledger.writes;
+      await c.interrupt();
+      expect(c.state.screen, ScreenId.plan);
+      expect(c.state.planText, 'read chapter two');
+      expect(c.cardTimer, isNull);
+      expect(plans.writes, planWrites);
+      expect(ledger.writes, ledgerWrites);
+      // Nothing was remembered about the interruption: a new controller on the
+      // same stores starts clean.
+      final fresh = make();
+      await fresh.load();
+      expect(fresh.state.screen, ScreenId.start);
+    });
+
+    test(
+        'an interruption in the block is not the opening phase: it changes '
+        'nothing here (WP3)', () async {
+      final c = make();
+      await c.load();
+      await c.begin();
+      await c.confirmPlan('x');
+      await c.interrupt();
+      expect(c.state.screen, ScreenId.block);
+    });
+
+    test('the breathing offer is ignorable and leaves for the block', () async {
+      final c = await repeat();
+      await c.confirmPlan('read chapter two');
+      await c.openBreathing();
+      expect(c.state.screen, ScreenId.breathing);
+      expect(c.cardTimer, isNull);
+      clock.advance(const Duration(minutes: 5));
+      await c.checkCard();
+      expect(c.state.screen, ScreenId.breathing);
+      await c.exit();
+      expect(c.state.screen, ScreenId.block);
+      expect(plans.writes, 1, reason: 'only the confirmation');
+      expect(ledger.writes, 0);
+    });
+
+    test('the offer cues each breath phase once: in with a light pulse, out '
+        'with a medium one (FR-OPN-05, CON-17)', () async {
+      final c = await repeat();
+      await c.confirmPlan('read chapter two');
+      await c.openBreathing();
+      final sounds = audio.played.length;
+      final pulses = haptics.pulsed.length;
+      await c.checkBreath();
+      await c.checkBreath();
+      expect(audio.played.skip(sounds), [CueSound.breathIn]);
+      expect(haptics.pulsed.skip(pulses), [CueHaptic.light]);
+
+      clock.advance(const Duration(milliseconds: 3999));
+      await c.checkBreath();
+      expect(audio.played, hasLength(sounds + 1), reason: 'still the same in');
+
+      clock.advance(const Duration(milliseconds: 1));
+      await c.checkBreath();
+      await c.checkBreath();
+      expect(audio.played.skip(sounds), [CueSound.breathIn, CueSound.breathOut]);
+      expect(haptics.pulsed.skip(pulses), [CueHaptic.light, CueHaptic.medium]);
+
+      clock.advance(const Duration(seconds: 6));
+      await c.checkBreath();
+      expect(audio.played.last, CueSound.breathIn);
+      expect(audio.played, hasLength(sounds + 3));
+    });
+
+    test('breath cues only play while the offer is open, and a fresh offer '
+        'starts at the in-breath', () async {
+      final c = await repeat();
+      await c.checkBreath();
+      await c.confirmPlan('read chapter two');
+      await c.checkBreath();
+      expect(audio.played.where((s) => s == CueSound.breathIn), isEmpty);
+      await c.openBreathing();
+      clock.advance(const Duration(seconds: 21));
+      await c.checkBreath();
+      await c.exit();
+      await c.checkBreath();
+      expect(audio.played.where((s) => s == CueSound.breathIn), hasLength(1));
+      expect(audio.played.where((s) => s == CueSound.breathOut), isEmpty,
+          reason: 'one jump plays the phase it landed on, once',);
+    });
+
+    test('every card state change plays one sound and one haptic (CON-17)',
+        () async {
+      final c = await repeat();
+      await c.confirmPlan('read chapter two');
+      final sounds = audio.played.length;
+      await c.openBreathing();
+      await c.exit();
+      await c.finishBlock();
+      expect(audio.played, hasLength(sounds + 3));
+      expect(haptics.pulsed, hasLength(audio.played.length));
     });
   });
 

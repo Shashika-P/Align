@@ -68,22 +68,12 @@ def click(dur=0.05, freq=1250):
     tt = t(dur)
     return sine(freq, tt) * decay(tt, 0.008) + 0.3 * sine(freq * 1.9, tt) * decay(tt, 0.005)
 
-def thud(dur=0.5):
-    """Lights out. A falling sub with just enough tone to be heard on a phone."""
-    tt = t(dur)
-    sweep = 120 * np.exp(-tt / 0.07) + 52
-    s = np.sin(2 * np.pi * np.cumsum(sweep) / SR) * decay(tt, 0.13)
-    return s + 0.18 * bell(F['f#2'], dur, 0.10)
-
 FILES = {
     'breath_in.wav':  (pad([F['f#'], F['c#'], F['a2']], 3.6), 0.72),
     'breath_out.wav': (pad([F['f#'] * 0.5, F['a'], F['e']], 5.2), 0.72),
-    'sigh_top.wav':   (bell(F['e'], 0.45, 0.12, odd=0.18, shimmer=0.04) * 0.8, 0.8),
     'tick.wav':       (click() * 0.55, 0.85),
-    'cell.wav':       (bell(F['a2'], 0.30, 0.075, odd=0.22, shimmer=0.05), 0.85),
     'settle.wav':     (np.concatenate([bell(F['c#2'], 0.34, 0.11),
                                        bell(F['a2'], 0.72, 0.24)]), 0.85),
-    'lights_out.wav': (thud(), 0.85),
     'commit.wav':     (pad([F['f#'], F['a'], F['c#2']], 1.5, 0.12) +
                        0.5 * np.concatenate([bell(F['a2'], 0.5, 0.16),
                                              bell(F['c#2'], 1.0, 0.3)]), 0.85),

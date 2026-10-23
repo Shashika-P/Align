@@ -140,7 +140,6 @@ void main() {
 
     test('the ones that overlap themselves have more than one player', () {
       expect(Sfx.rapid, contains(Sfx.tick));
-      expect(Sfx.rapid, contains(Sfx.cell));
       expect(Sfx.rapid, isNot(contains(Sfx.commit)));
     });
 

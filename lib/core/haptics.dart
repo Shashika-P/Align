@@ -61,23 +61,10 @@ class Haptics {
     _audio?.breathIn();
   }
 
-  /// The second, smaller inhale of a cyclic sigh — the part that does the work,
-  /// so it gets its own mark rather than sharing the inhale's.
-  void sighTop() {
-    if (_settings.hapticsOn) HapticFeedback.selectionClick();
-    _audio?.sighTop();
-  }
-
   /// A cell lighting, a tap landing, a beat passing.
   void tick() {
     if (_settings.hapticsOn) HapticFeedback.selectionClick();
     _audio?.tick();
-  }
-
-  /// A grid cell being chosen. Warmer than a tick, because the person did it.
-  void cell() {
-    if (_settings.hapticsOn) HapticFeedback.selectionClick();
-    _audio?.cell();
   }
 
   /// A trial completed. Still light — this is not a reward, and if it feels
@@ -85,14 +72,6 @@ class Haptics {
   void settle() {
     if (_settings.hapticsOn) HapticFeedback.lightImpact();
     _audio?.settle();
-  }
-
-  /// The lights going out. The one genuinely percussive moment in the app, and
-  /// it is percussive because a start signal that is soft is not a start
-  /// signal.
-  void lightsOut() {
-    if (_settings.hapticsOn) HapticFeedback.mediumImpact();
-    _audio?.lightsOut();
   }
 
   /// The plan committed. The largest sound the app makes, once per session.

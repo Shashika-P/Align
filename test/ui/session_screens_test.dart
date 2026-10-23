@@ -1,6 +1,7 @@
 import 'package:align/core/copy.dart';
 import 'package:align/core/theme.dart';
 import 'package:align/domain/age_profile.dart';
+import 'package:align/domain/ledger_entry.dart';
 import 'package:align/domain/plan.dart';
 import 'package:align/domain/screen_spec.dart';
 import 'package:align/domain/session_controller.dart';
@@ -27,9 +28,13 @@ void main() {
   late SessionController controller;
   late int leftApp;
 
-  Future<void> boot(WidgetTester tester, {LastPlan? last}) async {
+  Future<void> boot(
+    WidgetTester tester, {
+    LastPlan? last,
+    List<LedgerEntry> entries = const [],
+  }) async {
     plans = InMemoryPlanStore(last);
-    ledger = InMemoryLedgerStore();
+    ledger = InMemoryLedgerStore()..entries.addAll(entries);
     clock = StepClock();
     audio = FakeAudio();
     haptics = FakeHaptics();
@@ -314,8 +319,7 @@ void main() {
       expect(find.text(Copy.closingExit.text), findsOneWidget);
     });
 
-    testWidgets('no character counter and no minimum is shown',
-        (tester) async {
+    testWidgets('no character counter and no minimum is shown', (tester) async {
       await toClosing(tester);
       await tester.enterText(find.byType(TextField), 'a');
       await tester.pump();
@@ -326,7 +330,10 @@ void main() {
         findsNothing,
       );
       expect(
-        tester.widget<TextField>(find.byType(TextField)).decoration!.counterText,
+        tester
+            .widget<TextField>(find.byType(TextField))
+            .decoration!
+            .counterText,
         '',
       );
     });
@@ -390,6 +397,136 @@ void main() {
       await tapSpec(tester, 'start.settings');
       await tapSpec(tester, 'settings.back');
       expect(controller.state.screen, ScreenId.start);
+    });
+  });
+
+  group('the re-entry card (SC-02, SC-04, FR-OPN-01..06)', () {
+    Future<void> toCard(WidgetTester tester) async {
+      await boot(
+        tester,
+        last: const LastPlan('read chapter two', 5),
+        entries: [
+          LedgerEntry.create(
+            createdAtMs: 1700000000000 - 3 * 86400000,
+            text: 'the chain rule',
+            planSnapshot: 'read chapter two',
+          ),
+        ],
+      );
+      await tapSpec(tester, 'start.begin');
+      await tapSpec(tester, 'plan.confirm');
+    }
+
+    testWidgets('matches its spec: skip, the breathing link and an exit',
+        (tester) async {
+      await toCard(tester);
+      expect(controller.state.screen, ScreenId.reentry);
+      expect(auditScreen(tester, ScreenSpecs.all[ScreenId.reentry]!), isEmpty);
+    });
+
+    testWidgets(
+        'shows the sentence, its age, the plan, progress and the '
+        'timing line; asks for nothing', (tester) async {
+      await toCard(tester);
+      expect(find.text('the chain rule'), findsOneWidget);
+      expect(find.text('You wrote this 3 days ago.'), findsOneWidget);
+      expect(find.text('read chapter two'), findsOneWidget);
+      expect(find.text(Copy.reentryTiming.text), findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+      expect(find.byType(TextField), findsNothing);
+    });
+
+    testWidgets('advances to the block at ten seconds with no input',
+        (tester) async {
+      await toCard(tester);
+      await tester.pump(const Duration(seconds: 2));
+      expect(controller.state.screen, ScreenId.reentry);
+      clock.advance(const Duration(seconds: 10));
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(controller.state.screen, ScreenId.block);
+    });
+
+    testWidgets('skip goes to the block and writes nothing', (tester) async {
+      await toCard(tester);
+      final planWrites = plans.writes;
+      await tapSpec(tester, 'reentry.skip');
+      expect(controller.state.screen, ScreenId.block);
+      expect(plans.writes, planWrites);
+      expect(ledger.writes, 0);
+    });
+
+    testWidgets(
+        'backgrounding ends the card and returns to the plan step '
+        'with no write', (tester) async {
+      await toCard(tester);
+      final planWrites = plans.writes;
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(controller.state.screen, ScreenId.plan);
+      expect(plans.writes, planWrites);
+      expect(ledger.writes, 0);
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).controller!.text,
+        'read chapter two',
+      );
+    });
+
+    testWidgets('the breathing offer has an exit and returns to the block',
+        (tester) async {
+      await toCard(tester);
+      await tapSpec(tester, 'reentry.breathe');
+      expect(controller.state.screen, ScreenId.breathing);
+      expect(
+        auditScreen(tester, ScreenSpecs.all[ScreenId.breathing]!),
+        isEmpty,
+      );
+      expect(find.text(Copy.breathingInstruction.text), findsOneWidget);
+      await tapSpec(tester, 'breathing.exit');
+      expect(controller.state.screen, ScreenId.block);
+    });
+
+    testWidgets('the card exit leaves for Start', (tester) async {
+      await toCard(tester);
+      await tapSpec(tester, 'reentry.exit');
+      expect(controller.state.screen, ScreenId.start);
+    });
+
+    testWidgets(
+        'no card in a first session: Begin reaches the block in one '
+        'more tap', (tester) async {
+      await boot(tester);
+      await tapSpec(tester, 'start.begin');
+      await tapSpec(tester, 'plan.confirm');
+      expect(controller.state.screen, ScreenId.block);
+    });
+
+    testWidgets('the full repeat session, SC-02, with a cue per change',
+        (tester) async {
+      await toCard(tester);
+      await tapSpec(tester, 'reentry.skip');
+      await tapSpec(tester, 'block.finish');
+      await tester.enterText(find.byType(TextField), 'limits');
+      await tapSpec(tester, 'closing.save');
+      expect(controller.state.screen, ScreenId.start);
+      expect(audio.played, hasLength(5));
+      expect(haptics.pulsed, hasLength(5));
+    });
+
+    test('card and breathing copy claim nothing (FR-OPN-05, INV-7)', () {
+      final claims = RegExp(
+        r'calm|relax|focus|nervous system|HRV|benefit',
+        caseSensitive: false,
+      );
+      for (final e in Copy.all) {
+        if (e.key.startsWith('reentry.') || e.key.startsWith('breathing.')) {
+          expect(claims.hasMatch(e.text), isFalse, reason: e.key);
+        }
+      }
+      expect(
+        Copy.all.where((e) => e.key.startsWith('breathing.')),
+        isNotEmpty,
+      );
     });
   });
 

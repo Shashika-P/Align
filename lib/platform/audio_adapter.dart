@@ -22,6 +22,10 @@ class AudioAdapter implements AudioPort {
         _audio.settle();
       case CueSound.tick:
         _audio.tick();
+      case CueSound.breathIn:
+        _audio.breathIn();
+      case CueSound.breathOut:
+        _audio.breathOut();
     }
   }
 }

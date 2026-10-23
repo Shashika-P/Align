@@ -1,4 +1,5 @@
 import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 
 import 'settings.dart';
 
@@ -7,23 +8,20 @@ import 'settings.dart';
 class Sfx {
   static const breathIn = 'audio/breath_in.wav';
   static const breathOut = 'audio/breath_out.wav';
-  static const sighTop = 'audio/sigh_top.wav';
   static const tick = 'audio/tick.wav';
-  static const cell = 'audio/cell.wav';
   static const settle = 'audio/settle.wav';
-  static const lightsOut = 'audio/lights_out.wav';
   static const commit = 'audio/commit.wav';
   static const enter = 'audio/enter.wav';
   static const close = 'audio/close.wav';
 
   static const all = [
-    breathIn, breathOut, sighTop, tick, cell,
-    settle, lightsOut, commit, enter, close,
+    breathIn, breathOut, tick,
+    settle, commit, enter, close,
   ];
 
   /// Sounds that can legitimately overlap themselves and so need more than one
   /// player behind them.
-  static const rapid = {tick, cell};
+  static const rapid = {tick};
 }
 
 /// Sound, off by default and mixed rather than exclusive.
@@ -90,6 +88,13 @@ class AudioService {
   /// Play [asset] at [volume], if sound is on and the pack loaded.
   Future<void> play(String asset, {double volume = 1.0}) async {
     if (!_settings.soundOn) return;
+    await startPlayback(asset, volume);
+  }
+
+  /// The part of [play] after the sound setting has said yes. Separate so a
+  /// test can see what would reach a player.
+  @visibleForTesting
+  Future<void> startPlayback(String asset, double volume) async {
     final players = _pool[asset];
     if (players == null || players.isEmpty) return;
     final i = (_next[asset] ?? 0) % players.length;
@@ -109,11 +114,8 @@ class AudioService {
   // sits above it.
   void breathIn() => play(Sfx.breathIn, volume: 0.34);
   void breathOut() => play(Sfx.breathOut, volume: 0.30);
-  void sighTop() => play(Sfx.sighTop, volume: 0.42);
   void tick() => play(Sfx.tick, volume: 0.30);
-  void cell() => play(Sfx.cell, volume: 0.46);
   void settle() => play(Sfx.settle, volume: 0.50);
-  void lightsOut() => play(Sfx.lightsOut, volume: 0.62);
   void commit() => play(Sfx.commit, volume: 0.55);
   void enter() => play(Sfx.enter, volume: 0.40);
   void close() => play(Sfx.close, volume: 0.45);

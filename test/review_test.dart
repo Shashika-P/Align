@@ -218,7 +218,6 @@ void main() {
     });
   });
 
-  wiringGuards();
   personalRecordTests();
 
   group('entries written by older builds still work', () {
@@ -262,34 +261,6 @@ void main() {
       expect(LedgerEntry.decode('v2|nope|nope|nope|nope|text'), isNull);
       expect(LedgerEntry.decode('only-one-field'), isNull);
     });
-  });
-}
-
-/// A source-level guard for wiring that has no other way of failing loudly.
-///
-/// `SettingsScreen` takes `ledger` and `cue` as optional parameters and
-/// documents them as "present when settings was opened from the picker" — and
-/// then the picker did not pass them, for three releases. Nothing broke, no
-/// test went red, and clearing the Ledger and switching off the daily cue were
-/// simply unreachable from anywhere in the app.
-///
-/// An optional parameter that exactly one call site is supposed to supply is a
-/// parameter that will one day not be supplied. This is the cheapest thing
-/// that would have caught it without a widget test.
-void wiringGuards() {
-  test('the picker hands settings everything settings can show', () {
-    final source = File('lib/ui/start_screen.dart').readAsStringSync();
-    final call = source.substring(source.indexOf('SettingsScreen('));
-    final args = call.substring(0, call.indexOf('),'));
-    // `cue:` left the list in v6: the start screen has no cue to hand over,
-    // and settings reads the pace from Settings rather than the DailyCue.
-    for (final param in ['settings:', 'ledger:']) {
-      expect(
-        args.contains(param),
-        isTrue,
-        reason: 'start_screen.dart builds SettingsScreen without $param',
-      );
-    }
   });
 }
 

@@ -1,3 +1,4 @@
+import 'package:align/domain/reentry.dart';
 import 'package:align/domain/screen_spec.dart';
 import 'package:align/domain/session_flow.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -53,6 +54,119 @@ void main() {
       expect(step.state.screen, ScreenId.block);
       expect(step.state.planText, 'prefill');
       expect(step.effects, isEmpty);
+    });
+  });
+
+  group('the re-entry card (FR-OPN-01, FR-OPN-03, FR-OPN-04, RMV-13)', () {
+    const card = ReentryCard(sentence: 'the chain rule', writtenAtMs: 1);
+    FlowState planWithCard() =>
+        const FlowState(screen: ScreenId.plan, planText: 'p', card: card);
+    FlowState onCard() =>
+        const FlowState(screen: ScreenId.reentry, planText: 'p', card: card);
+
+    test('Begin carries the card into the state', () {
+      final step = SessionFlow.transition(
+        at(ScreenId.start, ''),
+        const Begin('p', card: card),
+      );
+      expect(step.state.card, same(card));
+    });
+
+    test('confirming the plan shows the card when there is one', () {
+      final step = SessionFlow.transition(
+        planWithCard(),
+        const PlanConfirmed('p'),
+      );
+      expect(step.state.screen, ScreenId.reentry);
+      expect(step.effects.whereType<SaveLastPlan>().single.text, 'p');
+    });
+
+    test('with no card the plan goes straight to the block (first session)',
+        () {
+      final step =
+          SessionFlow.transition(at(ScreenId.plan), const PlanConfirmed('p'));
+      expect(step.state.screen, ScreenId.block);
+    });
+
+    test('skipping the plan never shows the card', () {
+      final step = SessionFlow.transition(planWithCard(), const PlanSkipped());
+      expect(step.state.screen, ScreenId.block);
+    });
+
+    test(
+        'the card ends into the block by skip or by the timer, writing '
+        'nothing', () {
+      for (final e in <FlowEvent>[
+        const ReentrySkipped(),
+        const CardElapsed(),
+      ]) {
+        final step = SessionFlow.transition(onCard(), e);
+        expect(step.state.screen, ScreenId.block, reason: '$e');
+        expect(step.effects, isEmpty, reason: '$e');
+      }
+    });
+
+    test('the breathing offer opens from the card and returns to the block',
+        () {
+      final open = SessionFlow.transition(onCard(), const OpenBreathing());
+      expect(open.state.screen, ScreenId.breathing);
+      expect(open.effects, isEmpty);
+      final back = SessionFlow.transition(open.state, const Exit());
+      expect(back.state.screen, ScreenId.block);
+      expect(back.effects, isEmpty);
+    });
+
+    test(
+        'an interruption on the card or the offer returns to the plan with '
+        'no write and no resume', () {
+      for (final id in [ScreenId.reentry, ScreenId.breathing]) {
+        final step = SessionFlow.transition(
+          FlowState(screen: id, planText: 'p', card: card),
+          const Interrupted(),
+        );
+        expect(step.state.screen, ScreenId.plan, reason: id.name);
+        expect(step.state.planText, 'p');
+        expect(step.effects, isEmpty, reason: id.name);
+      }
+    });
+
+    test('an interruption elsewhere changes nothing', () {
+      for (final id in [
+        ScreenId.start,
+        ScreenId.plan,
+        ScreenId.block,
+        ScreenId.closing,
+        ScreenId.settings,
+      ]) {
+        final step = SessionFlow.transition(at(id), const Interrupted());
+        expect(step.changed, isFalse, reason: id.name);
+        expect(step.effects, isEmpty);
+      }
+    });
+
+    test('exit from the card leaves for Start, and the card is dropped', () {
+      final step = SessionFlow.transition(onCard(), const Exit());
+      expect(step.state.screen, ScreenId.start);
+      expect(step.state.card, isNull);
+      expect(step.effects, isEmpty);
+    });
+
+    test('card events do nothing outside the card', () {
+      for (final id in [
+        ScreenId.start,
+        ScreenId.plan,
+        ScreenId.block,
+        ScreenId.closing,
+      ]) {
+        for (final e in <FlowEvent>[
+          const ReentrySkipped(),
+          const CardElapsed(),
+          const OpenBreathing(),
+        ]) {
+          final step = SessionFlow.transition(at(id), e);
+          expect(step.changed, isFalse, reason: '${id.name} $e');
+        }
+      }
     });
   });
 
@@ -135,6 +249,7 @@ void main() {
     test('leaves every screen except Start for Start, writing nothing', () {
       for (final id in [
         ScreenId.plan,
+        ScreenId.reentry,
         ScreenId.block,
         ScreenId.closing,
         ScreenId.settings,

@@ -1,7 +1,5 @@
-import 'dart:convert';
 import 'dart:io';
 
-import 'package:align/core/first_moves.dart';
 import 'package:align/core/strings.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -100,10 +98,8 @@ void main() {
   /// around the test.
   bool governed(File f) {
     if (!f.path.endsWith('.dart')) return false;
-    // The string table and the first-move library are both copy, whether or
-    // not they import Flutter.
+    // The string table is copy whether or not it imports Flutter.
     if (f.path.endsWith('strings.dart')) return true;
-    if (f.path.endsWith('first_moves.dart')) return true;
     return f.readAsStringSync().contains("package:flutter/material.dart");
   }
 
@@ -139,40 +135,10 @@ void main() {
 
   test('the string table has no duplicates hiding a copy-paste', () {
     final values = <String>[
-      S.moodQuestion,
-      S.moodBuzzing,
-      S.moodFoggy,
-      S.groundingHint,
-      S.activationIntro,
-      S.activationRecall,
-      S.activationReplay,
-      S.activationEase,
-      S.activationClosing,
-      S.handoffTitle,
-      S.handoffMoveTitle,
-      S.lockoutHeadline,
-      S.lockoutExit,
       S.closingRecallTitle,
       S.closingStuckTitle,
       S.closingSkip,
       S.closingDone,
-      S.movesLabel,
-      S.movesIllusion,
-      S.leaveProtocol,
-      S.lightsIntro,
-      S.lightsEarly,
-      S.lightsGuess,
-      S.lightsGood,
-      S.occlusionIntro,
-      S.occlusionPredict,
-      S.occlusionGood,
-      S.pursuitHeld,
-      S.sighInOne,
-      S.sighInTwo,
-      S.sighOut,
-      S.resetOffer,
-      S.pickerStudy,
-      S.pickerSport,
       S.ledgerTitle,
       S.ledgerEmpty,
       S.ledgerClear,
@@ -192,25 +158,6 @@ void main() {
     );
   });
 
-  test('the sub-100ms message explains rather than accuses', () {
-    // Formula 1 calls this a jump start. Align says something true about the
-    // nervous system instead, because the person did not cheat — they guessed.
-    expect(S.lightsGuess.toLowerCase().contains('guess'), isTrue);
-    expect(S.lightsGuess.toLowerCase().contains('false start'), isFalse);
-    expect(S.lightsGuess.contains('!'), isFalse);
-  });
-
-  test('the reset is offered as a door, not a diagnosis', () {
-    final offer = S.resetOffer.toLowerCase();
-    for (final word in ['stress', 'anxious', 'calm down', 'you seem']) {
-      expect(
-        offer.contains(word),
-        isFalse,
-        reason: 'the app never tells anyone how they are feeling',
-      );
-    }
-  });
-
   test('the closing question is about the material, not the person', () {
     // It replaced "Did it land?" for exactly this reason.
     for (final line in [S.closingRecallTitle, S.closingRecallBody,
@@ -227,22 +174,6 @@ void main() {
     final skip = S.closingSkip.toLowerCase();
     for (final word in ['sorry', 'nothing learned', 'again', 'shame']) {
       expect(skip.contains(word), isFalse);
-    }
-  });
-
-  test('the first-move suggestions ask for retrieval, not rereading', () {
-    // The old default hint was "Open the book to page 82" — a cue for the
-    // lowest-utility technique in the literature, sitting in the one field
-    // that decides what the next hour looks like.
-    expect(FirstMoves.looksPassive(S.handoffMoveHint), isFalse);
-    for (final set in MoveSets.all) {
-      for (final move in FirstMoves.forSet(set)) {
-        expect(
-          FirstMoves.looksPassive(move.text),
-          isFalse,
-          reason: 'suggested move "${move.text}" is a passive cue',
-        );
-      }
     }
   });
 
@@ -268,100 +199,8 @@ void main() {
   });
 
   test('templates fill cleanly and leave no placeholder behind', () {
-    final filled = S.fill(S.lockoutSee, {'minutes': '45 minutes'});
+    final filled = S.fill('See you in {minutes}.', {'minutes': '45 minutes'});
     expect(filled, 'See you in 45 minutes.');
     expect(filled.contains('{'), isFalse);
-  });
-
-  group('the protocol library is copy too', () {
-    // The architecture's own consequence: adding a sport is a *content* edit,
-    // so most new user-visible text from here on will arrive in JSON rather
-    // than in Dart. A tone rule that only scans `lib/` would have covered less
-    // and less of the app with every release — and INV-7, the one rule with a
-    // $2M precedent behind it, would have been the first thing to slip
-    // through. This caught "the penalty" the day it was written.
-
-    /// Keys whose values a person can actually read on a screen.
-    /// `id`, `track`, `drill`, `moves` and `closing` are identifiers.
-    const copyKeys = {'name', 'blurb', 'prompt', 'hint', 'label'};
-
-    List<MapEntry<String, String>> visibleText() {
-      final json = jsonDecode(
-        File('assets/data/protocols.json').readAsStringSync(),
-      ) as Map<String, dynamic>;
-      final out = <MapEntry<String, String>>[];
-
-      void walk(Object? node, String path) {
-        if (node is Map) {
-          node.forEach((k, v) => walk(v, '$path.$k'));
-        } else if (node is List) {
-          for (var i = 0; i < node.length; i++) {
-            walk(node[i], '$path[$i]');
-          }
-        } else if (node is String) {
-          final key = path.split('.').last.split('[').first;
-          if (copyKeys.contains(key) && node.trim().isNotEmpty) {
-            out.add(MapEntry(path, node));
-          }
-        }
-      }
-
-      walk(json, r'$');
-      return out;
-    }
-
-    test('every protocol has some copy to check', () {
-      // Guards the walk itself: a rename in the JSON that made this find
-      // nothing would otherwise turn the two tests below into no-ops that
-      // pass forever.
-      expect(visibleText().length, greaterThan(40));
-    });
-
-    test('no protocol name, blurb or prompt judges the person', () {
-      final offences = <String>[];
-      for (final entry in visibleText()) {
-        final lower = entry.value.toLowerCase();
-        for (final word in banned) {
-          if (lower.contains(word)) {
-            offences.add('${entry.key}: "${entry.value}" contains "$word"');
-          }
-        }
-      }
-      expect(offences, isEmpty, reason: offences.join('\n'));
-    });
-
-    test('the routing keywords are copy the moment they are matched', () {
-      // `targetRoutedWhy` quotes the keyword back on screen — *from "aim
-      // training"* — so every one of these is a string the app can be caught
-      // displaying next to a protocol name. This found three on the first run
-      // ("aim training", "ranked", "training session"), all of which read as
-      // the app endorsing a training claim rather than repeating a word
-      // somebody typed. INV-7 is not a rule that survives exceptions.
-      final tax = jsonDecode(
-        File('assets/data/taxonomy.json').readAsStringSync(),
-      ) as Map<String, dynamic>;
-      final offences = <String>[];
-      for (final route in tax['routes'] as List) {
-        final r = route as Map<String, dynamic>;
-        for (final keyword in r['any'] as List) {
-          for (final word in banned) {
-            if ((keyword as String).contains(word)) {
-              offences.add('${r['protocol']}: "$keyword" contains "$word"');
-            }
-          }
-        }
-      }
-      expect(offences, isEmpty, reason: offences.join('\n'));
-    });
-
-    test('no protocol shouts either', () {
-      for (final entry in visibleText()) {
-        expect(
-          entry.value.contains('!'),
-          isFalse,
-          reason: '${entry.key}: "${entry.value}"',
-        );
-      }
-    });
   });
 }

@@ -81,6 +81,43 @@ class Copy {
     PsTag.ps03,
   );
 
+  // Re-entry card (FR-OPN-01, FR-OPN-02). The days line is a template: the
+  // screen fills {days}, which is one entry's own age (PS-01).
+  static const reentryTitle =
+      CopyEntry('reentry.title', 'Last time', PsTag.label);
+  static const reentryTiming = CopyEntry(
+    'reentry.timing',
+    'About 10 seconds. You can skip this.',
+    PsTag.ps02,
+  );
+  static const reentryWroteToday =
+      CopyEntry('reentry.wroteToday', 'You wrote this today.', PsTag.ps01);
+  static const reentryWroteYesterday = CopyEntry(
+    'reentry.wroteYesterday',
+    'You wrote this yesterday.',
+    PsTag.ps01,
+  );
+  static const reentryWroteDays = CopyEntry(
+    'reentry.wroteDays',
+    'You wrote this {days} days ago.',
+    PsTag.ps01,
+  );
+  static const reentrySkip = CopyEntry('reentry.skip', 'Skip', PsTag.label);
+  static const reentryBack = CopyEntry('reentry.back', 'Back', PsTag.label);
+  static const reentryBreathe =
+      CopyEntry('reentry.breathe', 'Breathe slowly', PsTag.label);
+
+  // Breathing offer (FR-OPN-05): instruction only, no effect claimed (PS-07).
+  static const breathingInstruction = CopyEntry(
+    'breathing.instruction',
+    'Here is a slow breathing pace to follow. Skip any time.',
+    PsTag.ps07,
+  );
+  static const breathingIn = CopyEntry('breathing.in', 'In', PsTag.label);
+  static const breathingOut = CopyEntry('breathing.out', 'Out', PsTag.label);
+  static const breathingBack =
+      CopyEntry('breathing.back', 'Back to it', PsTag.label);
+
   // Block
   static const blockStatement = CopyEntry(
     'block.statement',
@@ -131,6 +168,18 @@ class Copy {
     planSkip,
     planBack,
     planNeutralDefault,
+    reentryTitle,
+    reentryTiming,
+    reentryWroteToday,
+    reentryWroteYesterday,
+    reentryWroteDays,
+    reentrySkip,
+    reentryBack,
+    reentryBreathe,
+    breathingInstruction,
+    breathingIn,
+    breathingOut,
+    breathingBack,
     blockStatement,
     blockFinish,
     blockExit,

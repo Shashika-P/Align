@@ -4,15 +4,20 @@ import '../../domain/screen_spec.dart';
 import '../../domain/session_controller.dart';
 import '../../domain/session_flow.dart';
 import 'block_screen.dart';
+import 'breathing_screen.dart';
 import 'closing_screen.dart';
 import 'plan_screen.dart';
+import 'reentry_screen.dart';
 import 'settings_placeholder.dart';
 import 'start_screen.dart';
 
 /// Renders the state machine's current screen. It holds no flow logic: it maps
 /// a [ScreenId] to a widget and turns the OS back gesture into the machine's
 /// exit event. Nothing here pushes a route.
-class SessionHost extends StatelessWidget {
+///
+/// It also forwards the app being backgrounded to the controller as an
+/// interruption (FR-OPN-03); what that means is the machine's to say.
+class SessionHost extends StatefulWidget {
   const SessionHost({
     super.key,
     required this.controller,
@@ -21,6 +26,31 @@ class SessionHost extends StatelessWidget {
 
   final SessionController controller;
   final bool reduceMotion;
+
+  @override
+  State<SessionHost> createState() => _SessionHostState();
+}
+
+class _SessionHostState extends State<SessionHost> with WidgetsBindingObserver {
+  SessionController get controller => widget.controller;
+  bool get reduceMotion => widget.reduceMotion;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused) controller.interrupt();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -48,6 +78,16 @@ class SessionHost extends StatelessWidget {
             ScreenId.plan => PlanScreen(
                 controller: controller,
                 prefill: state.planText,
+                reduceMotion: reduceMotion,
+              ),
+            ScreenId.reentry => ReentryScreen(
+                controller: controller,
+                card: state.card!,
+                planText: state.planText,
+                reduceMotion: reduceMotion,
+              ),
+            ScreenId.breathing => BreathingScreen(
+                controller: controller,
                 reduceMotion: reduceMotion,
               ),
             ScreenId.block => BlockScreen(

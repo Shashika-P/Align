@@ -22,9 +22,18 @@ class CueTable {
           CueHaptic.medium,
         ),
       // The plan committed: the largest cue the app makes, once per session.
-      (ScreenId.plan, ScreenId.block) => const Cue(
+      (ScreenId.plan, ScreenId.block) ||
+      (ScreenId.plan, ScreenId.reentry) =>
+        const Cue(
           CueSound.commit,
           CueHaptic.heavy,
+        ),
+      // The card ending is the start of the block.
+      (ScreenId.reentry, ScreenId.block) ||
+      (ScreenId.breathing, ScreenId.block) =>
+        const Cue(
+          CueSound.enter,
+          CueHaptic.medium,
         ),
       (ScreenId.block, ScreenId.closing) => const Cue(
           CueSound.close,

@@ -5,11 +5,13 @@
 /// widgets. What must happen outside (save the plan, leave the app) comes back
 /// as [FlowEffect]s for the controller to carry out.
 ///
-/// Start, Plan, the block and the closing step are modelled; the re-entry
-/// card, pause and re-asks are later work packages and are not modelled yet.
+/// Start, Plan, the re-entry card (with its optional breathing offer), the
+/// block and the closing step are modelled; pause and re-asks are later work
+/// packages and are not modelled yet.
 library;
 
 import 'plan.dart';
+import 'reentry.dart';
 import 'screen_spec.dart';
 
 class FlowState {
@@ -17,6 +19,7 @@ class FlowState {
     required this.screen,
     this.planText = '',
     this.savedText,
+    this.card,
   });
 
   factory FlowState.initial() => const FlowState(screen: ScreenId.start);
@@ -28,6 +31,10 @@ class FlowState {
 
   /// The sentence just saved, shown once on Start. Null otherwise.
   final String? savedText;
+
+  /// The re-entry card for this session, or null when there is none to show
+  /// (a first session, FR-OPN-01). Decided at Begin; the machine only follows it.
+  final ReentryCard? card;
 }
 
 sealed class FlowEvent {
@@ -36,8 +43,9 @@ sealed class FlowEvent {
 
 /// Start to Plan, carrying the pre-filled first move.
 class Begin extends FlowEvent {
-  const Begin(this.prefill);
+  const Begin(this.prefill, {this.card});
   final String prefill;
+  final ReentryCard? card;
 }
 
 class PlanConfirmed extends FlowEvent {
@@ -64,6 +72,27 @@ class NothingComesToMind extends FlowEvent {
 
 class ClosingSkipped extends FlowEvent {
   const ClosingSkipped();
+}
+
+/// The card is skipped with one tap (FR-OPN-04).
+class ReentrySkipped extends FlowEvent {
+  const ReentrySkipped();
+}
+
+/// The card's ten seconds have passed (FR-OPN-01).
+class CardElapsed extends FlowEvent {
+  const CardElapsed();
+}
+
+class OpenBreathing extends FlowEvent {
+  const OpenBreathing();
+}
+
+/// The app was backgrounded or interrupted. It ends the opening phase [OD-01]
+/// with no resume and no record (FR-OPN-03); elsewhere it is not this
+/// machine's concern yet (the block's interruption is WP3).
+class Interrupted extends FlowEvent {
+  const Interrupted();
 }
 
 class OpenSettings extends FlowEvent {
@@ -113,13 +142,21 @@ class SessionFlow {
 
   static FlowStep transition(FlowState s, FlowEvent e) {
     FlowStep stay() => FlowStep(s, s);
-    FlowStep to(ScreenId id, {String? plan}) =>
-        FlowStep(s, FlowState(screen: id, planText: plan ?? s.planText));
+    FlowStep to(ScreenId id, {String? plan, ReentryCard? card}) => FlowStep(
+          s,
+          FlowState(
+            screen: id,
+            planText: plan ?? s.planText,
+            // The card belongs to one session; Start drops it.
+            card: id == ScreenId.start ? null : (card ?? s.card),
+          ),
+        );
 
     switch (s.screen) {
       case ScreenId.start:
         return switch (e) {
-          Begin(:final prefill) => to(ScreenId.plan, plan: prefill),
+          Begin(:final prefill, :final card) =>
+            to(ScreenId.plan, plan: prefill, card: card),
           OpenSettings() => to(ScreenId.settings),
           Exit() => FlowStep(s, s, const [LeaveApp()]),
           _ => stay(),
@@ -129,6 +166,22 @@ class SessionFlow {
           PlanConfirmed(:final text) => _confirm(s, text),
           PlanSkipped() => to(ScreenId.block),
           Exit() => to(ScreenId.start),
+          _ => stay(),
+        };
+      case ScreenId.reentry:
+        return switch (e) {
+          ReentrySkipped() || CardElapsed() => to(ScreenId.block),
+          OpenBreathing() => to(ScreenId.breathing),
+          Interrupted() => to(ScreenId.plan),
+          Exit() => to(ScreenId.start),
+          _ => stay(),
+        };
+      case ScreenId.breathing:
+        return switch (e) {
+          // The offer is part of the opening phase: leaving it carries on to
+          // the block, and an interruption ends the phase like any other.
+          Exit() => to(ScreenId.block),
+          Interrupted() => to(ScreenId.plan),
           _ => stay(),
         };
       case ScreenId.block:
@@ -174,7 +227,11 @@ class SessionFlow {
     final text = clean.isEmpty ? s.planText : clean;
     return FlowStep(
       s,
-      FlowState(screen: ScreenId.block, planText: text),
+      FlowState(
+        screen: s.card == null ? ScreenId.block : ScreenId.reentry,
+        planText: text,
+        card: s.card,
+      ),
       [SaveLastPlan(text)],
     );
   }

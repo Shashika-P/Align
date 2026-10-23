@@ -38,13 +38,9 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    # Protocols are data. Adding a sport is a content edit; adding a mechanic
-    # is a code change.
-    - assets/data/protocols.json
-    - assets/data/taxonomy.json
     # One AgeProfile ships in v1 (FR-AGE-02); validated at load.
     - assets/data/age_profile.json
-    # Ten synthesised tones, 761 KB, one pentatonic scale. Regenerate with
+    # Seven synthesised tones, 707 KB, one pentatonic scale. Regenerate with
     # `python3 tool/make_audio.py`.
     - assets/audio/
   # No image assets anywhere in this app. Every visual is a CustomPainter, so

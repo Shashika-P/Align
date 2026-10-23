@@ -1,3 +1,4 @@
+import 'package:align/domain/reentry.dart';
 import 'package:align/domain/screen_spec.dart';
 import 'package:align/domain/session_flow.dart';
 
@@ -33,9 +34,15 @@ FlowEvent sampleEvent(FlowEventKind kind) => switch (kind) {
       FlowEventKind.sentenceSaved => const SentenceSaved('sample'),
       FlowEventKind.nothingComesToMind => const NothingComesToMind(),
       FlowEventKind.closingSkipped => const ClosingSkipped(),
+      FlowEventKind.reentrySkipped => const ReentrySkipped(),
+      FlowEventKind.openBreathing => const OpenBreathing(),
       FlowEventKind.openSettings => const OpenSettings(),
       FlowEventKind.exit => const Exit(),
     };
+
+/// The card exists in a repeat session and not in a first one (FR-OPN-01), so
+/// every control is tried in both situations.
+const _sampleCard = ReentryCard(sentence: 'sample', writtenAtMs: 0);
 
 class Edge {
   const Edge(this.from, this.to, this.control, this.leavesApp);
@@ -56,17 +63,23 @@ List<Edge> edgesOf(Map<ScreenId, ScreenSpec> specs, List<String> problems) {
       for (final e in spec.exits) (e.id, FlowEventKind.exit),
     ];
     for (final (id, kind) in controls) {
-      final step = SessionFlow.transition(
-        FlowState(screen: spec.id, planText: 'sample'),
-        sampleEvent(kind),
-      );
-      final leaves = step.effects.any((e) => e is LeaveApp);
-      if (step.state.screen == spec.id && !leaves) {
-        problems.add('${spec.id.name}: control "$id" fires $kind, which the '
-            'machine ignores here');
-        continue;
+      for (final card in <ReentryCard?>[null, _sampleCard]) {
+        final step = SessionFlow.transition(
+          FlowState(screen: spec.id, planText: 'sample', card: card),
+          sampleEvent(kind),
+        );
+        final leaves = step.effects.any((e) => e is LeaveApp);
+        if (step.state.screen == spec.id && !leaves) {
+          problems.add('${spec.id.name}: control "$id" fires $kind, which the '
+              'machine ignores here');
+          continue;
+        }
+        final edge = Edge(spec.id, step.state.screen, id, leaves);
+        final seen = edges.any(
+          (e) => e.from == edge.from && e.to == edge.to && e.control == id,
+        );
+        if (!seen) edges.add(edge);
       }
-      edges.add(Edge(spec.id, step.state.screen, id, leaves));
     }
   }
   return edges;

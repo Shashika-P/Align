@@ -1,5 +1,55 @@
 # Changelog
 
+## Unreleased - SRS WP2: the repeat session, and the removals
+
+A returning person confirms a pre-filled plan, sees the re-entry card for up to
+ten seconds, studies and closes. The v3 protocol machinery is gone. Version
+stays 7.0.0+14.
+
+**Added.** The re-entry card (`ScreenId.reentry`, FR-OPN-01..04, FR-OPN-06): the
+latest closing sentence with its age, the plan just confirmed, a progress line
+and a skip. It shows only when a saved last plan and a Ledger entry both exist;
+it ends by itself at ten seconds (`domain/reentry.dart`, clock arithmetic);
+backgrounding ends it and returns to the plan step with no write. The optional
+breathing offer (`ScreenId.breathing`, FR-OPN-05, `domain/breath_pacer.dart`):
+instruction-only copy, one way back, and the in-breath and out-breath cued once
+each through the existing audio and haptics ports (`breath_in`/`breath_out` with
+a light/medium pulse), so the sound and haptics settings apply. `removed_files_test`
+keeps removed files and names from coming back.
+
+**Removed.**
+- The Corsi task: `activation/corsi_engine.dart`, `ui/activation_view.dart`,
+  `ui/grid_painter.dart`.
+- All 8 drills and their 8 views (`drills/*`, `ui/drills/*`), `grounding/*`
+  (tap scorer and the old pacer), `ui/grounding_view.dart`, `core/staircase.dart`.
+- The router set: `core/intent_router.dart`, `assets/data/taxonomy.json`,
+  `core/first_moves.dart`, `core/recents.dart` (v3 keys are left in the store,
+  untouched, until WP5).
+- The protocol library: 22 protocols and 11 mechanics down to none. The study
+  path is the state machine and the breathing offer is code, so `core/protocol.dart`,
+  `core/phase_guide.dart`, `core/session_plan.dart`, `core/session_shape.dart`
+  and `assets/data/protocols.json` are gone. "protocols.json validates at load"
+  is moot.
+- The v3 root and screens that only served those: `legacy/app_v3.dart`,
+  `ui/protocol_runner.dart`, `ui/start_screen.dart`, `ui/plan_screen.dart`,
+  `ui/library_screen.dart`, `ui/lockout_screen.dart` (replaced by
+  `ui/session/block_screen.dart`; WP9 no longer removes it), `core/session.dart`.
+  `lockout_service.dart` and `lockout_test.dart` stay until WP9.
+- Three audio cues: `sigh_top.wav`, `cell.wav`, `lights_out.wav`, with their
+  `Sfx`, `AudioService` and `Haptics` entries and `tool/make_audio.py` code.
+- 123 unused keys of the legacy string table `S` (68 remain, all used by screens
+  that later packages rewrite).
+- 53 files in all: 37 in `lib/`, 5 in `assets/`, 11 in `test/`.
+
+**Tests.** 467 passed (4 skipped) before WP2; 341 passed (2 skipped) after. The
+drop comes only from deleted tests, whose subjects are gone: `corsi_engine_test`,
+`drills_test`, `drills2_test`, `staircase_test`, `breath_pacer_test` (replaced by
+`test/domain/breath_pacer_test.dart`), `flow_test`, `protocol_test`,
+`intent_router_test`, `first_moves_test`, `session_plan_test`,
+`session_shape_test`; plus the cases in `copy_test` and `review_test` that
+covered removed features. New tests cover the card, the interruption, the
+breathing cues, the cue gates and the removals.
+
 ## Unreleased - SRS WP1b: the first session, start to finish
 
 A person can now confirm a first move, study in a locked block, write one

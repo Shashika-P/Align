@@ -8,17 +8,13 @@ import 'scan.dart';
 const allowedSkips = <String, String>{
   'test/copy_test.dart::the closing question is about the material, not the person':
       'WP1b owns the closing-question wording ("did you")',
-  'test/protocol_test.dart::every engine in the library is used by something':
-      'WP2 removes the unused span_path engine',
-  'test/staircase_test.dart::settles near a level where most trials succeed':
-      'WP2 removes the staircase',
   'test/widget_test.dart::the explanation renders the sentence INV-7 depends on':
       'WP6 rewrites the Why screen',
 };
 
 /// Ceiling for [allowedSkips]. Lowering it is progress; raising it is not
 /// allowed.
-const skippedCeiling = 4;
+const skippedCeiling = 2;
 
 /// Skipped tests found in [src]: `file::test name` to reason.
 Map<String, String> skippedTestsInSource(String src, String file) {

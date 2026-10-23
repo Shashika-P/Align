@@ -26,6 +26,44 @@ void main() {
       expect(r.requiredOn(session, specs), 2);
     });
 
+    test('SC-02 goes through the card and still needs exactly two', () {
+      final r = walk(specs);
+      final repeat = r.paths.where(
+        (p) =>
+            p.contains(ScreenId.reentry) &&
+            p.contains(ScreenId.block) &&
+            p.contains(ScreenId.closing),
+      );
+      expect(repeat, isNotEmpty);
+      for (final p in repeat) {
+        expect(r.requiredOn(p, specs), 2);
+      }
+    });
+
+    test('the card and the breathing offer ask for nothing (FR-OPN-01)', () {
+      for (final id in [ScreenId.reentry, ScreenId.breathing]) {
+        expect(
+          specs[id]!
+              .inputs
+              .where((i) => i.required || i.kind == InputKind.text),
+          isEmpty,
+          reason: id.name,
+        );
+        expect(specs[id]!.exits, isNotEmpty, reason: id.name);
+      }
+      expect(
+        specs[ScreenId.reentry]!.inputs.map((i) => i.id).toSet(),
+        {'reentry.skip', 'reentry.breathe'},
+      );
+      expect(
+        specs[ScreenId.reentry]!
+            .inputs
+            .firstWhere((i) => i.id == 'reentry.skip')
+            .skippable,
+        isTrue,
+      );
+    });
+
     test('a seeded third required input fails the build', () {
       final seeded = {
         ...specs,
