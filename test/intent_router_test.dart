@@ -56,7 +56,7 @@ void main() {
         'routes': [
           {'protocol': 'study_ghost', 'weight': 1, 'any': ['ectoplasm']},
         ],
-      }));
+      }),);
       expect(
         () => bad.validateAgainst({'study_standard'}),
         throwsA(isA<TaxonomyError>()),
@@ -70,7 +70,7 @@ void main() {
             {'protocol': 'study_writing', 'any': ['essay']},
             {'protocol': 'endurance', 'any': ['essay']},
           ],
-        })),
+        }),),
         throwsA(isA<TaxonomyError>()),
       );
     });
@@ -169,7 +169,7 @@ void main() {
       // problem set. The person said more about the second, so the second is
       // the better evidence.
       expect(router.route('read the problem set')?.protocolId,
-          'study_problem_sets');
+          'study_problem_sets',);
       expect(router.route('indoor cricket nets')?.protocolId, 'cricket_batting');
     });
 
@@ -184,7 +184,7 @@ void main() {
       // is right.
       for (var i = 0; i < 5; i++) {
         expect(router.route('calculus problem set')?.protocolId,
-            'study_problem_sets');
+            'study_problem_sets',);
       }
     });
 

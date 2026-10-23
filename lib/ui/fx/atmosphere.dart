@@ -141,7 +141,7 @@ class _AtmospherePainter extends CustomPainter {
 
     // Aurora. Three washes, each on its own slow orbit and its own period, so
     // the pattern never repeats inside a session.
-    final tau = 2 * math.pi;
+    const tau = 2 * math.pi;
     final blobs = [
       (
         Offset(0.28 + 0.16 * math.sin(tau * t), 0.24 + 0.10 * math.cos(tau * t * 0.8)),

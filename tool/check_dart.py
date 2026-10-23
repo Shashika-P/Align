@@ -48,7 +48,7 @@ def strip(src):
 PAIRS = {')': '(', ']': '[', '}': '{'}
 
 def check(path):
-    src = path.read_text()
+    src = path.read_text(encoding="utf-8")
     code = strip(src)
     stack, problems = [], []
     line = 1

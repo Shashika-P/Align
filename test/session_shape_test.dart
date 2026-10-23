@@ -113,7 +113,7 @@ void main() {
     test('absurd inputs are clamped rather than crashing', () {
       expect(SessionShape.forMinutes(0).segments, isNotEmpty);
       expect(SessionShape.forMinutes(100000).workSegmentCount,
-          lessThanOrEqualTo(4));
+          lessThanOrEqualTo(4),);
       expect(SessionShape.forMinutes(-5).totalMs, greaterThan(0));
     });
   });

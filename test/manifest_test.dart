@@ -1,0 +1,103 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+
+import 'support/manifest.dart';
+
+/// NFR-TST-09 / EI-06 / CON-01 / CON-02: the app asks for nothing that lets it
+/// reach a network or touch another app, and no package that does.
+void main() {
+  group('permission allowlist', () {
+    test('the source manifest requests only allowed permissions', () {
+      final xml = File('android/app/src/main/AndroidManifest.xml')
+          .readAsStringSync();
+      final extra = permissionsIn(xml).difference(allowedPermissions);
+      expect(extra, isEmpty, reason: 'not on the EI-06 allowlist: $extra');
+    });
+
+    test('the merged manifest (recorded in WP1a) is on the allowlist', () {
+      expect(
+        mergedManifestPermissions.difference(allowedPermissions),
+        isEmpty,
+      );
+    });
+
+    test('the never-list is not on the allowlist', () {
+      expect(allowedPermissions.intersection(neverPermissions), isEmpty);
+    });
+
+    test('a seeded INTERNET permission fails', () {
+      const xml = '''
+<manifest>
+  <uses-permission android:name="android.permission.INTERNET" />
+</manifest>''';
+      final extra = permissionsIn(xml).difference(allowedPermissions);
+      expect(extra, contains('android.permission.INTERNET'));
+    });
+
+    test('seeded permissions that block other apps fail', () {
+      for (final p in [
+        'android.permission.BIND_ACCESSIBILITY_SERVICE',
+        'android.permission.PACKAGE_USAGE_STATS',
+        'android.permission.SYSTEM_ALERT_WINDOW',
+        'android.permission.SCHEDULE_EXACT_ALARM',
+        'android.permission.USE_EXACT_ALARM',
+      ]) {
+        final xml = '<manifest><uses-permission android:name="$p"/></manifest>';
+        expect(
+          permissionsIn(xml).difference(allowedPermissions),
+          contains(p),
+          reason: p,
+        );
+        expect(neverPermissions, contains(p));
+      }
+    });
+  });
+
+  group('no network package (CON-01)', () {
+    test('pubspec.yaml and pubspec.lock list no denylisted package', () {
+      final names = <String>{
+        ...packageNamesInPubspec(File('pubspec.yaml').readAsStringSync()),
+        if (File('pubspec.lock').existsSync())
+          ...packageNamesInLock(File('pubspec.lock').readAsStringSync()),
+      };
+      final bad = names
+          .where(isDeniedPackage)
+          .where((n) => !knownTransitiveExceptions.containsKey(n))
+          .toList()
+        ..sort();
+      expect(bad, isEmpty, reason: 'network, analytics or ad packages: $bad');
+    });
+
+    test('a direct dependency is never an exception', () {
+      final direct =
+          packageNamesInPubspec(File('pubspec.yaml').readAsStringSync());
+      expect(direct.where(knownTransitiveExceptions.containsKey), isEmpty);
+    });
+
+    test('every exception is still in the lock (a stale one is removed)', () {
+      final lock = packageNamesInLock(File('pubspec.lock').readAsStringSync());
+      expect(
+        knownTransitiveExceptions.keys.where((k) => !lock.contains(k)),
+        isEmpty,
+      );
+      expect(knownTransitiveExceptions.length, lessThanOrEqualTo(1));
+    });
+
+    test('the denylist catches seeded packages', () {
+      for (final p in [
+        'http',
+        'dio',
+        'firebase_core',
+        'firebase_analytics',
+        'sentry_flutter',
+        'google_mobile_ads',
+        'amplitude_flutter',
+        'web_socket_channel',
+      ]) {
+        expect(isDeniedPackage(p), isTrue, reason: p);
+      }
+      expect(isDeniedPackage('shared_preferences'), isFalse);
+    });
+  });
+}

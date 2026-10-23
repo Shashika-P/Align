@@ -12,7 +12,6 @@ import 'core/intent_router.dart';
 import 'core/ledger.dart';
 import 'core/protocol.dart';
 import 'core/recents.dart';
-import 'core/review.dart';
 import 'core/session.dart';
 import 'core/settings.dart';
 import 'core/theme.dart';
@@ -169,7 +168,7 @@ class _AlignRootState extends State<AlignRoot> {
     // it is an explicit instruction rather than a timer.
     unawaited(HomeShortcut.launchedFromWidget().then((fromWidget) {
       if (fromWidget && _stage == _Stage.start) _openQuick();
-    }));
+    }),);
   }
 
   /// The widget's whole promise: one tap, straight into Quick Ready.

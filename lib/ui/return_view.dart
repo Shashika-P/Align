@@ -96,7 +96,7 @@ class _ReturnViewState extends State<ReturnView>
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final held = widget.lockout.heldIntention();
-    final palette = Palette.neutral;
+    const palette = Palette.neutral;
 
     return Scaffold(
       backgroundColor: palette.background,

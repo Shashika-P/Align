@@ -40,7 +40,10 @@ void main() {
     );
     expect(find.textContaining('Rogers and Monsell'), findsOneWidget);
     expect(find.textContaining('Leroy'), findsOneWidget);
-  });
+  },
+    // skip-reason: WP6 rewrites the Why screen
+    skip: true,
+  );
 
   testWidgets('there is a way out, and it is on screen from the first frame',
       (tester) async {

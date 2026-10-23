@@ -56,13 +56,13 @@ void main() {
 
     test('an item that has been held for months is left alone for good', () {
       // Past the cap, continuing to ask is the app serving itself.
-      final s = ReviewSchedule(ReviewPace.steady);
+      const s = ReviewSchedule(ReviewPace.steady);
       expect(s.isRetired(1), isFalse);
       expect(s.isRetired(20), isTrue);
     });
 
     test('off is off, at every level of the arithmetic', () {
-      final s = ReviewSchedule(ReviewPace.off);
+      const s = ReviewSchedule(ReviewPace.off);
       expect(s.gapMsAfter(3), 0);
       expect(s.isRetired(1), isTrue);
       expect(ReviewPace.off.maxPerSession, 0);
@@ -70,18 +70,18 @@ void main() {
     });
 
     test('the paces are ordered: thorough asks sooner and more often', () {
-      final light = ReviewSchedule(ReviewPace.light).gapMsAfter(1);
-      final steady = ReviewSchedule(ReviewPace.steady).gapMsAfter(1);
-      final thorough = ReviewSchedule(ReviewPace.thorough).gapMsAfter(1);
+      final light = const ReviewSchedule(ReviewPace.light).gapMsAfter(1);
+      final steady = const ReviewSchedule(ReviewPace.steady).gapMsAfter(1);
+      final thorough = const ReviewSchedule(ReviewPace.thorough).gapMsAfter(1);
       expect(thorough, lessThan(steady));
       expect(steady, lessThan(light));
       expect(ReviewPace.thorough.maxPerSession,
-          greaterThan(ReviewPace.light.maxPerSession));
+          greaterThan(ReviewPace.light.maxPerSession),);
     });
   });
 
   group('a miss steps back, it does not punish', () {
-    final s = ReviewSchedule(ReviewPace.steady);
+    const s = ReviewSchedule(ReviewPace.steady);
 
     test('one step back, never to zero and never below one', () {
       expect(s.nextSuccesses(successes: 4, remembered: false), 3);
@@ -160,7 +160,7 @@ void main() {
     setUp(() async {
       ledger = Ledger(MemoryStore());
       await ledger.record(text: 'Krebs nets 2 ATP', minutes: 45,
-          nowMs: now - 10 * day);
+          nowMs: now - 10 * day,);
     });
 
     test('a held item goes out further and stops being due', () async {
@@ -201,7 +201,7 @@ void main() {
         nowMs: now,
         pace: ReviewPace.thorough,
       );
-      final later = now + 2 * day;
+      const later = now + 2 * day;
       expect(ledger.due(later, ReviewPace.thorough).length, 1);
     });
 
@@ -240,7 +240,7 @@ void main() {
 
     test('v2 round-trips, including a sentence that looks like a v1 record', () {
       const nasty = '1700000000000|45|this is not a header';
-      final entry = LedgerEntry(
+      const entry = LedgerEntry(
         atMs: 123456789,
         minutes: 25,
         text: nasty,

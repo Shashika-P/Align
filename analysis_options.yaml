@@ -10,3 +10,16 @@ linter:
 analyzer:
   errors:
     todo: ignore
+  exclude:
+    # Retired files awaiting manual deletion (gitignored); their imports are
+    # broken on purpose, so they are not part of any analysis.
+    - _to_delete/**
+    # Generated and platform folders. Listed here so `flutter analyze` does
+    # not rewrite this file to add them (WP1a).
+    - build/**
+    - android/**
+    - ios/**
+    - web/**
+    - windows/**
+    - macos/**
+    - linux/**

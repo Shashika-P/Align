@@ -95,7 +95,7 @@ class IntentRouter {
         protocolId: protocol,
         weight: (raw['weight'] as int?) ?? 1,
         keywords: keywords,
-      ));
+      ),);
     }
     if (routes.isEmpty) throw TaxonomyError('no routes');
     return IntentRouter._(routes);

@@ -1,5 +1,32 @@
 # Changelog
 
+## Unreleased - SRS WP1a: skeleton and enforcement
+
+The v4 architecture is built next to the legacy code, and the rules that were
+written down are now tests. Legacy code stays compiled but unreachable.
+
+**Added.** Layers (`domain`, `data`, `platform`, presentation) with ports and
+fakes; an explicit session state machine; declared screen specs and a flow-walk
+that fails above two required interactions; a tagged strings registry with a
+copy-lint; import-lint, permission-allowlist and no-streak tests; a separate
+`align4.` storage namespace that never writes v3 keys; Start and Plan, with
+placeholder block and closing.
+
+**Owner rulings.**
+- Copy tags: PS-01..PS-09 are defined in `docs/COPY_STATEMENTS.md`; PS-10
+  (research statements) is prohibited unless the owner rules otherwise.
+- Tag `label` is allowed for plain control labels: at most three words, no
+  sentence, still subject to the banned-word and exclamation-mark checks.
+- Tests that belong to a later work package are skipped with a reason that
+  names it; the list may not grow.
+
+**Fixed.** `tool/check_dart.py` reads files as UTF-8, so it runs on Windows
+without `PYTHONUTF8`. `analysis_options.yaml` excludes `_to_delete/**` and the
+platform folders. The "slot arithmetic" test no longer depends on shipped
+protocol timings.
+
+**Removed.** (filled in when WP1a lands)
+
 ## 7.0.0 — 2026-09-13
 
 Guidance. Written after somebody actually used it and said:

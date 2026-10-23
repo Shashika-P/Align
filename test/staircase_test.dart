@@ -48,7 +48,8 @@ void main() {
         inInclusiveRange(3.0, 5.0),
         reason: 'the staircase should hover around the person, not the extremes',
       );
-    });
+    },
+    skip: 'WP2 removes the staircase',);
   });
 
   group('INV-2: bounded by success, never by failure', () {
