@@ -43,7 +43,7 @@ Constraints are not delivered by one WP; they are held by tests that exist from 
 | WP5 | Data: v3 to v4 migration, deletion, Ledger screen | WP1b, WP4 |
 | WP6 | Reminders, Settings, Why screen, copy completion | WP1b |
 | WP7 | Visual craft and accessibility | WP2 |
-| WP8 | Could items: shortcut, export, segment marks (optional) | WP2 |
+| WP8 | Could items: shortcut, export, segment marks (SKIPPED for v1, OD-07) | WP2 |
 | WP9 | Cleanup and documents | WP2-WP8 |
 | WP10 | Release candidate and first moderated round | WP9 |
 
@@ -125,6 +125,7 @@ WP3 and WP6 can run in either order after WP1b. WP8 stays optional; the owner de
 - **Files likely touched:** `lib/lockout/lockout_service.dart`, `lib/ui/lockout_screen.dart` (split by responsibility), `lib/ui/return_view.dart`, the domain flow machine, a block-state store, `lib/core/clock.dart`.
 - **Tests first:** `FakeClock`: run 10 minutes, pause 30, resume gives 10 minutes counted and the same position; process-kill restore from the persisted state; interruption leads to the return screen with resume and end; no break prompt at 60 minutes; an exit control reachable in every block state; the lock screen shows the PS-04 statement.
 - **Removes:** any break prompt or timed-break code.
+- **Starting point (from WP1b):** the block is in memory only and a killed app loses it and opens on Start with no record; this WP replaces that with persisted, restorable state. The block screen is `ui/session/block_screen.dart`; the legacy `lockout_screen.dart` and `lockout_service.dart` are not reused (they write v3 keys). Read the files named in this WP as "the new block code".
 - **Risk:** Android lifecycle and process death are hard to test off-device; the persistence interval (and the time that can be lost) must be recorded; OS back gestures and the lock. The owner checks pause and kill behaviour on the device.
 - **Done:** pause, resume and kill-restore behave as the tests say, and the owner confirms on a device.
 - **Kickoff prompt:**
@@ -153,7 +154,7 @@ WP3 and WP6 can run in either order after WP1b. WP8 stays optional; the owner de
 - **Implements:** DR-02, DR-03, DR-04, DR-05, DR-08; FR-LED-07, FR-LED-09; FR-SET-01 (Ledger link and data deletion; completed in WP6); NFR-TST-06 (final), NFR-TST-11 (partial); ARC-09 (migration).
 - **Files likely touched:** a migration module in `lib/data/`, `lib/core/ledger.dart`, `lib/core/settings.dart`, `lib/ui/ledger_screen.dart`, `lib/ui/settings_screen.dart` (partial), test fixtures of real-shaped v3 data.
 - **Tests first:** every v3 sentence and date survives; every listed aggregate, palette, Mood, staircase, router and onboarding key is absent after migration; idempotence; an interrupted migration leaves v3 readable (each write step); delete one sentence; delete all data; the flow-walk reaches the Ledger screen within two taps and a delete control within three.
-- **Removes:** `session_count`, per-protocol counts, "Total minutes committed", palette and Mood keys, the onboarding flag.
+- **Removes:** the `ledgerTally` string ("{blocks} blocks · {time}") and its use on the Ledger screen (an aggregate; remove both together), `session_count`, per-protocol counts, "Total minutes committed", palette and Mood keys, the onboarding flag.
 - **Risk:** The v3 format is only read in WP0 and WP1a/WP1b; the owner's own data is real. The owner copies the v3 store before running the migration on a device, and the session asks before running it on real data.
 - **Done:** the migration passes on fixtures; the owner runs it on a copy of their data.
 - **Kickoff prompt:**
@@ -167,7 +168,7 @@ WP3 and WP6 can run in either order after WP1b. WP8 stays optional; the owner de
 - **Implements:** FR-CUE-01, FR-CUE-02, FR-CUE-03, EI-01, ARC-02 (notifications port); FR-SET-01 (final), FR-WHY-01, FR-WHY-02, FR-CPY-01, FR-CPY-02 (final), FR-AGE-03, FR-AGE-04, FR-AGE-05, FR-AGE-06; RMV-01, RMV-02, RMV-05, RMV-06, RMV-09, RMV-11, RMV-12, RMV-14; NFR-CPY-01 (transitional list empty), NFR-CPY-02, NFR-TST-07, NFR-I18N-01.
 - **Files likely touched:** `lib/core/cue.dart`, `lib/ui/cue_ask.dart`, `lib/ui/settings_screen.dart`, `lib/ui/why_screen.dart`, `lib/core/strings.dart`, `protocols.json` text, the picker screen behind its flag, `test/copy_test.dart`, `test/why_test.dart`.
 - **Tests first:** notification payload (no Ledger content, private visibility request, neutral public text, no exact-alarm permission); the permission is requested only after opt-in; decline leaves no repeat prompt; the Why audit table; prohibited-topic seeds; every string tagged and the transitional list empty; picker tests in both flag states (no preselected option, ignorable, band only).
-- **Removes:** untagged legacy strings; physiology, chemistry, phone-presence, caffeine and attention-span copy; Why sentences with no Permitted kind.
+- **Removes:** unused instance methods in `core/haptics.dart` left from the drills (`tick`, `settle`, `enter`, `latch`, `close`, `commit`; confirm no caller first), the remaining legacy string keys (68 after WP2), untagged legacy strings; physiology, chemistry, phone-presence, caffeine and attention-span copy; Why sentences with no Permitted kind.
 - **Risk:** `strings.dart` is 434 lines to tag; rewriting the Why screen changes the app's voice; notification behaviour differs between devices and Android versions.
 - **Done:** the transitional list is empty; the Why audit table is in `docs/`.
 - **Kickoff prompt:**

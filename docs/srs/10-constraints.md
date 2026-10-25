@@ -46,7 +46,7 @@ Format and legend: see `00-index.md`. "Would change our mind" is omitted where t
 - **Shall:** No string shall contain judging language, an exclamation mark, or a banned word (fail, wrong, missed, lost, score, streak, points, rank, must, lazy, procrastinat-). No screen shall use red.
 - **Rationale:** Autonomy-supportive, non-controlling copy; controlling requests increase frustration in 14-17-year-olds.
 - **Source:** CR-023, CR-016, ES-15 (verified), UX-008; project rule.
-- **Acceptance:** The copy-lint test passes over every string source (`strings.dart`, `protocols.json`, notification text, store listing, export text, accessibility labels). The theme defines no red token.
+- **Acceptance:** The copy-lint test passes over every string source (`strings.dart`, notification text, store listing, export text, accessibility labels). The theme defines no red token.
 - **Verification:** copy-lint test (NFR-TST-04, NFR-CPY-01).
 - **INV check:** INV-4.
 
@@ -125,9 +125,9 @@ Format and legend: see `00-index.md`. "Would change our mind" is omitted where t
 
 ### CON-16 [M] Stack and conventions
 - **Shall:** The app shall be Flutter/Dart. Every visual shall be a `CustomPainter` or a Flutter widget with no image assets. Audio shall be synthesised by `tool/make_audio.py`. Storage shall be `shared_preferences` behind `KeyValueStore`. Timing shall use an injectable `Clock` (`SystemClock` / `FakeClock`). Protocols shall be data in `assets/data/protocols.json`, validated at load.
-- **Rationale:** Deterministic tests, no backend, content as data (adding a protocol is a content edit; adding a mechanic is a code change).
+- **Rationale:** Deterministic tests, no backend, content as data where content exists (age profile and strings; WP2 removed `protocols.json` because the study path is the state machine and the breathing offer is code, so there is no protocol content to edit).
 - **Source:** project instructions; DP.
-- **Acceptance:** `assets/` contains no image files; no `DateTime.now()` call outside `SystemClock`; `protocols.json` validates at load.
+- **Acceptance:** `assets/` contains no image files; no `DateTime.now()` call outside `SystemClock`; `age_profile.json` validates at load.
 - **Verification:** inspection; unit test.
 - **INV check:** none.
 

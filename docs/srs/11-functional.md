@@ -171,6 +171,7 @@ Format and legend: see `00-index.md`. Required interactions are marked **R1** (b
 - **INV check:** INV-4.
 
 ### FR-BLK-07 [C] Silent segment marks (proximal goals)
+- **Status (2026-10-25):** NOT BUILT in v1. Deferred with WP8 (OD-07); the code was removed in WP9 and is recoverable from tags `sport-track-v7` and `srs-wp7`. The requirement stays as a candidate for a later release.
 - **Shall:** If implemented, the block shall show silent segment marks: visual divisions of the block into equal segments, with no sound, no haptic, no input and no count outside the block. The marks shall not be treated as state changes under CON-17.
 - **Rationale:** Proximal goals are a design idea only; Bandura & Schunk is not re-verified (BC-14). Priority Could; design principle.
 - **Source:** DP, BC-14, OD-11.
@@ -424,6 +425,7 @@ Format and legend: see `00-index.md`. Required interactions are marked **R1** (b
 ## Home shortcut and export
 
 ### FR-HSC-01 [C] Home shortcut with cold and warm launch paths
+- **Status (2026-10-25):** NOT BUILT in v1. Deferred with WP8 (OD-07); the code was removed in WP9 and is recoverable from tags `sport-track-v7` and `srs-wp7`. The requirement stays as a candidate for a later release.
 - **Shall:** The home shortcut (and Android widget) shall keep its cold-launch and warm-launch paths, and shall be verified in WP0.
 - **Rationale:** It lowers taps to the locked block. Default keep (OD-07).
 - **Source:** owner pre-answer 2, OD-07.
@@ -432,6 +434,7 @@ Format and legend: see `00-index.md`. Required interactions are marked **R1** (b
 - **INV check:** INV-5.
 
 ### FR-HSC-02 [C] The shortcut path keeps the interaction ceiling
+- **Status (2026-10-25):** NOT BUILT in v1. Deferred with WP8 (OD-07); the code was removed in WP9 and is recoverable from tags `sport-track-v7` and `srs-wp7`. The requirement stays as a candidate for a later release.
 - **Shall:** If the shortcut skips the plan step, the pre-filled first move shall apply. The ceiling of two required interactions shall hold on this path.
 - **Rationale:** Open question OQ-021: does the shortcut skip the plan?
 - **Source:** CON-11, OQ-021.
@@ -440,6 +443,7 @@ Format and legend: see `00-index.md`. Required interactions are marked **R1** (b
 - **INV check:** CON-11.
 
 ### FR-EXP-01 [C] Film-strip export is user-initiated only
+- **Status (2026-10-25):** NOT BUILT in v1. Deferred with WP8 (OD-07); the code was removed in WP9 and is recoverable from tags `sport-track-v7` and `srs-wp7`. The requirement stays as a candidate for a later release.
 - **Shall:** The film-strip export (360x640, OS share sheet) shall start only from a deliberate action by the person.
 - **Rationale:** The person sends their own record by their own act; no INTERNET permission is involved.
 - **Source:** owner pre-answer 2, OD-07, CON-01.
@@ -448,6 +452,7 @@ Format and legend: see `00-index.md`. Required interactions are marked **R1** (b
 - **INV check:** INV-7.
 
 ### FR-EXP-02 [C] The export shows what will be shared first
+- **Status (2026-10-25):** NOT BUILT in v1. Deferred with WP8 (OD-07); the code was removed in WP9 and is recoverable from tags `sport-track-v7` and `srs-wp7`. The requirement stays as a candidate for a later release.
 - **Shall:** Before the OS share sheet opens, the app shall show exactly what will be shared.
 - **Rationale:** Informed, deliberate sharing.
 - **Source:** owner pre-answer 2.
@@ -456,6 +461,7 @@ Format and legend: see `00-index.md`. Required interactions are marked **R1** (b
 - **INV check:** INV-5.
 
 ### FR-EXP-03 [C] The export contains only the person's own record
+- **Status (2026-10-25):** NOT BUILT in v1. Deferred with WP8 (OD-07); the code was removed in WP9 and is recoverable from tags `sport-track-v7` and `srs-wp7`. The requirement stays as a candidate for a later release.
 - **Shall:** The export shall contain only the person's own sentences and per-entry dates: no total, no count, no claim about the app. All app-authored text shall pass copy-lint.
 - **Rationale:** Record, not claim; never aggregate.
 - **Source:** PS-01, CON-12, CON-13.

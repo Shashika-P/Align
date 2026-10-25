@@ -63,7 +63,7 @@ INV-1 (amended): opening-phase [OD-01] steps cannot be paused and are individual
 | OD-04 | Enable the first-run age picker. | Open; decided after OQ-015. Off by default. |
 | OD-05 | Re-ask cap per session ("small"). | Open. Provisional value is the current build's, recorded in WP0, labelled not evidence-based. |
 | OD-06 | Provisional N-series targets. | Open until after the first moderated round. Acceptance until then: no worse than the WP0 baseline. |
-| OD-07 | Keep the home shortcut and film-strip export (Could). | Default keep; verified in WP0. |
+| OD-07 | Keep the home shortcut and film-strip export (Could). | Resolved 2026-10-25: NOT in v1. WP8 skipped; code removed in WP9, recoverable from tags `sport-track-v7` and `srs-wp7`. FR-HSC-01/02, FR-EXP-01..03, EI-02, EI-03 and FR-BLK-07 are marked not built. |
 | OD-08 | Android backup setting; privacy-policy URL hosting. | Open. |
 | OD-09 | Revenue or sustainability model (OQ-003). | Outside the SRS. |
 | OD-10 | Under-13 re-entry (dossier section 5 criteria). | Deferred. |
@@ -83,3 +83,4 @@ OQ-001..OQ-017 are as in the dossier (section 10). Added during the SRS: OQ-018 
 - 2026-10-22: Checkpoint 2 and 3A approved. Gap-analysis facts applied: Mood and the sport palette removed; staircase removed and INV-2/INV-3 re-scoped; aggregates identified and CON-13 defined precisely; onboarding removed; cue notification body redefined (FR-CUE-02, OD-14); platform folders marked unsupported (CL-11).
 - 2026-10-22 (later): OD-14 confirmed, OD-15 accepted, INV-2 latch clause retired. Plan pre-fill now comes from the last plan, not the last closing sentence (FR-PLN-02, CR-002 changed). Subject capture defined (FR-ENT-02): the label was to be derived from the plan text, never asked (superseded the same evening by OD-16: no label at all). Settings gained the Ledger link (FR-SET-01). `15-scenarios.md` was written (it did not exist yet). README stays untouched; Claude Code applies CL-11 in WP0.
 - 2026-10-22 (evening): 12-15 accepted. "Skip these" control added to re-asks (FR-CLS-05, SC-03, NFR-TST-08, NFR-N13). OD-16 added: router, taxonomy, first-move suggestions and subject label removed by default; re-ask prompts use the date and the plan snapshot (FR-ENT-02, FR-LED-01, DR-01, RMV-18).
+- 2026-10-25: WP0 to WP7 and WP9 built (tags `srs-wp0` to `srs-wp7`, `srs-wp9`). WP8 skipped (OD-07). In code, `FakeClock` in this SRS means `StepClock`. Widget, export and shortcut requirements marked not built in v1.

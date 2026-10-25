@@ -6,7 +6,7 @@ Format and legend: see `00-index.md`. Record format v3 has not been read in this
 
 ### DR-01 [M] Record format v4
 - **Shall:** Persisted data shall be versioned (format v4) and shall contain only these per-entry or single-record items, all on the device through `KeyValueStore`:
-  - **Ledger entry:** id, sentence text, created date, plan snapshot (the plan text in force when it was written, OD-16), rung, last-asked date, next-eligible date.
+  - **Ledger entry:** id, sentence text, created date, plan snapshot (the plan text in force when it was written, OD-16), rung, last-asked date, next-eligible date, and `easierNext` (a per-entry boolean, set only by "I did not remember it" and cleared by any later ask; it carries the FR-LED-04 cue; added in WP4, default false, not an aggregate).
   - **Last plan:** one record of text and date (DR-09).
   - **Block state:** state (running or paused), counted time, position, plan snapshot, needed for pause and interruption (FR-BLK-03, FR-BLK-04).
   - **Settings:** cue enabled, cue time, picker flag state, age band (only if the picker is enabled), a "first session done" boolean.
@@ -92,6 +92,7 @@ Format and legend: see `00-index.md`. Record format v3 has not been read in this
 - **INV check:** INV-4.
 
 ### EI-02 [C] Share sheet
+- **Status (2026-10-25):** NOT BUILT in v1. Deferred with WP8 (OD-07); the code was removed in WP9 and is recoverable from tags `sport-track-v7` and `srs-wp7`. The requirement stays as a candidate for a later release.
 - **Shall:** The export shall use the OS share sheet, started by the person, after a preview of exactly what will be shared.
 - **Rationale:** The person sends their own record by their own act; no INTERNET permission.
 - **Source:** FR-EXP-01..03, CON-01.
@@ -100,6 +101,7 @@ Format and legend: see `00-index.md`. Record format v3 has not been read in this
 - **INV check:** INV-7.
 
 ### EI-03 [C] Home shortcut and widget
+- **Status (2026-10-25):** NOT BUILT in v1. Deferred with WP8 (OD-07); the code was removed in WP9 and is recoverable from tags `sport-track-v7` and `srs-wp7`. The requirement stays as a candidate for a later release.
 - **Shall:** The home shortcut and the Android widget (`platform/android`) shall launch the app on cold and warm paths without extra permissions.
 - **Rationale:** Lower taps to the locked block. Default keep (OD-07).
 - **Source:** FR-HSC-01, FR-HSC-02, OD-07.

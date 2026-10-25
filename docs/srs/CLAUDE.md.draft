@@ -44,7 +44,7 @@ All three clean. Then the report: requirement IDs done, what was removed, what i
 ## Architecture rules
 
 - Layers: `domain` (pure Dart: state machine, ladder, plan, closing, AgeProfile) -> ports -> `data` and `ui`. `domain` imports no Flutter. Only the cue/notification adapter, haptics, motion, settings and theme touch Flutter-side plugins. An import-lint test enforces it; its exclusion list for legacy files may only shrink.
-- Time goes through an injectable `Clock` (`SystemClock`/`FakeClock`). Never call `DateTime.now()` outside it.
+- Time goes through an injectable `Clock` (`SystemClock`, and `StepClock` in tests). Never call `DateTime.now()` outside it.
 - Storage goes through `KeyValueStore` (`shared_preferences` behind it). v4 data uses its own namespace and is versioned and written atomically. Never overwrite or migrate v3 data before WP5.
 - Every string is in the tagged registry; copy-lint runs over it. A new string without a tag fails the build.
 - Session flow is an explicit state machine in `domain`; screens render states, they do not decide flow.
