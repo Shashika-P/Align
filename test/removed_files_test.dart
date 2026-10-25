@@ -65,6 +65,10 @@ void main() {
     'android/app/src/main/res/xml/align_widget_info.xml',
     'android/app/src/main/res/drawable/widget_background.xml',
     'platform/android',
+    // WP9b: the Android project exists, so the bootstrap and its guide are obsolete.
+    'platform/README.md',
+    'tool/bootstrap.dart',
+    'test/support/fake_clock.dart',
   ];
 
   /// Words that only the removed code used. A comment may still mention the

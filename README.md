@@ -26,8 +26,7 @@ flutter run
 ```
 
 The three checks (`flutter analyze`, `flutter test`, `python tool/check_dart.py`)
-are the definition of done for every work package. `android/` is checked in;
-`platform/README.md` records what the native side holds and why.
+are the definition of done for every work package. `android/` is checked in.
 
 A fresh clone needs the Gradle wrapper regenerated: `gradle-wrapper.jar`,
 `gradlew` and `gradlew.bat` are ignored by `android/.gitignore`. Run

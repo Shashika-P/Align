@@ -1,5 +1,25 @@
 # Changelog
 
+## Unreleased - SRS WP9b: release manifest check and last cleanup
+
+Follow-up to WP9. Version stays 7.0.0+14.
+
+**Verified.** `flutter build apk --release` (1063 s cold, 371 s after the manifest
+edit), then `test/manifest_test.dart` against the release merged manifest, with
+and without the three `tools:node="remove"` lines. Both passed. Merged
+permissions: POST_NOTIFICATIONS, RECEIVE_BOOT_COMPLETED, VIBRATE and
+`com.align.align.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`. No INTERNET. The
+allowlist did not change. Not tested on a device.
+
+**Changed.** `docs/visual/contrast.md` says its harness was deleted after the
+OD-13 decision and was never committed. `docs/DOC_AUDIT.md` records the open items
+the owner accepted (`PROJECT_INSTRUCTIONS.md`, the layer of `settings.dart`, BC-06).
+
+**Removed.** The three `tools:node="remove"` permission lines and the `tools`
+namespace in the source manifest, `removedPermissions`, `FakeClock`
+(`test/support/fake_clock.dart`), `platform/README.md` and `tool/bootstrap.dart`
+(the Android project exists).
+
 ## Unreleased - SRS WP9: cleanup and documents
 
 The repo and its documents now match the app and the SRS. No behaviour change in

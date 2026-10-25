@@ -46,8 +46,8 @@ Removed code stays recoverable from git:
 | `docs/FLAGS.md` | new | Matches `lib/domain/flags.dart`; tested. |
 | `docs/STORE_CLAIMS.md` | new | Claim to behaviour table for the listing; tested. |
 | `docs/DOC_AUDIT.md` | new | This file. |
-| `docs/visual/contrast.md` | kept | WP7 record. It names `tool/visual/effects_sidebyside_test.dart`, which is not in the tree (see questions). |
-| `platform/README.md` | updated | Widget section removed, sections renumbered, cue path corrected. It still says the native pieces are "copied in once", which is stale (`android/` is checked in); not rewritten, see questions. |
+| `docs/visual/contrast.md` | updated (WP9b) | WP7 record. The harness it names was deleted after the OD-13 decision; the file now says so. |
+| `platform/README.md` | removed (WP9b) | Obsolete: the Android project exists. Removed with `tool/bootstrap.dart`; remaining references are in historical documents (`docs/FIRST_BUILD.md`, `docs/UX_BASELINE.md`, older `CHANGELOG.md` entries). |
 
 How the other documents were read: group A (README, DESIGN_DOC, STORE_LISTING,
 HANDOFF, PROJECT_INSTRUCTIONS) in full; `EVIDENCE_REVIEW.md` in full. Groups B, C
@@ -132,7 +132,24 @@ and no test asserts it.
 | CL-10 | Done. `docs/FLAGS.md` matches `lib/domain/flags.dart` (`test/docs_test.dart`). |
 | CL-11 | Done in WP0 and kept in the rewritten README; deletion of the scaffolds stays deferred. |
 
-## Questions for the owner
+## WP9b follow-up (2026-10-25)
+
+Done at the owner's request: `FakeClock` deleted (tests use `StepClock`);
+`platform/README.md` and `tool/bootstrap.dart` retired (references: the README
+line, `docs/FIRST_BUILD.md`, `docs/UX_BASELINE.md`, `CHANGELOG.md` history, and
+`PROJECT_INSTRUCTIONS.md` for `FakeClock`; the live ones were fixed, the
+historical ones left); `docs/visual/contrast.md` corrected; the release merged
+release merged manifest checked with and without the three `tools:node="remove"` lines, which were then removed (see the CHANGELOG entry). `CLAUDE.md` still names `FakeClock`
+and was not edited: it should read `StepClock` or "a fake clock".
+
+Accepted open items (owner decision, no action in WP9b):
+
+- `PROJECT_INSTRUCTIONS.md` keeps its v7 text, flagged by its status header.
+- `lib/ui/settings.dart` stays in `ui/`, so platform adapters import it; a
+  settings port in `domain/` is a later logic change.
+- BC-06: the TeaP abstract wording is still to be supplied.
+
+## Questions for the owner (as of WP9; the WP9b follow-up above resolves some)
 
 1. BC-06: supply the TeaP abstract wording, and confirm BC-03, BC-12 and
    BC-15..18 (not in the repo).

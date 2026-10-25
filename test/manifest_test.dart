@@ -49,11 +49,10 @@ void main() {
       });
     });
 
-    test('the source manifest removes the unused dependency permissions', () {
+    test('the source manifest strips nothing: no tools:node removals', () {
       final xml =
           File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
-      expect(removalsIn(xml), removedPermissions);
-      expect(xml, contains('xmlns:tools="http://schemas.android.com/tools"'));
+      expect(removalsIn(xml), isEmpty);
     });
 
     test('a removal entry is not a request, and a plain entry is', () {
@@ -70,7 +69,11 @@ void main() {
         'and none of the removed permissions', () {
       expect(mergedManifestPermissions.intersection(neverPermissions), isEmpty);
       expect(
-        mergedManifestPermissions.intersection(removedPermissions),
+        mergedManifestPermissions.intersection(const {
+          'android.permission.WAKE_LOCK',
+          'android.permission.ACCESS_NETWORK_STATE',
+          'android.permission.FOREGROUND_SERVICE',
+        }),
         isEmpty,
       );
       expect(

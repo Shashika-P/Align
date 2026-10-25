@@ -65,7 +65,7 @@ void main() {
     expect(offences, isEmpty, reason: offences.join('\n'));
   });
 
-  test('FakeClock and MemoryStore live in test support only', () {
+  test('MemoryStore lives in test support only, and FakeClock is gone', () {
     final offences = <String>[];
     for (final f in dartFilesUnder('lib')) {
       final code = stripComments(f.readAsStringSync());

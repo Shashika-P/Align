@@ -16,23 +16,10 @@ const releaseMergedManifest = 'build/app/intermediates/merged_manifests/'
 
 Set<String> get allowedPermissions => allowedPermissionReasons.keys.toSet();
 
-/// Permissions a plugin dependency adds that the source manifest removes with
-/// `tools:node="remove"` (owner ruling after WP1a). The app uses none of them.
-const removedPermissions = <String>{
-  'android.permission.WAKE_LOCK',
-  'android.permission.ACCESS_NETWORK_STATE',
-  'android.permission.FOREGROUND_SERVICE',
-};
-
-/// Permissions the merged release manifest carries, measured from the release
-/// build's merged manifest in WP1b (`flutter build apk --release`). The app asks
-/// for POST_NOTIFICATIONS and RECEIVE_BOOT_COMPLETED itself; `VIBRATE` comes
-/// from flutter_local_notifications. The last entry is androidx.core's
-/// own-package signature permission.
-///
-/// WP9: `home_widget` (which brought `androidx.work` through
-/// `androidx.glance`) is gone, so the three removals below are belt and braces
-/// until a release build confirms the merged set; the entries are unchanged.
+/// WP9b: `home_widget` (which brought `androidx.work` and its WAKE_LOCK,
+/// ACCESS_NETWORK_STATE and FOREGROUND_SERVICE through `androidx.glance`) is
+/// gone, and the release merged manifest was checked without the
+/// `tools:node="remove"` lines that used to strip them.
 const mergedManifestPermissions = <String>{
   'android.permission.POST_NOTIFICATIONS',
   'android.permission.VIBRATE',

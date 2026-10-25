@@ -257,7 +257,7 @@ void main() {
     });
   });
 
-  group('SC-01 and SC-06 end to end under a FakeClock', () {
+  group('SC-01 and SC-06 end to end under a stepped clock', () {
     Future<SessionController> toClosing() async {
       final c = make();
       await c.load();
