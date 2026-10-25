@@ -1,38 +1,22 @@
 import 'package:flutter/services.dart';
 
-import 'audio.dart';
-import 'settings.dart';
-
-/// Touch and sound, fired together.
+/// Touch feedback for controls (EI-05).
 ///
-/// These were two systems and are now one, because they are one thing: a cue
-/// arriving in a body. Every call site already held a `Haptics`, so folding the
-/// sound pack in here gave the whole app audio without changing a single drill
-/// signature — and, more importantly, it makes it impossible to add a haptic
-/// later and forget the tone that belongs with it.
+/// The cue haptics that go with a state change run through `HapticsAdapter`;
+/// this class is only the answer to a finger on a control. Leaf widgets read a
+/// static so they need no instance through six constructors; `main.dart`
+/// mirrors the person's setting into [enabled].
 ///
-/// The rules both halves obey:
+///   * **Nothing above `lightImpact`.** These are cues, not rewards.
+///   * **Nothing plays that the person did not cause.**
 ///
-///   * **Nothing above `mediumImpact`.** These are cues, not rewards.
-///   * **Sound is off by default and mixed, never exclusive.** See
-///     `lib/core/audio.dart` — Align must not silence someone's music.
-///   * **Nothing plays that the person did not cause or the protocol did not
-///     schedule.** No idle chimes, no attention-getting.
+/// Every tappable thing in the app fires [tap]. The weight varies with what
+/// was touched: a selection click for a chip or a row, a light impact for a
+/// primary button. A medium impact on every control would be exhausting within
+/// a minute; the rule is that nothing is silent, not that everything is heavy.
 class Haptics {
-  Haptics(this._settings, [this._audio]) {
-    enabled = _settings.hapticsOn;
-    _settings.addListener(() => enabled = _settings.hapticsOn);
-  }
+  const Haptics._();
 
-  /// Mirrored as a static so leaf widgets — a chip, a row, a button — can
-  /// answer the finger without being handed a whole Haptics instance through
-  /// six constructors.
-  ///
-  /// Every tappable thing in the app fires [tap]. The *weight* varies with what
-  /// was touched: a selection click for a chip or a row, a light impact for a
-  /// primary button. A medium impact on every control would be exhausting
-  /// within a minute — the rule is that nothing is silent, not that everything
-  /// is heavy.
   static bool enabled = true;
 
   static void tap() {
@@ -41,21 +25,5 @@ class Haptics {
 
   static void tapPrimary() {
     if (enabled) HapticFeedback.lightImpact();
-  }
-
-  final Settings _settings;
-  final AudioService? _audio;
-
-  /// Bottom of the exhale. The heavier of the two, like a resting heartbeat,
-  /// under a long low pad.
-  void breathTrough() {
-    if (_settings.hapticsOn) HapticFeedback.mediumImpact();
-    _audio?.breathOut();
-  }
-
-  /// Top of the inhale.
-  void breathPeak() {
-    if (_settings.hapticsOn) HapticFeedback.lightImpact();
-    _audio?.breathIn();
   }
 }

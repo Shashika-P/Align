@@ -49,7 +49,6 @@ void main() {
         'package:shared_preferences',
         'package:audioplayers',
         'package:flutter_local_notifications',
-        'package:home_widget',
         '/data/',
         '/platform/',
       ];

@@ -117,7 +117,6 @@ which is where it should be used.
 | `lib/core/ledger.dart` | What you were able to say at the end of a block. The streak mechanic, pointed elsewhere. |
 | `lib/ui/fx/atmosphere.dart` | Aurora, grain and vignette. The whole depth budget. |
 | `tool/check_dart.py` | Bracket balance and duplicate arguments, for a session with no Dart toolchain. |
-| `tool/simulate_ladder.py` | 32 000 simulated Phase 2s. Run it after touching the ladder. |
 
 ## The rules that hold the product together
 
@@ -160,7 +159,6 @@ This has to work equally well on day one and after a six-week gap.
 flutter test          # 12 suites
 python3 tool/check_dart.py lib    # structure, before you have a toolchain
 python3 tool/make_audio.py        # regenerate the sound pack
-python3 tool/simulate_ladder.py
 ```
 
 ## Before you ship

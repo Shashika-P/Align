@@ -22,8 +22,8 @@ Do these in order after the first `flutter create .`.
 
 ## 1. Package name
 
-Everything here assumes `com.align.app`. If you use another, change it in
-`AlignWidgetProvider.kt` and in the `flutter create` invocation:
+Everything here assumes `com.align.app`. If you use another, change it in the
+`flutter create` invocation:
 
 ```bash
 flutter create . --org com.align --project-name align
@@ -31,52 +31,7 @@ flutter create . --org com.align --project-name align
 
 ---
 
-## 2. The home-screen widget
-
-The shortest path between "I should start" and starting. One line — the last
-thing you wrote — and a tap that opens Quick Ready.
-
-**Copy:**
-
-| From | To |
-|---|---|
-| `kotlin/AlignWidgetProvider.kt` | `android/app/src/main/kotlin/com/align/app/` |
-| `res/layout/align_widget.xml` | `android/app/src/main/res/layout/` |
-| `res/drawable/widget_background.xml` | `android/app/src/main/res/drawable/` |
-| `res/xml/align_widget_info.xml` | `android/app/src/main/res/xml/` |
-
-Merge `res/values_strings_snippet.xml` into
-`android/app/src/main/res/values/strings.xml`.
-
-**Then, in `android/app/src/main/AndroidManifest.xml`,** inside `<application>`:
-
-```xml
-<receiver
-    android:name=".AlignWidgetProvider"
-    android:exported="true">
-    <intent-filter>
-        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-    </intent-filter>
-    <meta-data
-        android:name="android.appwidget.provider"
-        android:resource="@xml/align_widget_info" />
-</receiver>
-```
-
-And on the `<activity android:name=".MainActivity">`, so the widget's tap can
-reach it:
-
-```xml
-<intent-filter>
-    <action android:name="android.intent.action.VIEW" />
-    <category android:name="android.intent.category.DEFAULT" />
-    <data android:scheme="alignwidget" android:host="quick" />
-</intent-filter>
-```
-
----
-
-## 3. The Do Not Disturb button
+## 2. The Do Not Disturb button
 
 One button on the block screen that opens the system's own Do Not Disturb
 settings. Align asks for **no permissions of its own** — the OS does the
@@ -109,7 +64,7 @@ class MainActivity : FlutterActivity() {
 
 ---
 
-## 4. The daily cue
+## 3. The daily cue
 
 One silent notification a day, at a time the person picked, carrying their own
 last plan. Read `lib/core/cue.dart` before touching any of it — the rules are
@@ -144,7 +99,7 @@ dependencies {
 
 ---
 
-## 5. Before you ship
+## 4. Before you ship
 
 - `android/app/src/main/AndroidManifest.xml` should contain **no**
   `INTERNET` permission. Align makes no network calls, and the absence is worth

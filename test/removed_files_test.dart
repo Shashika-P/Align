@@ -53,6 +53,18 @@ void main() {
     'lib/ui/why_screen.dart',
     'lib/ui/cue_ask.dart',
     'lib/ui/session/settings_placeholder.dart',
+    // WP9 (CL-07): dead code, and the home shortcut and widget (Q2, WP8
+    // skipped for v1). `sport-track-v7` and `srs-wp7` keep it recoverable.
+    'lib/lockout',
+    'test/lockout_test.dart',
+    'lib/handoff',
+    'lib/ui/ledger_export.dart',
+    'lib/core/home_shortcut.dart',
+    'android/app/src/main/kotlin/com/align/align/AlignWidgetProvider.kt',
+    'android/app/src/main/res/layout/align_widget.xml',
+    'android/app/src/main/res/xml/align_widget_info.xml',
+    'android/app/src/main/res/drawable/widget_background.xml',
+    'platform/android',
   ];
 
   /// Words that only the removed code used. A comment may still mention the
@@ -81,6 +93,9 @@ void main() {
       r'\b(reviewPace|setReviewPace|seenWhy|markWhySeen|openBlocks|'
       r'setOpenBlocks|setBlockMinutes|blockOptions)\b',
     ),
+    RegExp(r'(LockoutService|HomeShortcut|LedgerExport|LedgerCard)'),
+    // Packages dropped in WP9; also matches `package:` imports.
+    RegExp(r'(home_widget|sensors_plus|share_plus|path_provider)'),
     RegExp(r'taxonomy\.json'),
     RegExp(r'protocols\.json'),
     RegExp(r'lib/(activation|drills|grounding|legacy)/'),
@@ -141,7 +156,16 @@ void main() {
     // tick, settle, enter, latch, close and commit had no caller outside
     // haptics.dart itself once the drills went.
     final code = stripComments(File('lib/core/haptics.dart').readAsStringSync());
-    for (final name in ['tick', 'settle', 'enter', 'latch', 'close', 'commit']) {
+    for (final name in [
+      'tick',
+      'settle',
+      'enter',
+      'latch',
+      'close',
+      'commit',
+      'breathTrough',
+      'breathPeak',
+    ]) {
       expect(
         RegExp('void $name\\(').hasMatch(code),
         isFalse,

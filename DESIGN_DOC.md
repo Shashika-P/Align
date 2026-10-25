@@ -264,31 +264,11 @@ lib/
     lockout_service.dart        persisted lockUntil, early exit, expiry
   ui/                           screens + painters
 test/                           5 suites
-tool/simulate_ladder.py         ladder simulation (mirrors corsi_engine.dart)
 ```
 
 **The clock is injected everywhere.** Every timing test runs against a
 `FakeClock`, so the 180-second protocol is verified deterministically in
 milliseconds without a single real-time `await`.
-
-### What the simulation says (`tool/simulate_ladder.py`, 2 000 runs per cell)
-
-Modelling players with true spans from 3.5 to 6.5, across both moods and both
-entry points:
-
-| true span | trials in 90 s | peak reached | hit the 6 cap | closing trial | INV-3 breaks |
-|---|---|---|---|---|---|
-| 3.5 | 9.9 – 11.0 | 4.2 | 14% | 3.3 | 0 |
-| 4.5 | 8.6 – 9.5 | 5.1 | 36% | 4.1 | 0 |
-| 5.5 | 8.0 – 8.7 | 5.7 | 75% | 4.7 | 0 |
-| 6.5 | 7.4 – 8.3 | 6.0 | 98% | 5.0 | 0 |
-
-Eight to eleven trials is the right shape: enough repetition to get set, few
-enough that it never becomes a session you want to continue. The closing trial
-was never the hardest of the session in any of the 32 000 simulated runs, and
-the entry point (span 3 vs 4) barely changes the outcome — which is the point.
-Phase 1 chooses it, and if Phase 1 chooses wrong the ladder corrects within two
-trials.
 
 ### The invariants worth protecting
 

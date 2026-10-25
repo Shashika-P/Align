@@ -30,12 +30,9 @@ const removedPermissions = <String>{
 /// from flutter_local_notifications. The last entry is androidx.core's
 /// own-package signature permission.
 ///
-/// `androidx.work` arrives through `home_widget` -> `androidx.glance:glance-
-/// appwidget:1.0.0` -> `androidx.glance:glance` -> `work-runtime-ktx:2.7.1`
-/// (Gradle dependencyInsight, WP1b). It would add WAKE_LOCK,
-/// ACCESS_NETWORK_STATE and FOREGROUND_SERVICE; the source manifest removes
-/// those three with `tools:node="remove"`, and the merger report lists them as
-/// REJECTED. None is INTERNET.
+/// WP9: `home_widget` (which brought `androidx.work` through
+/// `androidx.glance`) is gone, so the three removals below are belt and braces
+/// until a release build confirms the merged set; the entries are unchanged.
 const mergedManifestPermissions = <String>{
   'android.permission.POST_NOTIFICATIONS',
   'android.permission.VIBRATE',

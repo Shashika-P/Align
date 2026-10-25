@@ -9,10 +9,8 @@
 // the Windows one is the one that would rot.
 //
 // Everything it does is described in `platform/README.md`. Doing it by hand is
-// eight file operations and four XML insertions, which is where a first build
-// usually dies — and the failures are quiet ones. A missing `<receiver>` does
-// not error, it just means the widget never appears in the widget picker and
-// you spend an evening wondering why.
+// a few file operations and XML insertions, which is where a first build
+// usually dies — and the failures are quiet ones.
 //
 // **It is idempotent.** Every insertion checks for itself first, so running it
 // again after `flutter clean` or a re-`create` is safe and reports what it
@@ -55,8 +53,6 @@ void main(List<String> args) {
   final pkg = _detectPackage();
   print('\nPackage: $pkg\n');
 
-  _copyNativeFiles(pkg, dry);
-  _mergeStrings(dry);
   _patchManifest(manifestFile, dry);
   _patchGradle(dry);
   _writeMainActivity(pkg, dry);
@@ -81,9 +77,6 @@ void _requireRepoRoot() {
   if (!pubspec.existsSync() ||
       !pubspec.readAsStringSync().contains('name: align')) {
     _die('Run this from the repo root (the folder holding pubspec.yaml).');
-  }
-  if (!Directory('platform/android').existsSync()) {
-    _die('platform/android is missing. This is not a complete checkout.');
   }
 }
 
@@ -112,60 +105,6 @@ String _detectPackage() {
   return 'com.align.app';
 }
 
-void _copyNativeFiles(String pkg, bool dry) {
-  final kotlinDir = 'android/app/src/main/kotlin/${pkg.replaceAll('.', '/')}';
-
-  // The widget provider carries a package declaration, so it is rewritten
-  // rather than copied verbatim.
-  final provider = File('platform/android/kotlin/AlignWidgetProvider.kt')
-      .readAsStringSync()
-      .replaceFirst(RegExp(r'^package\s+[\w.]+'), 'package $pkg');
-  _write('$kotlinDir/AlignWidgetProvider.kt', provider, dry);
-
-  const res = {
-    'platform/android/res/layout/align_widget.xml':
-        'android/app/src/main/res/layout/align_widget.xml',
-    'platform/android/res/drawable/widget_background.xml':
-        'android/app/src/main/res/drawable/widget_background.xml',
-    'platform/android/res/xml/align_widget_info.xml':
-        'android/app/src/main/res/xml/align_widget_info.xml',
-  };
-  res.forEach((from, to) {
-    _write(to, File(from).readAsStringSync(), dry);
-  });
-}
-
-/// The three widget strings, merged rather than overwritten: `strings.xml` may
-/// already hold the app label.
-void _mergeStrings(bool dry) {
-  const path = 'android/app/src/main/res/values/strings.xml';
-  final wanted = <String, String>{
-    'widget_default_label': 'ALIGN',
-    'widget_default_line': 'Seventy-five seconds, then you start.',
-    'widget_description': 'One line, and a tap that starts you.',
-  };
-
-  final f = File(path);
-  var src = f.existsSync()
-      ? f.readAsStringSync()
-      : '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n</resources>\n';
-
-  var added = 0;
-  for (final e in wanted.entries) {
-    if (src.contains('name="${e.key}"')) continue;
-    src = src.replaceFirst(
-      '</resources>',
-      '    <string name="${e.key}">${_xml(e.value)}</string>\n</resources>',
-    );
-    added++;
-  }
-  if (added == 0) {
-    _report(_skip, '$path (3 strings already present)');
-    return;
-  }
-  _write(path, src, dry, label: '$path (+$added string(s))');
-}
-
 void _patchManifest(File f, bool dry) {
   var src = f.readAsStringSync();
   final before = src;
@@ -180,51 +119,7 @@ void _patchManifest(File f, bool dry) {
     );
   }
 
-  // 2. The widget receiver. Without it the widget never appears in the picker,
-  //    and nothing anywhere reports an error.
-  if (!src.contains('AlignWidgetProvider')) {
-    src = src.replaceFirst(
-      RegExp(r'\n(\s*)</application>'),
-      '''
-
-        <receiver
-            android:name=".AlignWidgetProvider"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/align_widget_info" />
-        </receiver>
-    </application>''',
-    );
-  }
-
-  // 3. The deep link the widget's tap uses. Inserted into the MainActivity
-  //    element, after the LAUNCHER intent-filter that flutter create writes.
-  if (!src.contains('android:scheme="alignwidget"')) {
-    final launcher = RegExp(
-      r'<intent-filter>\s*<action android:name="android\.intent\.action\.MAIN"[\s\S]*?</intent-filter>',
-    );
-    final m = launcher.firstMatch(src);
-    if (m == null) {
-      print('$_warn could not find the LAUNCHER intent-filter — add the '
-          'alignwidget deep link by hand (platform/README.md section 2).');
-    } else {
-      src = src.replaceFirst(
-        m.group(0)!,
-        '${m.group(0)!}\n'
-        '            <intent-filter>\n'
-        '                <action android:name="android.intent.action.VIEW" />\n'
-        '                <category android:name="android.intent.category.DEFAULT" />\n'
-        '                <data android:scheme="alignwidget" android:host="quick" />\n'
-        '            </intent-filter>',
-      );
-    }
-  }
-
-  // 4. Portrait from the very first frame. Dart sets it too, but the first
+  // 2. Portrait from the very first frame. Dart sets it too, but the first
   //    frame lands before Dart runs.
   if (!src.contains('android:screenOrientation')) {
     src = src.replaceFirst(
@@ -367,11 +262,6 @@ void _report(String tag, String what) {
     _skipped++;
   }
 }
-
-String _xml(String s) => s
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;');
 
 Never _die(String message) {
   stderr.writeln('\n$message\n');

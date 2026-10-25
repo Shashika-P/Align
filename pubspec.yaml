@@ -12,9 +12,6 @@ dependencies:
   flutter:
     sdk: flutter
   shared_preferences: ^2.2.3
-  # Gyroscope, for head-target coupling in the pursuit drill. The drill falls
-  # back to thumb tracking wherever the sensor is missing or silent.
-  sensors_plus: ^6.1.1
   # The sound pack is synthesised by tool/make_audio.py and mixed rather than
   # exclusive, so Align never takes audio focus from whatever is already
   # playing. See lib/core/audio.dart.
@@ -23,12 +20,6 @@ dependencies:
   # plan. See lib/core/cue.dart for the rules it obeys.
   flutter_local_notifications: ^18.0.1
   timezone: ^0.9.4
-  # The Ledger export and the share sheet behind it.
-  share_plus: ^10.1.2
-  path_provider: ^2.1.4
-  # Home-screen widget bridge. The widget itself is Kotlin; this writes the one
-  # line it displays.
-  home_widget: ^0.7.0
 
 dev_dependencies:
   flutter_test:

@@ -1,6 +1,0 @@
-<!-- Merge into android/app/src/main/res/values/strings.xml -->
-<resources>
-    <string name="widget_default_label">ALIGN</string>
-    <string name="widget_default_line">Seventy-five seconds, then you start.</string>
-    <string name="widget_description">One line, and a tap that starts you.</string>
-</resources>
