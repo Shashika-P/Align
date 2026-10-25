@@ -1,5 +1,7 @@
 # Align — Pre-Mortem
 
+> **Status (WP9 audit, 2026-10-25): kept as history.** Written before any user touched the app; its failure modes still inform the SRS but its answers refer to removed features (Mood, drills, widget, streak complaint #10 stays valid: the app has no streak). Not re-audited line by line. See `docs/DOC_AUDIT.md`.
+
 *Written 2026-08-22, before a single user has touched it.*
 
 The exercise: assume Align shipped, got 20,000 installs, and settled at 3.1

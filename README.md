@@ -1,34 +1,12 @@
 # Align
 
-**A warm-up that hands you off into the thing you are about to do.**
+An offline Android study-session companion. Before a study block you confirm one
+first move; after it you write one sentence of your own. Everything in between
+serves those two moments. Earlier sentences are asked again later.
 
-You do not walk into a gym and attempt a max lift cold. Align is the working set
-before the working set: a short, fixed routine that lowers arousal, brings the
-relevant system online, and ends by making you name one thing and the first move
-towards it. Then the phone goes down and the app locks itself out.
-
-Two tracks. **Study** warms up working memory before you read or revise.
-**Sport** warms up whatever the next hour actually asks of you — predicting a
-bounce, reacting to a light, holding a target, keeping three of eight things in
-mind at once. Eleven sports ship; protocols are data, so a twelfth is a JSON
-edit rather than a screen.
-
-The evidence line this product does not cross: **Align is a routine, not
-training.** Pre-performance routines have solid effect sizes and are not
-moderated by what the routine contains. Perceptual drills transferring to real
-sporting performance is a much weaker claim, and we do not make it.
-
-Full rationale and citations: [`DESIGN_DOC.md`](DESIGN_DOC.md) (study),
-[`docs/TRACKS_DESIGN.md`](docs/TRACKS_DESIGN.md) (sport),
-[`docs/PRE_MORTEM.md`](docs/PRE_MORTEM.md) (what will go wrong and the answers),
-[`docs/LEARNING_LAYER.md`](docs/LEARNING_LAYER.md) (what the study evidence
-supports), [`docs/GAME_LAYER.md`](docs/GAME_LAYER.md) (what Align takes from
-games, what it refuses, and the $2M reason),
-[`docs/SESSION_SHAPE.md`](docs/SESSION_SHAPE.md) (why a block is divided the
-way it is, and why it is not a Pomodoro).
-Play Store copy: [`STORE_LISTING.md`](STORE_LISTING.md).
-
----
+The requirements are in [`docs/srs/`](docs/srs/00-index.md) (start with
+`00-index.md`). [`CLAUDE.md`](CLAUDE.md) is the short version for working on the
+code. If this file and the SRS disagree, the SRS wins.
 
 ## Platform support
 
@@ -37,138 +15,69 @@ Align v1 is **Android only** (Google Play). The `ios/`, `macos/`, `linux/`,
 built, tested or maintained, and nothing in the app is promised to work there.
 They are kept in the tree for now and their removal is deferred (SRS CL-11).
 
----
-
 ## Getting it running
 
-This package contains `lib/`, `test/` and `tool/` only — the platform folders
-are generated, not checked in.
-
 ```bash
-cd align
-flutter create .          # generates android/ ios/ etc. around this package
 flutter pub get
 flutter analyze
 flutter test
+python tool/check_dart.py
 flutter run
 ```
 
-`flutter create .` will not overwrite `lib/`, `test/`, `pubspec.yaml` or
-`README.md`.
+The three checks (`flutter analyze`, `flutter test`, `python tool/check_dart.py`)
+are the definition of done for every work package. `android/` is checked in;
+`platform/README.md` records what the native side holds and why.
 
-> **Not yet compile-verified.** There was no Dart toolchain in the session that
-> wrote this. Content and balance are verified through the Python mirror in
-> `tool/`; expect to fix first-compile errors on the first `flutter analyze`.
+A fresh clone needs the Gradle wrapper regenerated: `gradle-wrapper.jar`,
+`gradlew` and `gradlew.bat` are ignored by `android/.gitignore`. Run
+`flutter create .` once (it leaves `lib/`, `test/` and `pubspec.yaml` alone) or
+`gradle wrapper` inside `android/`.
 
-## Optional: the Do Not Disturb button
+The app asks for `POST_NOTIFICATIONS` and `RECEIVE_BOOT_COMPLETED` only (the
+optional daily reminder). There is no `INTERNET` permission, no account and no
+analytics; `test/manifest_test.dart` enforces it. Build a release
+(`flutter build apk --release`) and re-run that test before a release gate.
 
-The lockout screen offers one button that opens the system's own Do Not Disturb
-settings. Align asks for no permissions of its own — the OS does the silencing,
-with the user's consent, where it belongs. The button no-ops silently until the
-platform side is wired up. In `android/app/src/main/kotlin/.../MainActivity.kt`:
-
-```kotlin
-import android.content.Intent
-import android.provider.Settings
-import io.flutter.embedding.android.FlutterActivity
-import io.flutter.embedding.engine.FlutterEngine
-import io.flutter.plugin.common.MethodChannel
-
-class MainActivity : FlutterActivity() {
-    override fun configureFlutterEngine(engine: FlutterEngine) {
-        super.configureFlutterEngine(engine)
-        MethodChannel(engine.dartExecutor.binaryMessenger, "align/focus")
-            .setMethodCallHandler { call, result ->
-                if (call.method == "openDoNotDisturb") {
-                    startActivity(Intent(Settings.ACTION_ZEN_MODE_PRIORITY_SETTINGS))
-                    result.success(null)
-                } else {
-                    result.notImplemented()
-                }
-            }
-    }
-}
-```
-
-No internet permission is needed or requested. The app works in airplane mode,
-which is where it should be used.
-
-## What the pieces do
+## Layout
 
 | Path | What lives there |
 |---|---|
-| `lib/core/protocol.dart` | Protocol model, and the loader that enforces the invariants now living in JSON. |
-| `lib/ui/protocol_runner.dart` | Runs any protocol. One ticker drives every slot so they cannot drift. |
-| `lib/core/staircase.dart` | 1-up/2-down calibration, and the personal-median tracker INV-6 restricts comparison to. |
-| `lib/drills/` | The eleven engines. Pure logic, no Flutter import, all testable without a device. |
-| `assets/data/protocols.json` | Every protocol. Adding a sport is a content edit. |
-| `lib/core/clock.dart` | Injectable time. Every timing test runs on a `FakeClock`. |
-| `lib/grounding/breath_pacer.dart` | Raised-cosine breath curve; 6 breaths/min when wired, even tempo when foggy. |
-| `lib/grounding/tap_scorer.dart` | Turns twelve taps into exactly one number the user never sees. |
-| `lib/activation/corsi_engine.dart` | The span ladder. Bounded by success, never by failure. |
-| `lib/lockout/lockout_service.dart` | Self-lockout, with an exit that always works. |
-| `lib/core/first_moves.dart` | The one-tap suggestions and the fluency guard. The learning layer's whole surface. |
-| `lib/core/strings.dart` | Every user-visible string. Scanned by a test. |
-| `lib/core/motion.dart` | Durations and curves, grouped by what the movement is. Nothing overshoots. |
-| `lib/core/audio.dart` | Ten cues, mixed never exclusive. Synthesised by `tool/make_audio.py`. |
-| `lib/core/session_shape.dart` | How a block divides into proximal segments, and when a break is earned. |
-| `lib/core/cue.dart` | One notification a day. Read the rules before touching it. |
-| `platform/` | Widget, Do Not Disturb channel and manifest entries. Copy once after `flutter create .`. |
-| `lib/core/ledger.dart` | What you were able to say at the end of a block. The streak mechanic, pointed elsewhere. |
-| `lib/ui/fx/atmosphere.dart` | Aurora, grain and vignette. The whole depth budget. |
-| `tool/check_dart.py` | Bracket balance and duplicate arguments, for a session with no Dart toolchain. |
+| `lib/domain/` | Pure Dart: the session state machine, plan and closing rules, the re-ask ladder, AgeProfile, the ports (clock, store, audio, haptics, notifications) and the flag list. No Flutter. |
+| `lib/data/` | The v4 record, its stores, and the one-way v3 to v4 migration. |
+| `lib/platform/` | Adapters behind the ports: audio, haptics, the screen lock, the reminder notification, `SystemClock`, `PrefsStore`. |
+| `lib/ui/` | Screens (`ui/session/`), the neutral theme, motion, the string registry (`copy.dart`), settings, and the background effect (`ui/fx/`). |
+| `lib/app.dart`, `lib/main.dart` | The composition root. |
+| `assets/data/age_profile.json` | The one AgeProfile that ships (block length, closing format, re-ask cap). |
+| `assets/audio/` | Seven tones synthesised by `tool/make_audio.py`. |
+| `tool/check_dart.py` | A structural check for Dart sources. |
+| `test/` | Includes the enforcing tests: layer map, copy-lint, manifest allowlist, no-streak, flow-walk, aggregate denylist. |
 
 ## The rules that hold the product together
 
-Eight invariants. If a future change breaks one, the app still runs and stops
-working:
+Stated in full in `docs/srs/10-constraints.md` and summarised in `CLAUDE.md`.
+Tests enforce them; none depends on memory.
 
-1. **A protocol runs exactly as long as it declares.** Slots must sum to the
-   total; nothing can be paused, shortened or skipped. A warm-up you can cut
-   short is a decision you have to keep making.
-2. **The ladder never climbs past a span already missed twice.** Difficulty is
-   bounded by what the player has demonstrated, never by pushing to failure.
-3. **The last trial is always easier than the peak.** Peak–end: if Phase 2 ends
-   on a miss, the whole warm-up is remembered as "the thing I'm bad at", and
-   that is what gets carried to the desk.
-4. **No string judges the person, and nothing is ever red.** Enforced by
-   `test/copy_test.dart`, which also bans *dopamine*, *detox*, *cure*, *treat*,
-   *ADHD* and *anxiety* — claims we do not make, in the app or the listing.
-5. **No global comparison** (INV-6). Reaction time is shown, and only against
-   this person's own recent median. No grid average, no percentile, no other
-   human.
-6. **No performance claim** (INV-7). Align prepares; it does not train. The
-   evidence that perceptual drills transfer to real sporting performance does
-   not support the claim, and a pre-performance routine does not need it.
+- No judging copy, nothing red, no exclamation marks; no performance claim.
+- No comparison with anyone. A number is only ever the person's own, and nothing
+  is summed, counted or averaged across entries or sessions.
+- No streaks, points, levels or leaderboards.
+- At most two required interactions: one before the work, one after.
+- A working exit on every screen. The app locks only itself and says so.
+- A re-ask rung rises only after "I remembered it".
 
-7. **Nothing accumulates except what you learned.** No streak, no XP, no
-   league, no chart. The Ledger holds sentences, and a gap costs nothing. See
-   `docs/GAME_LAYER.md` for why this is the moat rather than the handicap.
-8. **The app never lectures.** Informing students about better technique is
-   documented as insufficient on its own, so there is no tutorial and no tips
-   screen. There is one dim line under one field, and four suggestions that
-   make the good move cost a single tap.
+## Documents
 
-And one product rule that is not in code: **no streaks, ever.** A streak turns
-a tool into an obligation, and a broken streak is a reason to delete the app.
-This has to work equally well on day one and after a six-week gap.
-
-## Testing
-
-```bash
-flutter test          # 12 suites
-python3 tool/check_dart.py lib    # structure, before you have a toolchain
-python3 tool/make_audio.py        # regenerate the sound pack
-```
+[`docs/DOC_AUDIT.md`](docs/DOC_AUDIT.md) says what each document is today (kept,
+updated, superseded or archived). The sport track is preserved in the git tag
+`sport-track-v7`; the home shortcut and widget were removed in WP9 and are
+recoverable from that tag and `srs-wp7`. Play listing: [`STORE_LISTING.md`](STORE_LISTING.md),
+with its claim table in [`docs/STORE_CLAIMS.md`](docs/STORE_CLAIMS.md). Feature flags:
+[`docs/FLAGS.md`](docs/FLAGS.md).
 
 ## Before you ship
 
-- [ ] `flutter analyze && flutter test` clean
-- [ ] Play it at 11pm when you actually don't want to study. That is the only
-      real test of whether the hand-off works.
-- [ ] Check the breath tempo against a metronome on a real device — the ticker
-      is frame-driven and a 60 Hz assumption would drift.
-- [ ] Six audio files if sound ships (see `DESIGN_DOC` §5, rule 7)
-- [ ] Privacy policy URL — the app collects nothing, but Play still requires the
-      Data safety form and a policy link
-- [ ] 12 testers, 14 continuous days, for production access
+See the WP10 release checklist (`docs/srs/16-release-arch.md`, RC-07). Not yet
+done: the release merged-manifest check after the WP9 dependency removals, a
+device build after the WP9 file moves, the privacy policy URL, and the Play
+declarations.

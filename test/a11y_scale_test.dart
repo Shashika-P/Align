@@ -90,6 +90,7 @@ void main() {
   testWidgets('strings twice as long at the largest text scale (report only)',
       (tester) async {
     final p = await run(tester, scale: 2.0, strings: 2.0);
+    // A test report line: this output is the measurement the owner reads (CL-08).
     // ignore: avoid_print
     print('2x strings at scale 2.0 (report only): '
         '${p.isEmpty ? 'no overflow' : '\n${describe(p)}'}');

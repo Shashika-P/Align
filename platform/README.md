@@ -67,7 +67,7 @@ class MainActivity : FlutterActivity() {
 ## 3. The daily cue
 
 One silent notification a day, at a time the person picked, carrying their own
-last plan. Read `lib/core/cue.dart` before touching any of it — the rules are
+last plan. Read `lib/platform/cue.dart` before touching any of it — the rules are
 not style preferences.
 
 In `AndroidManifest.xml`, above `<application>`:

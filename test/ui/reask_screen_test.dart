@@ -263,6 +263,8 @@ void main() {
       }
       results['answer each item'] = taps;
 
+      // A test report line: this output is the measurement the owner reads (CL-08).
+
       // ignore: avoid_print
       print('N13 taps (2 items due, cap 2): $results');
       expect(results, {

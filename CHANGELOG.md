@@ -1,5 +1,46 @@
 # Changelog
 
+## Unreleased - SRS WP9: cleanup and documents
+
+The repo and its documents now match the app and the SRS. No behaviour change in
+the app; WP8 (Could items) was skipped for v1. Version stays 7.0.0+14.
+
+**Owner decisions applied (2026-10-25).** The home shortcut and widget are out of
+v1: the Dart bridge, the Kotlin provider, its layout, drawable, info file and
+strings, the manifest receiver and the `alignwidget://quick` filter. The code is
+recoverable from the tags `sport-track-v7` and `srs-wp7`. Existing installs: a
+widget already on the home screen disappears after the update; nothing else
+changes.
+
+**Added.** `test/layer_map_test.dart` (lib holds only domain, data, platform, ui
+and the root; no `lib/core`, `lib/lockout`, `lib/handoff`; domain imports no other
+layer; fakes stay out of lib; the top CHANGELOG entry has a Removed line),
+`test/docs_test.dart` (listing lines pass the copy-lint and have a claim row; the
+flag list matches the code; the document audit covers every RMV, OOS and CL ID).
+New documents: `docs/DOC_AUDIT.md`, `docs/FLAGS.md`, `docs/STORE_CLAIMS.md`.
+
+**Changed.** The legacy core files moved into their layers by script (no logic
+changes): theme, motion, settings and copy to `lib/ui/`; audio, haptics, the
+reminder adapter and its zone resolver to `lib/platform/`; `SystemClock` and
+`PrefsStore` to `lib/platform/`; the flag list to `lib/domain/`; `FakeClock` and
+`MemoryStore` to `test/support/`. `Haptics` is now only the static tap feedback.
+`README.md`, `DESIGN_DOC.md`, `STORE_LISTING.md` and `HANDOFF.md` rewritten for
+the shipped app; the evidence corrections BC-01, 02, 04, 05, 06, 07, 08, 09, 10,
+11, 13 and 14 applied to `PROJECT_INSTRUCTIONS.md` and `docs/EVIDENCE_REVIEW.md`;
+superseded design documents carry a status header.
+
+**Removed.** 19 tracked files (git counts `clock.dart`, `store.dart` and the old `haptics.dart` as deleted because they were split or rewritten), 4 packages and 3 folders, in two commits. Files: `lib/lockout/
+lockout_service.dart` and its test, `lib/handoff/intention.dart`,
+`lib/ui/ledger_export.dart` (with its aurora, vignette and grain), `lib/core/
+home_shortcut.dart`, the Kotlin widget provider, `align_widget.xml`,
+`align_widget_info.xml`, `widget_background.xml`, the widget strings and the copy
+under `platform/android/`, the unused `Haptics` instance members, the legacy
+exclusion lists and the reachability test, and the lines about
+`tool/simulate_ladder.py` in the README and DESIGN_DOC. Packages: `sensors_plus`,
+`share_plus`, `path_provider`, `home_widget`. Folders: `lib/core`, `lib/lockout`,
+`lib/handoff`. The retired v6 views in `_to_delete/v6_retired` (untracked) were
+deleted with the owner's permission.
+
 ## Unreleased - SRS WP7: visual craft and accessibility
 
 One neutral palette, one background effect, and the Class A accessibility

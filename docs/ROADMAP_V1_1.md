@@ -1,5 +1,7 @@
 # Align v1.1 — Making It Actually Work
 
+> **Status (WP9 audit, 2026-10-25): superseded.** A v1.0 roadmap written before the SRS. Items such as mental contrasting, a count line and streak-adjacent ideas are not in v1. The SRS and `docs/srs/40-build-plan.md` are the plan. See `docs/DOC_AUDIT.md`.
+
 Companion to `PRE_MORTEM.md`. That document defends the app; this one improves
 it. Ranked by (effect on the user's actual studying) ÷ (cost to build).
 

@@ -45,6 +45,14 @@ void main() {
     expect(offences, isEmpty, reason: offences.join('\n'));
   });
 
+  test('onboarding and the old settings, Why and reminder screens are gone '
+      '(RMV-17)', () {
+    expect(
+      dartFilesUnder('lib').where((f) => f.path.contains('onboarding')),
+      isEmpty,
+    );
+  });
+
   test('lib never imports test code, so fakes stay out of the app', () {
     final offences = <String>[];
     for (final f in dartFilesUnder('lib')) {

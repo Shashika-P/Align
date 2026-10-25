@@ -1,6 +1,6 @@
 # Copy statements
 
-Source of truth for the copy-lint (`test/support/copy_lint.dart`) and for the tags in the strings registry (`lib/core/copy.dart`). Owner ruling, 2026-10-23, recorded in `CHANGELOG.md`.
+Source of truth for the copy-lint (`test/support/copy_lint.dart`) and for the tags in the strings registry (`lib/ui/copy.dart`). Owner ruling, 2026-10-23, recorded in `CHANGELOG.md`.
 
 Every user-visible string carries exactly one tag. A string that fits no tag is not allowed.
 
@@ -40,8 +40,8 @@ Tag `label` is allowed for plain control labels ("Begin", "Skip", "Back").
 - An effect-size or citation pattern: digits next to d, g, r, p or CI, "et al.", "study", "studies", "research", "evidence" (CON-14).
 - A `label` that breaks the label rule above.
 
-Not yet in the lint (WP6): the prohibited-topic list (NFR-CPY-02), the store listing, the export text, `protocols.json`.
+The lint also runs over the prohibited-topic list (NFR-CPY-02) and, since WP9, the published lines of `STORE_LISTING.md` (`test/docs_test.dart`). `protocols.json` and the export text no longer exist.
 
 ## Legacy strings
 
-`lib/core/strings.dart` (class `S`) predates the registry and is untagged. Its keys are frozen in `test/support/legacy_lists.dart`. The list may only shrink; a new key in `S` fails the build. It must be empty at WP6.
+None. The untagged table `S` and its frozen key list were removed in WP6 and the list file in WP9; every string is in the tagged registry.

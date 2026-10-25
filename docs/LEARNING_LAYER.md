@@ -1,5 +1,7 @@
 # The Learning Layer
 
+> **Status (WP9 audit, 2026-10-25): superseded in part.** Kept as the reasoning behind the closing sentence and re-asks. Its first-move suggestions, reaction-time median, staircase and protocol-recency parts were removed (RMV-04, RMV-08, RMV-18). Research figures here are not app copy and are not re-verified (CON-18). See `docs/DOC_AUDIT.md`.
+
 *What the evidence on studying says, what I got wrong on the way, and what
 Align does about it. Written 2026-08-22 for v3.0.*
 

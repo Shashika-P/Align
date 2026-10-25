@@ -5,7 +5,7 @@ statement kind (PS-01..PS-09, `docs/COPY_STATEMENTS.md`). A sentence with no
 permitted kind is deleted, not reworded. PS-10 (research statements) is
 prohibited in v1 (CON-14): no study names, no numbers, no claims.
 
-`test/why_test.dart` holds this table and the registry (`lib/core/copy.dart`,
+`test/why_test.dart` holds this table and the registry (`lib/ui/copy.dart`,
 keys `why.*`) together: every kept row must be a registry entry with the same
 text and kind, every sentence in the registry must have a kept row, and no
 removed sentence may appear anywhere in `lib/`.

@@ -1,5 +1,7 @@
 # The sentence you already wrote
 
+> **Status (WP9 audit, 2026-10-25): superseded.** The four-level review and its intervals are replaced by the OD-12 ladder (FR-LED-03): a rung rises only after "I remembered it"; an unmarked or skipped item holds its rung. Re-asks now happen in the closing step (FR-CLS-05), not before the block. See `docs/DOC_AUDIT.md`.
+
 *Why Align asks about an old line before you start a new block, why the queue
 can never grow, and what the four levels actually change. Written 2026-08-27
 for v5.3.*

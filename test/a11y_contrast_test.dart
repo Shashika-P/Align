@@ -95,6 +95,7 @@ void main() {
           found.map((f) => f.ratio).reduce((a, b) => a < b ? a : b);
       findings.addAll(found.where((f) => f.fails));
     }
+    // A test report line: this output is the measurement the owner reads (CL-08).
     // ignore: avoid_print
     print('Lowest text contrast per screen (NFR-N11):\n'
         '${worstPerScreen.entries.map((e) => '  ${e.key}: ${e.value.toStringAsFixed(2)}').join('\n')}');

@@ -42,6 +42,7 @@ void main() {
       }
     }
     expect(measured, greaterThan(40));
+    // A test report line: this output is the measurement the owner reads (CL-08).
     // ignore: avoid_print
     print('Under 48 dp (NFR-ACC-05, platform convention, not evidence): '
         '${belowConvention.isEmpty ? 'none' : '\n  ${belowConvention.join('\n  ')}'}');

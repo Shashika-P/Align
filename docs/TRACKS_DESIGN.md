@@ -1,5 +1,7 @@
 # Align — Two Tracks: Study and Sport
 
+> **Status (WP9 audit, 2026-10-25): archive.** The sport track is out of v1 (OD-03, CL-01) and preserved in the git tag `sport-track-v7`. Kept as an archive; nothing here describes the shipped app. See `docs/DOC_AUDIT.md`.
+
 *Design doc for v2.0. Written 2026-08-22.*
 
 Your cricket instinct is right, and the research says something stronger than

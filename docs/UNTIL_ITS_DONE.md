@@ -1,5 +1,7 @@
 # The block that ends when the work does
 
+> **Status (WP9 audit, 2026-10-25): superseded.** The open-ended block is not in the v1 SRS; the block length comes from the AgeProfile (FR-BLK-01). Kept as history. See `docs/DOC_AUDIT.md`.
+
 *Why Align has a fifth block option with no length on it, why that is not the
 same as removing the timer, and what it does instead. Written 2026-08-29 for
 v5.4.*

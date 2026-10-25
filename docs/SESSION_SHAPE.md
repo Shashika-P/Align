@@ -1,5 +1,7 @@
 # The Shape of a Block
 
+> **Status (WP9 audit, 2026-10-25): superseded in part.** Breaks and break cards are removed (RMV-15, FR-BLK-06); pause covers rest. Proximal segment marks are a Could item (FR-BLK-07) and are not built. The micro-break figures quoted here are the dossier's and are not app copy. See `docs/DOC_AUDIT.md`.
+
 *Why Align divides a study block the way it does, and why it is not a Pomodoro.
 Written 2026-08-27 for v5.0.*
 

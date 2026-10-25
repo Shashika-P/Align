@@ -1,5 +1,7 @@
 # The Game Layer
 
+> **Status (WP9 audit, 2026-10-25): superseded in part; defect recorded (OQ-022).** No streak, XP, points or leaderboard exists in the app, and the document refuses them (section 3, RJ-005). Defect: section 4 frames the Ledger as "the streak mechanic, pointed somewhere else" (an investment engine) and its sample shows "12 blocks · 9 hours", a count and sum that the never-aggregate rule forbids (CON-13, DR-08; removed in WP5). Read section 4 as history. Sections 5 to 7 describe v4 to v5.4 features and a monetization plan the SRS does not carry (OD-09). See `docs/DOC_AUDIT.md`.
+
 *What Align takes from games, what it refuses, and what a realistic path to
 scale looks like. Written 2026-08-27 for v4.0.*
 

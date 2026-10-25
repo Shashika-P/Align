@@ -1,6 +1,6 @@
 # The first-run age picker (FR-AGE-03..06, RMV-11, OD-04)
 
-**Status: built, behind a flag, OFF.** `lib/core/flags.dart` lists the flag
+**Status: built, behind a flag, OFF.** `lib/domain/flags.dart` lists the flag
 (`Flags.shipped.agePicker`, false unless built with
 `--dart-define=ALIGN_AGE_PICKER=true`). Both states are tested
 (`test/ui/age_picker_test.dart`, `test/flow_walk_test.dart`).
@@ -33,4 +33,4 @@ the picker causes abandonment (CR-013).
 - **Review point:** after the first moderated round (OD-06), before any decision
   to enable it (OD-04).
 
-The same text is in the doc comment of `lib/core/flags.dart`.
+The same text is in the doc comment of `lib/domain/flags.dart`.

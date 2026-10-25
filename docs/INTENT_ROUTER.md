@@ -1,5 +1,7 @@
 # Saying it instead of finding it
 
+> **Status (WP9 audit, 2026-10-25): superseded.** The router, the 419-keyword taxonomy and first-move suggestions were removed (RMV-18, OD-16). Kept only as history. See `docs/DOC_AUDIT.md`.
+
 *Why Align asks what you are about to work on, and how a 419-word table
 answers it without a network. Written 2026-08-27 for v5.2.*
 

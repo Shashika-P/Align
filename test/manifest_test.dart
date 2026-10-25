@@ -92,6 +92,7 @@ void main() {
         '(NFR-REL-01)', () {
       final f = File(releaseMergedManifest);
       if (!f.existsSync()) {
+        // A test report line: this output is the measurement the owner reads (CL-08).
         // ignore: avoid_print
         print('release manifest not checked: build it with '
             '`flutter build apk --release`, then re-run this test '

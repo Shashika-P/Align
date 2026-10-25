@@ -1,5 +1,7 @@
 # The first build
 
+> **Status (WP9 audit, 2026-10-25): superseded.** Describes a first build with no compiler. The app now builds and tests clean (`flutter analyze`, `flutter test`, `tool/check_dart.py`); `README.md` has the current steps. See `docs/DOC_AUDIT.md`.
+
 *Twenty thousand lines of Dart that have never been through a type checker.
 Written 2026-08-29 for v5.4.*
 

@@ -3,11 +3,16 @@
 *A high-level evidence review, and what it says Align should become.
 Written 2026-09-06, after v6.0.*
 
+> **Status (WP9 audit, 2026-10-25): kept, with corrections.** The roadmap in this
+> review pre-dates the SRS (`docs/srs/`), which wins. Corrections applied from the
+> research dossier: BC-04, 05, 06, 08, 10, 13. Figures marked *unverified* could
+> not be confirmed against a primary source. See `docs/DOC_AUDIT.md`.
+
 ---
 
 ## The one finding that should change the roadmap
 
-Carpenter's 2023 review asked a narrow question with an uncomfortable answer:
+Carpenter's 2023 review (*unverified: the paper could not be located*, BC-13) asked a narrow question with an uncomfortable answer:
 what makes students actually *use* retrieval practice when nobody is making
 them? Five intervention types have been tried. The verdict:
 
@@ -40,7 +45,7 @@ comparison to anyone but yourself. Also right.
 
 But the two together have been read, in this codebase, as **"never show the
 person anything about how they are doing"** — and Theobald's meta-analysis of
-49 SRL training studies (5,786 students) found that **feedback was the moderator
+49 SRL training studies (5,786 students; overall g = 0.38 is *unverified*, BC-05) found that **feedback was the moderator
 that predicted larger effects** across metacognitive strategies, resource
 management and motivation. Carpenter found the same thing from the other
 direction.
@@ -67,8 +72,9 @@ is compatible with every invariant once the distinction above is written down.
 ### The warm-up — the weakest part, and the one the app is named after
 
 The most relevant direct test is UPWIND, reported in *npj Science of Learning*:
-a mobile breathing-exercise intervention for schoolchildren found **no main
-effect on negative affect**. It worked only on the days children were worrying
+a mobile breathing-exercise intervention for schoolchildren reportedly found
+**no main effect on negative affect** (*unverified*: the abstract wording has not
+been checked, BC-06). It worked only on the days children were worrying
 more than usual.
 
 That is the honest picture of a breathing phase: **near-zero on average,
@@ -106,7 +112,7 @@ v5.3 leaned on Cepeda and Rawson & Dunlosky, and those are sound. But a 2024
 set of single-paper meta-analyses across **nine introductory STEM courses** is a
 useful corrective: spaced retrieval produced a mean improvement of **2.06%** on
 course exams, with the eight-course version **not significant** (1.50%, CI
-crossing zero) and heterogeneity around I² = 88%. Two of nine courses showed a
+crossing zero) and heterogeneity around I² = 89%. Two of nine courses showed a
 significant benefit.
 
 Agarwal's systematic review of 50 classroom experiments is more positive — 57%
@@ -122,9 +128,9 @@ Align is a door. The evidence says most of the value is in the room.
 The Study Smart programme at Maastricht taught students *which* strategies work
 and why. Students shifted measurably away from highlighting and rereading and
 towards interleaving, elaboration and distributed practice, and the belief
-change held at 12 weeks. Exam performance went from 79% to 94% against a stable
-85% control — and **the bottom 25% moved from 60% to 80%**, the largest gain in
-the study.
+change held at 12 weeks. Exam performance is reported as going from 79% to 94% against a stable
+85% control — and **the bottom 25% from 60% to 80%**. This is one non-randomized
+cohort comparison, bottom 25 students, with remediation (BC-04).
 
 The authors are careful that they cannot fully isolate the mechanism. Take the
 direction, not the decimal: **the biggest available gains come from changing
@@ -141,7 +147,7 @@ one — a self-administered prompt to plan which resources you would use, worth 
 third of a letter grade. It is the obvious feature for an app like this.
 
 **A preregistered multisite conceptual replication in 2024 failed to find it.**
-Final-exam scores: *d* = 0.03 (CI −0.15 to 0.21). Compliant-only: *d* = −0.00.
+Final-exam scores: *d* = 0.03 (CI −0.15 to 0.21; partly unverified, BC-08). Compliant-only: *d* = −0.00.
 Pass rates: *d* = 0.15, n.s. The upper confidence bounds sit well below the
 original *d* = 0.38–0.47.
 
@@ -211,10 +217,10 @@ rather than adding another screen.
 - Theobald, M. (2021). *Self-regulated learning training programs enhance
   university students' academic performance, self-regulated learning
   strategies, and motivation: A meta-analysis.* 49 studies, 5,786 participants,
-  251 effect sizes. Overall g = 0.38; achievement g = 0.37; metacognitive
+  251 effect sizes. Overall g = 0.38 (unverified, BC-05); achievement g = 0.37; metacognitive
   strategies g = 0.40; attention/concentration 0.61; **metacognitive-theory
   programmes g = 0.63 vs study-skills g = 0.28**; feedback a positive moderator.
-- Carpenter, S. K. (2023). *Encouraging Students to Use Retrieval Practice: a
+- Carpenter, S. K. (2023) — could not be located (BC-13). *Encouraging Students to Use Retrieval Practice: a
   Review of Emerging Research from Five Types of Interventions.* Informing and
   experiencing are insufficient; effort reduction, individualised performance
   feedback and multifaceted programmes work.
@@ -223,7 +229,7 @@ rather than adding another screen.
   Classrooms.* 50 experiments, n = 5,374; 57% showed medium or large benefits.
 - *Single-paper meta-analyses of spaced retrieval practice in nine introductory
   STEM courses* (2024). Mean improvement 2.06% (nine courses, significant);
-  1.50% n.s. across eight; I² ≈ 88%.
+  1.50% n.s. across eight; I² ≈ 89%.
 - Verkoeijen, P. et al. (2024). *Assessing the Generality of a Self-Administered
   Strategic-Resource-Use Intervention: A Multisite, Preregistered Conceptual
   Replication of Chen et al. (2017).* d = 0.03 on final exams; failed to
@@ -231,9 +237,10 @@ rather than adding another screen.
 - Biwer, F. et al. (2022). *Study smart — impact of a learning strategy training
   on students' study behavior and academic performance.* Strategy and belief
   change held at 12 weeks; 79% → 94% vs stable 85% control; bottom quartile
-  60% → 80%.
+  60% → 80% (one non-randomized cohort comparison, bottom 25 students, with
+  remediation).
 - *Realizing the potential of mobile interventions for education*, npj Science
-  of Learning (2024). PROMPT and UPWIND; breathing showed no main effect;
+  of Learning (2024). PROMPT and UPWIND; breathing reportedly showed no main effect (unverified, BC-06);
   just-in-time adaptivity, agency, reducing support over time, human support.
 - Bellhäuser, H. et al. (2021). *Self-regulation prompts promote the achievement
   of learning goals — but only briefly.*

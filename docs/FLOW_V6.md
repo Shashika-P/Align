@@ -1,5 +1,7 @@
 # The flow, rebuilt
 
+> **Status (WP9 audit, 2026-10-25): superseded.** Describes the v6 flow with Mood, onboarding and the protocol library, all removed (RMV-16, RMV-17, CL-02). The flow is now the state machine in `lib/domain/session_flow.dart` and SC-01 to SC-06 in `docs/srs/15-scenarios.md`. Its rule that a menu is a decision still stands. See `docs/DOC_AUDIT.md`.
+
 *Why v6 removes most of the app, and the rule that makes the old flow illegal.
 Written 2026-08-29.*
 
