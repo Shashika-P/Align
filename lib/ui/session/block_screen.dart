@@ -100,24 +100,28 @@ class _BlockScreenState extends State<BlockScreen>
               ),
             ),
             const SizedBox(height: 10),
-            Row(
-              children: [
-                SpecControl(
-                  id: 'block.exit',
-                  child: TextLink(
-                    label: Copy.blockExit.text,
-                    onTap: () => widget.controller.exit(),
+            SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  SpecControl(
+                    id: 'block.exit',
+                    child: TextLink(
+                      label: Copy.blockExit.text,
+                      onTap: () => widget.controller.exit(),
+                    ),
                   ),
-                ),
-                const Spacer(),
-                SpecControl(
-                  id: 'block.pause',
-                  child: TextLink(
-                    label: Copy.blockPause.text,
-                    onTap: () => widget.controller.pauseBlock(),
+                  SpecControl(
+                    id: 'block.pause',
+                    child: TextLink(
+                      label: Copy.blockPause.text,
+                      onTap: () => widget.controller.pauseBlock(),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
             const SizedBox(height: 20),
           ],

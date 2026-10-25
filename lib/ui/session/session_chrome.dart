@@ -65,7 +65,7 @@ class PrimaryButton extends StatelessWidget {
             style: Theme.of(context)
                 .textTheme
                 .titleLarge
-                ?.copyWith(color: palette.accent),
+                ?.copyWith(color: palette.text),
           ),
         ),
       ),
@@ -94,4 +94,41 @@ class TextLink extends StatelessWidget {
           ),
         ),
       );
+}
+
+/// The frame around a text field. Its border turns to the neutral accent while
+/// the field has focus, so the focus is visible beside the caret (NFR-ACC-02).
+class FieldFrame extends StatefulWidget {
+  const FieldFrame({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<FieldFrame> createState() => _FieldFrameState();
+}
+
+class _FieldFrameState extends State<FieldFrame> {
+  bool _focused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    const p = Palette.neutral;
+    return Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      onFocusChange: (v) => setState(() => _focused = v),
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(Radii.card),
+          color: p.surface,
+          border: Border.all(
+            color: _focused ? p.accent : p.stroke,
+            width: _focused ? 2 : 1,
+          ),
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 18),
+        child: widget.child,
+      ),
+    );
+  }
 }

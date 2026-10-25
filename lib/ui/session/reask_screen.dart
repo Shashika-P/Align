@@ -80,13 +80,8 @@ class _ReaskScreenState extends State<ReaskScreen> {
             SpecControl(
               id: 'reask.field',
               button: false,
-              child: Container(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(Radii.card),
-                  color: p.surface,
-                  border: Border.all(color: p.stroke),
-                ),
-                padding: const EdgeInsets.symmetric(horizontal: 18),
+              label: ReAskPrompt.ask(widget.entry),
+              child: FieldFrame(
                 child: TextField(
                   controller: _text,
                   minLines: 2,
@@ -115,30 +110,34 @@ class _ReaskScreenState extends State<ReaskScreen> {
               ),
             ),
             const SizedBox(height: 10),
-            Row(
-              children: [
-                SpecControl(
-                  id: 'reask.skip',
-                  child: TextLink(
-                    label: Copy.reaskSkip.text,
-                    onTap: () {
-                      FocusScope.of(context).unfocus();
-                      widget.controller.skipReAsk();
-                    },
+            SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  SpecControl(
+                    id: 'reask.skip',
+                    child: TextLink(
+                      label: Copy.reaskSkip.text,
+                      onTap: () {
+                        FocusScope.of(context).unfocus();
+                        widget.controller.skipReAsk();
+                      },
+                    ),
                   ),
-                ),
-                const Spacer(),
-                SpecControl(
-                  id: 'reask.skipThese',
-                  child: TextLink(
-                    label: Copy.reaskSkipThese.text,
-                    onTap: () {
-                      FocusScope.of(context).unfocus();
-                      widget.controller.skipTheseReAsks();
-                    },
+                  SpecControl(
+                    id: 'reask.skipThese',
+                    child: TextLink(
+                      label: Copy.reaskSkipThese.text,
+                      onTap: () {
+                        FocusScope.of(context).unfocus();
+                        widget.controller.skipTheseReAsks();
+                      },
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ],
         ),
@@ -203,24 +202,28 @@ class RevealScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 10),
-            Row(
-              children: [
-                SpecControl(
-                  id: 'reveal.next',
-                  child: TextLink(
-                    label: Copy.revealNext.text,
-                    onTap: () => controller.nextReAsk(),
+            SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  SpecControl(
+                    id: 'reveal.next',
+                    child: TextLink(
+                      label: Copy.revealNext.text,
+                      onTap: () => controller.nextReAsk(),
+                    ),
                   ),
-                ),
-                const Spacer(),
-                SpecControl(
-                  id: 'reveal.skipThese',
-                  child: TextLink(
-                    label: Copy.reaskSkipThese.text,
-                    onTap: () => controller.skipTheseReAsks(),
+                  SpecControl(
+                    id: 'reveal.skipThese',
+                    child: TextLink(
+                      label: Copy.reaskSkipThese.text,
+                      onTap: () => controller.skipTheseReAsks(),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ],
         ),

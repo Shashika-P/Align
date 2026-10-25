@@ -25,15 +25,15 @@ class AlignApp extends StatelessWidget {
         title: 'Align',
         debugShowCheckedModeBanner: false,
         theme: buildTheme(),
-        // Text scaling is honoured between 0.85 and 1.3; NFR-ACC revisits the
-        // ceiling in WP7.
+        // The OS text scale is honoured up to 2.0, Android's largest (NFR-N12);
+        // below 0.85 the layouts have no reason to shrink.
         builder: (context, child) {
           final media = MediaQuery.of(context);
           return MediaQuery(
             data: media.copyWith(
               textScaler: media.textScaler.clamp(
                 minScaleFactor: 0.85,
-                maxScaleFactor: 1.3,
+                maxScaleFactor: 2.0,
               ),
             ),
             child: child ?? const SizedBox.shrink(),

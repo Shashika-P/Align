@@ -41,6 +41,9 @@ class _PressState extends State<Press> with SingleTickerProviderStateMixin {
     reverseDuration: Motion.control,
   );
 
+  /// True while keyboard or switch focus is on this control (NFR-ACC-02).
+  bool _focused = false;
+
   @override
   void dispose() {
     _c.dispose();
@@ -49,30 +52,64 @@ class _PressState extends State<Press> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTapDown: widget.enabled
-          ? (_) {
-              // On the way down, not on the way up. A control that confirms
-              // itself after the finger lifts feels like it is thinking.
-              widget.primary ? Haptics.tapPrimary() : Haptics.tap();
-              _c.forward();
-            }
-          : null,
-      onTapUp: widget.enabled
-          ? (_) {
-              _c.reverse();
-              widget.onTap();
-            }
-          : null,
-      onTapCancel: () => _c.reverse(),
-      child: AnimatedBuilder(
-        animation: _c,
-        builder: (context, child) => Transform.scale(
-          scale: 1 - widget.scale * Motion.press.transform(_c.value),
-          child: child,
+    // Focus and Enter / Space come from the framework; the ring is drawn only
+    // while the highlight is wanted (keyboard or switch access, not a touch).
+    return FocusableActionDetector(
+      enabled: widget.enabled,
+      onShowFocusHighlight: (v) => setState(() => _focused = v),
+      actions: {
+        ActivateIntent: CallbackAction<ActivateIntent>(
+          onInvoke: (_) {
+            widget.onTap();
+            return null;
+          },
         ),
-        child: widget.child,
+      },
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: widget.enabled
+            ? (_) {
+                // On the way down, not on the way up. A control that confirms
+                // itself after the finger lifts feels like it is thinking.
+                widget.primary ? Haptics.tapPrimary() : Haptics.tap();
+                _c.forward();
+              }
+            : null,
+        onTapUp: widget.enabled
+            ? (_) {
+                _c.reverse();
+                widget.onTap();
+              }
+            : null,
+        onTapCancel: () => _c.reverse(),
+        child: AnimatedBuilder(
+          animation: _c,
+          builder: (context, child) => Transform.scale(
+            scale: 1 - widget.scale * Motion.press.transform(_c.value),
+            child: child,
+          ),
+          child: Stack(
+            fit: StackFit.passthrough,
+            children: [
+              widget.child,
+              if (_focused)
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: DecoratedBox(
+                      key: const ValueKey('press.focusRing'),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(Radii.card),
+                        border: Border.all(
+                          color: Palette.neutral.accent,
+                          width: 2,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -103,8 +140,8 @@ class PulseRing extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => CustomPaint(
-    painter: _RingPainter(progress, colour, radius, spread, width),
-  );
+        painter: _RingPainter(progress, colour, radius, spread, width),
+      );
 }
 
 class _RingPainter extends CustomPainter {
@@ -155,11 +192,11 @@ class Motes extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => IgnorePointer(
-    child: CustomPaint(
-      painter: _MotesPainter(progress, colour, count, spread, seed),
-      size: Size.infinite,
-    ),
-  );
+        child: CustomPaint(
+          painter: _MotesPainter(progress, colour, count, spread, seed),
+          size: Size.infinite,
+        ),
+      );
 }
 
 class _MotesPainter extends CustomPainter {
@@ -229,7 +266,8 @@ class Arrive extends StatefulWidget {
 class _ArriveState extends State<Arrive> with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
     vsync: this,
-    duration: widget.reduceMotion ? Motion.reduced(Motion.element) : Motion.element,
+    duration:
+        widget.reduceMotion ? Motion.reduced(Motion.element) : Motion.element,
   );
 
   @override
@@ -259,7 +297,8 @@ class _ArriveState extends State<Arrive> with SingleTickerProviderStateMixin {
         return Opacity(
           opacity: v,
           child: Transform.translate(
-            offset: Offset(0, widget.reduceMotion ? 0 : widget.offset * (1 - v)),
+            offset:
+                Offset(0, widget.reduceMotion ? 0 : widget.offset * (1 - v)),
             child: child,
           ),
         );
@@ -286,18 +325,18 @@ class Halo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      shape: BoxShape.circle,
-      boxShadow: [
-        BoxShadow(
-          color: colour.withValues(alpha: intensity),
-          blurRadius: blur,
-          spreadRadius: blur * 0.18,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          boxShadow: [
+            BoxShadow(
+              color: colour.withValues(alpha: intensity),
+              blurRadius: blur,
+              spreadRadius: blur * 0.18,
+            ),
+          ],
         ),
-      ],
-    ),
-    child: child,
-  );
+        child: child,
+      );
 }
 
 /// A hairline that separates without drawing a line anybody notices.
@@ -308,20 +347,20 @@ class Hairline extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.symmetric(horizontal: inset),
-    child: SizedBox(
-      height: 1,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [
-              palette.grid.withValues(alpha: 0),
-              palette.grid,
-              palette.grid.withValues(alpha: 0),
-            ],
+        padding: EdgeInsets.symmetric(horizontal: inset),
+        child: SizedBox(
+          height: 1,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  palette.grid.withValues(alpha: 0),
+                  palette.grid,
+                  palette.grid.withValues(alpha: 0),
+                ],
+              ),
+            ),
           ),
         ),
-      ),
-    ),
-  );
+      );
 }

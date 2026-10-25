@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-
 /// The palette.
 ///
 /// Six colours became ten, and the four new ones are all about **depth**. A
@@ -107,14 +106,14 @@ ThemeData buildTheme() {
     scaffoldBackgroundColor: Palette._bg,
     splashFactory: NoSplash.splashFactory,
     highlightColor: Colors.transparent,
-    colorScheme: const ColorScheme.dark(
+    colorScheme: ColorScheme.dark(
       surface: Palette._bg,
-      primary: Color(0xFF64C6BC),
+      primary: Palette.neutral.accent,
       onSurface: text,
     ),
-    textSelectionTheme: const TextSelectionThemeData(
-      selectionColor: Color(0x3364C6BC),
-      selectionHandleColor: Color(0xFF64C6BC),
+    textSelectionTheme: TextSelectionThemeData(
+      selectionColor: Palette.neutral.accent.withValues(alpha: 0.2),
+      selectionHandleColor: Palette.neutral.accent,
     ),
     textTheme: const TextTheme(
       // Headlines. Tight tracking, generous leading — the combination that

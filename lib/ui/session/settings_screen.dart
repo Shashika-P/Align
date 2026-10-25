@@ -286,13 +286,16 @@ class _Toggle extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(label, style: Theme.of(context).textTheme.bodyLarge),
+              Flexible(
+                child:
+                    Text(label, style: Theme.of(context).textTheme.bodyLarge),
+              ),
+              const SizedBox(width: 12),
               Container(
                 width: 44,
                 height: 26,
                 padding: const EdgeInsets.all(3),
-                alignment:
-                    value ? Alignment.centerRight : Alignment.centerLeft,
+                alignment: value ? Alignment.centerRight : Alignment.centerLeft,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(13),
                   color: value ? p.accent.withValues(alpha: 0.22) : p.grid,
@@ -305,8 +308,7 @@ class _Toggle extends StatelessWidget {
                   height: 20,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color:
-                        value ? p.accent : p.textDim.withValues(alpha: 0.6),
+                    color: value ? p.accent : p.textDim.withValues(alpha: 0.6),
                   ),
                 ),
               ),

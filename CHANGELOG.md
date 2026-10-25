@@ -1,5 +1,41 @@
 # Changelog
 
+## Unreleased - SRS WP7: visual craft and accessibility
+
+One neutral palette, one background effect, and the Class A accessibility
+checks automated. Version stays 7.0.0+14.
+
+**OD-13 decision (owner, 2026-10-25).** Grain removed (FR-VIS-03). Vignette
+removed: no measurable benefit (FR-VIS-04). Aurora kept (FR-VIS-02) on the
+condition that every label passes 4.5:1 (3:1 large) over all sampled drift
+frames. Lowest text contrast per screen with the aurora on, after the fix:
+Start 5.50, Plan 5.15, Re-entry 5.14, Breathing 5.14, Block 5.14, Paused 5.15,
+Re-ask 5.15, Reveal 5.10, Closing 5.15, Ledger 5.15 (5.08 with delete asked),
+Settings 5.09 (5.06), About 5.20, Age picker 5.60. Before the fix, button
+labels sat at 4.12 to 4.30 on six screens; the aurora lifted the background
+under them (the same labels were 4.95 to 5.12 without it). The side-by-side
+images and the per-state figures are kept in `docs/visual/`.
+
+**Added.** Tests `a11y_contrast` (rendered pixels, 12 drift frames, every
+screen), `a11y_targets`, `a11y_scale` (text scale 2.0; strings 2x at scale 1.0
+and 1.4x at 2.0 fail the build; 2x at 2.0 is report-only), `a11y_semantics`
+(labels, reading order, Tab order, focus indicators, cues come with a screen
+change) and `a11y_motion`, with `test/support/screen_tour.dart` and
+`pixels.dart`. A test seam `Copy.debugTransform` for the long pseudo-locale.
+
+**Changed.** Text scale is honoured up to 2.0 (was clamped at 1.3). Primary
+button labels use the palette text colour instead of the accent. `Press` takes
+keyboard and switch focus (Enter or Space activates) and draws a neutral accent
+ring. Text fields sit in a `FieldFrame` whose border turns to the accent on
+focus, and have screen-reader labels from existing strings. Rows of two links
+wrap instead of overflowing. The theme's primary and selection colours are the
+neutral accent (they were a leftover teal).
+
+**Removed.** Grain (`_GrainTexture`, the per-frame `saveLayer`) and the
+vignette layer from `Atmosphere`; the teal `primary` and selection colours in
+`buildTheme()`. Not removed: the grain in `lib/ui/ledger_export.dart`, which
+nothing imports (left for WP9).
+
 ## Unreleased - SRS WP6: reminders, Settings, the About screen and copy
 
 The reminder, Settings and the Why screen meet the requirements, and every string

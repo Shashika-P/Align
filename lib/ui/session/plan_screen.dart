@@ -64,13 +64,8 @@ class _PlanScreenState extends State<PlanScreen> {
             SpecControl(
               id: 'plan.field',
               button: false,
-              child: Container(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(Radii.card),
-                  color: p.surface,
-                  border: Border.all(color: p.stroke),
-                ),
-                padding: const EdgeInsets.symmetric(horizontal: 18),
+              label: Copy.planTitle.text,
+              child: FieldFrame(
                 child: TextField(
                   controller: _text,
                   minLines: 1,

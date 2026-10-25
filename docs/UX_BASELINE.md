@@ -346,3 +346,35 @@ Findings for the owner (EI-06: any addition beyond the source manifest needs a d
 - The v7 source manifest declares only `POST_NOTIFICATIONS`. Four more permissions arrive with `androidx.work` (a plugin dependency). None is `INTERNET`, accessibility, usage-stats, overlay or exact-alarm, but `RECEIVE_BOOT_COMPLETED`, `FOREGROUND_SERVICE` and `WAKE_LOCK` are not needed by a once-a-day silent reminder. Options: accept and list them, or remove them with a `tools:node="remove"` entry in the source manifest (a manifest change, which is yours to approve).
 - `pubspec.lock` holds the `http` package, pulled in by `audioplayers`. The app has no INTERNET permission in release and plays bundled assets only. CON-01 reads "no HTTP client in `pubspec.lock`": replace the audio package or waive. The test freezes it as a named exception.
 - `test/manifest_test.dart` records the release set in `test/support/manifest.dart` and, when a local build exists, compares its merged manifest to the record.
+
+---
+
+# WP7 (2026-10-25): visual craft and accessibility
+
+Marks as above: **read**, **measured** (a tool was run), **not measured**.
+
+## Contrast (measured, flutter test, rendered pixels)
+
+Each text's colour against the pixels the real `Atmosphere` renders under it, with button tints and field surfaces composited on top, over 12 frames of the 24 s drift and 9 points per line of text. 360 x 640 logical px, Roboto. This replaces the colour-constant figures in section 10a for the v4 screens. Lowest per screen: Start 5.50, Plan 5.15, Re-entry card 5.14, Breathing 5.14, Block 5.14, Paused 5.15, Re-ask 5.15, Reveal 5.10, Closing 5.15, Ledger 5.15, Settings 5.09, About 5.20, Age picker 5.60. All at or above 4.5. The foreground is the resolved style colour, not anti-aliased glyph pixels. OD-13 images and per-state figures: `docs/visual/`.
+
+## Touch targets (measured, flutter test)
+
+Every `SpecControl` on 15 screen states measures at least 48 x 48 logical px, so the 24 px Must floor and the 48 dp convention (NFR-ACC-05, a platform convention, not evidence) both hold. Section 10b is superseded for v4 (the 27 dp Skip no longer exists).
+
+## Text scale and long strings (measured, flutter test)
+
+Core flow, 360 x 640: no overflow at text scale 2.0; none with strings twice as long at scale 1.0; none with strings 1.4 times as long at scale 2.0; none with 2x strings at 2.0 either (report only). The text scale ceiling was 1.3 in v7 (`app.dart`) and is now 2.0.
+
+## Cold start and transitions (not measured)
+
+No Android device or emulator was connected (`flutter devices` listed Windows, Chrome and Edge), and `adb` was not on PATH, so cold start is **not measured**. The WP0 baseline recorded no figure either, so the first measurement will be the baseline, not a regression test. To measure, on a connected device (three runs, force-stop between):
+
+    adb shell am force-stop com.align.align
+    adb shell am start -W -n com.align.align/.MainActivity
+
+Record `TotalTime` (and `WaitTime`) of each run, with the device model. Transition durations are unchanged (`lib/core/motion.dart` not touched): **read**, declared only.
+
+## Not verified
+
+TalkBack on a device, real frame times, the effect of removing grain on frame time (read: it removes one `saveLayer` per frame).
+

@@ -65,13 +65,8 @@ class _ClosingScreenState extends State<ClosingScreen> {
             SpecControl(
               id: 'closing.field',
               button: false,
-              child: Container(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(Radii.card),
-                  color: p.surface,
-                  border: Border.all(color: p.stroke),
-                ),
-                padding: const EdgeInsets.symmetric(horizontal: 18),
+              label: Copy.closingPrompt.text,
+              child: FieldFrame(
                 child: TextField(
                   controller: _text,
                   minLines: 2,

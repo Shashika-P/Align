@@ -52,15 +52,23 @@ enum PsTag {
 }
 
 class CopyEntry {
-  const CopyEntry(this.key, this.text, this.tag);
+  const CopyEntry(this.key, this._text, this.tag);
 
   final String key;
-  final String text;
+  final String _text;
   final PsTag tag;
+
+  /// The words shown. [Copy.debugTransform] is a test seam (a long
+  /// pseudo-locale, NFR-I18N-02); it is null in the app.
+  String get text => Copy.debugTransform?.call(_text) ?? _text;
 }
 
 class Copy {
   const Copy._();
+
+  /// Test seam: when set, every registry string is passed through it. Never set
+  /// outside tests.
+  static String Function(String text)? debugTransform;
 
   // Start
   static const startBegin = CopyEntry('start.begin', 'Begin', PsTag.label);
@@ -225,7 +233,8 @@ class Copy {
       CopyEntry('settings.ledger', 'Your sentences', PsTag.label);
   static const settingsAbout =
       CopyEntry('settings.about', 'About this app', PsTag.label);
-  static const settingsSound = CopyEntry('settings.sound', 'Sound', PsTag.label);
+  static const settingsSound =
+      CopyEntry('settings.sound', 'Sound', PsTag.label);
   static const settingsHaptics =
       CopyEntry('settings.haptics', 'Vibration', PsTag.label);
   static const settingsReduceMotion =
@@ -233,9 +242,9 @@ class Copy {
 
   // The reminder (FR-CUE-01): chosen by the person, once. The explanation says
   // what is sent and nothing about what the lock screen shows.
-  static const settingsCue =
-      CopyEntry('settings.cue', 'Reminder', PsTag.label);
-  static const settingsCueOff = CopyEntry('settings.cueOff', 'Off', PsTag.label);
+  static const settingsCue = CopyEntry('settings.cue', 'Reminder', PsTag.label);
+  static const settingsCueOff =
+      CopyEntry('settings.cueOff', 'Off', PsTag.label);
   static const settingsCueExplain = CopyEntry(
     'settings.cueExplain',
     'One quiet reminder a day, at the time you pick. It shows your last '
@@ -343,8 +352,7 @@ class Copy {
       CopyEntry('ledger.empty', 'No sentences saved yet.', PsTag.ps01);
   static const ledgerPlan =
       CopyEntry('ledger.plan', 'You planned: {plan}', PsTag.ps01);
-  static const ledgerDelete =
-      CopyEntry('ledger.delete', 'Delete', PsTag.label);
+  static const ledgerDelete = CopyEntry('ledger.delete', 'Delete', PsTag.label);
   static const ledgerDeleteAsk = CopyEntry(
     'ledger.deleteAsk',
     'Delete this sentence? This cannot be undone.',

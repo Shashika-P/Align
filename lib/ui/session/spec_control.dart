@@ -13,6 +13,7 @@ class SpecControl extends StatelessWidget {
     required this.id,
     required this.child,
     this.button = true,
+    this.label,
   });
 
   final String id;
@@ -21,12 +22,20 @@ class SpecControl extends StatelessWidget {
   /// False for a text field, which is an input but not a button.
   final bool button;
 
+  /// What a screen reader says for a control that shows no words of its own
+  /// (a text field). A button's label is its visible text.
+  final String? label;
+
   @override
-  Widget build(BuildContext context) => Semantics(
-        button: button,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-          child: child,
-        ),
-      );
+  Widget build(BuildContext context) {
+    final box = ConstrainedBox(
+      constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+      child: child,
+    );
+    // A field is one thing to a screen reader: the label, then what is typed.
+    if (label != null) {
+      return MergeSemantics(child: Semantics(label: label, child: box));
+    }
+    return Semantics(button: button, child: box);
+  }
 }

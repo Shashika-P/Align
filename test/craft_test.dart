@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:align/core/audio.dart';
 import 'package:align/core/motion.dart';
 import 'package:align/core/theme.dart';
+import 'package:align/domain/screen_spec.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -35,7 +36,10 @@ void main() {
 
     test('leaving is quicker than arriving', () {
       // Waiting for an exit animation is the most common way an app feels slow.
-      expect(Motion.exit.transform(0.5), lessThan(Motion.settle.transform(0.5)));
+      expect(
+        Motion.exit.transform(0.5),
+        lessThan(Motion.settle.transform(0.5)),
+      );
     });
 
     test('the stagger is capped, or a long list becomes a loading screen', () {
@@ -117,6 +121,47 @@ void main() {
       for (final p in [Palette.neutral]) {
         expect(p.backgroundLift, isNot(p.background));
       }
+    });
+  });
+
+  group('one palette, no setting (FR-VIS-01)', () {
+    test('the theme carries no colour outside the neutral palette', () {
+      // A leftover teal from the removed buzzing palette once sat in
+      // buildTheme(): it would show as the text-selection tint and as the
+      // fallback primary of any Material widget.
+      final theme = buildTheme();
+      const p = Palette.neutral;
+      expect(theme.colorScheme.primary, p.accent);
+      expect(theme.textSelectionTheme.selectionHandleColor, p.accent);
+      expect(
+        theme.textSelectionTheme.selectionColor,
+        p.accent.withValues(alpha: 0.2),
+      );
+    });
+
+    test('Settings offers no palette and stores none', () {
+      for (final path in [
+        'lib/core/settings.dart',
+        'lib/data/layered_settings_store.dart',
+        'lib/ui/session/settings_screen.dart',
+      ]) {
+        // `Palette.neutral` is the one palette in use; a setting or a stored
+        // key would be a name like these.
+        final named = RegExp(
+          r'palette[_ ]?(key|setting|id)|set_?palette|palette_',
+          caseSensitive: false,
+        );
+        expect(
+          named.hasMatch(File(path).readAsStringSync()),
+          isFalse,
+          reason: path,
+        );
+      }
+      expect(
+        ScreenSpecs.all[ScreenId.settings]!.inputs
+            .where((i) => i.id.toLowerCase().contains('palette')),
+        isEmpty,
+      );
     });
   });
 

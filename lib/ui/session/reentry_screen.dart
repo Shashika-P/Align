@@ -119,24 +119,28 @@ class _ReentryScreenState extends State<ReentryScreen>
               style: t.bodyMedium?.copyWith(color: p.textDim),
             ),
             const SizedBox(height: 8),
-            Row(
-              children: [
-                SpecControl(
-                  id: 'reentry.skip',
-                  child: TextLink(
-                    label: Copy.reentrySkip.text,
-                    onTap: () => widget.controller.skipReentry(),
+            SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  SpecControl(
+                    id: 'reentry.skip',
+                    child: TextLink(
+                      label: Copy.reentrySkip.text,
+                      onTap: () => widget.controller.skipReentry(),
+                    ),
                   ),
-                ),
-                const Spacer(),
-                SpecControl(
-                  id: 'reentry.breathe',
-                  child: TextLink(
-                    label: Copy.reentryBreathe.text,
-                    onTap: () => widget.controller.openBreathing(),
+                  SpecControl(
+                    id: 'reentry.breathe',
+                    child: TextLink(
+                      label: Copy.reentryBreathe.text,
+                      onTap: () => widget.controller.openBreathing(),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ],
         ),
