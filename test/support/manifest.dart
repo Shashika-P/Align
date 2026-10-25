@@ -108,3 +108,80 @@ const knownTransitiveExceptions = <String, String>{
 
 bool isDeniedPackage(String name) =>
     _deniedExact.contains(name) || _deniedPrefixes.any(name.startsWith);
+
+/// Owner ruling after WP9 (boot receiver, option A): the reminder survives a
+/// restart, so the plugin's two receivers are declared in the source manifest,
+/// both with `exported="false"`. The permission alone does nothing without them.
+const reminderReceiver =
+    'com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver';
+const bootReceiver =
+    'com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver';
+const bootReceiverActions = <String>{
+  'android.intent.action.BOOT_COMPLETED',
+  'android.intent.action.MY_PACKAGE_REPLACED',
+  'android.intent.action.QUICKBOOT_POWERON',
+  'com.htc.intent.action.QUICKBOOT_POWERON',
+};
+
+/// A `<receiver>` element: its class, its `android:exported` value (null when
+/// absent) and the actions of its intent filters.
+class ReceiverDecl {
+  const ReceiverDecl(this.name, this.exported, this.actions);
+  final String name;
+  final String? exported;
+  final Set<String> actions;
+}
+
+final _receiverTag = RegExp(
+  r'<receiver(?=[\s/>])([^>]*?)(?:/>|>(.*?)</receiver>)',
+  dotAll: true,
+);
+final _exportedAttr = RegExp(r'android:exported="([^"]*)"');
+final _actionTag = RegExp(r'<action(?=[\s/>])[^>]*android:name="([^"]+)"');
+
+/// The receivers a manifest declares, by class name.
+Map<String, ReceiverDecl> receiversIn(String manifestXml) {
+  final out = <String, ReceiverDecl>{};
+  for (final m in _receiverTag.allMatches(manifestXml)) {
+    final attrs = m.group(1)!;
+    final name = _permissionName.firstMatch(attrs)?.group(1);
+    if (name == null) continue;
+    out[name] = ReceiverDecl(
+      name,
+      _exportedAttr.firstMatch(attrs)?.group(1),
+      {
+        for (final a in _actionTag.allMatches(m.group(2) ?? ''))
+          a.group(1)!,
+      },
+    );
+  }
+  return out;
+}
+
+final _allowBackupAttr = RegExp(r'android:allowBackup="([^"]*)"');
+
+/// The `android:allowBackup` value of the manifest, or null when it is unset
+/// (the platform default is on). OD-08, NFR-PRV-03.
+String? allowBackupIn(String manifestXml) =>
+    _allowBackupAttr.firstMatch(manifestXml)?.group(1);
+
+/// Empty when [receivers] holds both reminder receivers, non-exported, with
+/// the boot receiver listening for every restart action.
+List<String> reminderReceiverProblems(Map<String, ReceiverDecl> receivers) {
+  final problems = <String>[];
+  for (final name in [reminderReceiver, bootReceiver]) {
+    final r = receivers[name];
+    if (r == null) {
+      problems.add('$name is not declared');
+    } else if (r.exported != 'false') {
+      problems.add('$name must have android:exported="false"');
+    }
+  }
+  final boot = receivers[bootReceiver];
+  if (boot != null && !boot.actions.containsAll(bootReceiverActions)) {
+    problems.add(
+      '$bootReceiver lacks: ${bootReceiverActions.difference(boot.actions)}',
+    );
+  }
+  return problems;
+}

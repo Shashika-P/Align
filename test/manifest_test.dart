@@ -25,6 +25,37 @@ void main() {
       );
     });
 
+    test('the source manifest declares both reminder receivers, not exported '
+        '(boot ruling, option A)', () {
+      final xml =
+          File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
+      expect(reminderReceiverProblems(receiversIn(xml)), isEmpty);
+    });
+
+    test('the source manifest turns backup off (OD-08, NFR-PRV-03)', () {
+      final xml =
+          File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
+      expect(allowBackupIn(xml), 'false');
+    });
+
+    test('the receiver check fails on seeded manifests', () {
+      const exported = '''
+<application>
+  <receiver android:exported="true" android:name="$reminderReceiver" />
+  <receiver android:exported="false" android:name="$bootReceiver">
+    <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/></intent-filter>
+  </receiver>
+</application>''';
+      final problems = reminderReceiverProblems(receiversIn(exported));
+      expect(problems.any((p) => p.contains('exported')), isTrue);
+      expect(problems.any((p) => p.contains('lacks')), isTrue);
+      expect(
+        reminderReceiverProblems(receiversIn('<application/>')),
+        hasLength(2),
+      );
+      expect(allowBackupIn('<application android:label="a">'), isNull);
+    });
+
     test('no exact-alarm permission is requested (FR-CUE-01, EI-01)', () {
       final xml =
           File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
@@ -109,6 +140,8 @@ void main() {
         isEmpty,
         reason: 'a new permission arrived with a dependency: ask the owner',
       );
+      // The strict form (a missing file fails, the receivers and the backup
+      // setting are read from the merge) is `test_release/release_gate_test.dart`.
     });
 
     test('http is a named waiver, with its reason', () {

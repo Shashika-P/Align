@@ -45,6 +45,7 @@ Removed code stays recoverable from git:
 | `docs/UX_BASELINE.md` | kept | The WP0 baseline the release gate compares against. Its file paths are v7 paths, by design. |
 | `docs/FLAGS.md` | new | Matches `lib/domain/flags.dart`; tested. |
 | `docs/STORE_CLAIMS.md` | new | Claim to behaviour table for the listing; tested. |
+| `docs/RELEASE_CHECKLIST.md` | new (WP10) | Release items, compliance records and owner actions; form tested by `test/release_checklist_test.dart`. |
 | `docs/DOC_AUDIT.md` | new | This file. |
 | `docs/visual/contrast.md` | updated (WP9b) | WP7 record. The harness it names was deleted after the OD-13 decision; the file now says so. |
 | `platform/README.md` | removed (WP9b) | Obsolete: the Android project exists. Removed with `tool/bootstrap.dart`; remaining references are in historical documents (`docs/FIRST_BUILD.md`, `docs/UX_BASELINE.md`, older `CHANGELOG.md` entries). |

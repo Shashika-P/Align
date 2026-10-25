@@ -1,5 +1,36 @@
 # Changelog
 
+## Unreleased - SRS WP10: release checklist, compliance records and round R3 pack
+
+No feature code. Version stays 7.0.0+14. The release candidate is not signed or
+published; those steps are the owner's (`docs/RELEASE_CHECKLIST.md`, section 4).
+
+**Owner decisions applied (2026-10-25).** Boot receiver, option A: the manifest
+keeps `RECEIVE_BOOT_COMPLETED` and now declares the plugin's
+`ScheduledNotificationReceiver` and `ScheduledNotificationBootReceiver`, both
+`exported="false"`. Before this the permission was requested but neither receiver
+was declared, so a scheduled reminder had no receiver to deliver it. Backup:
+`android:allowBackup="false"` for v1 (OD-08, NFR-PRV-03). Trade-off: sentences
+are not restored on a new phone, and a person who wants a copy has no way to make
+one in v1. The owner may reverse this. No `dataExtractionRules` or
+`fullBackupContent` were added; whether Android 12 and later also blocks
+device-to-device transfer is not verified. The permission list is unchanged.
+
+**Added.** `docs/RELEASE_CHECKLIST.md` (one row per RC-01..RC-08, NFR-REL-01 and
+the privacy, legal, device and WP9 items, with owner action, evidence and status),
+`docs/research/R3_facilitator_pack.md` (script, recording sheet, SUS sheet,
+consent, assent and guardian consent texts, the "would change our mind" table
+with tick boxes). Tests: `test/release_checklist_test.dart`,
+`test/r3_pack_test.dart` (the pack passes the app copy-lint), receiver and
+backup checks in `test/manifest_test.dart`, and `test_release/release_gate_test.dart`,
+run apart with `flutter test test_release` after `flutter build apk --release`.
+There a missing release manifest fails instead of printing a note, and an open
+mandatory checklist item fails the run; it fails today because the owner items
+are open.
+
+**Removed.** Nothing from the app. WP10 adds no feature, and what round R3 shows
+is not needed will be recorded after the round, not assumed.
+
 ## Unreleased - SRS WP9b: release manifest check and last cleanup
 
 Follow-up to WP9. Version stays 7.0.0+14.
