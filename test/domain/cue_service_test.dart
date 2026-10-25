@@ -1,5 +1,5 @@
-import 'package:align/core/copy.dart';
-import 'package:align/core/store.dart';
+import 'package:align/ui/copy.dart';
+import '../support/memory_store.dart';
 import 'package:align/data/v4_ledger_store.dart';
 import 'package:align/data/v4_store.dart';
 import 'package:align/domain/cue_service.dart';

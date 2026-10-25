@@ -2,8 +2,8 @@ import 'dart:typed_data';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
-import 'package:align/core/motion.dart';
-import 'package:align/core/theme.dart';
+import 'package:align/ui/motion.dart';
+import 'package:align/ui/theme.dart';
 import 'package:align/ui/fx/atmosphere.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';

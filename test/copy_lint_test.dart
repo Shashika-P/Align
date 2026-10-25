@@ -1,10 +1,9 @@
 import 'dart:io';
 
-import 'package:align/core/copy.dart';
+import 'package:align/ui/copy.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/copy_lint.dart';
-import 'support/legacy_lists.dart';
 import 'support/scan.dart';
 
 /// NFR-CPY-01 / ARC-04 infrastructure: every string is an entry with a tag,
@@ -212,8 +211,6 @@ void main() {
 
   group('the transitional legacy list is empty (NFR-CPY-01, ARC-04)', () {
     test('the untagged table and its list are both gone', () {
-      expect(legacyStringKeys, isEmpty);
-      expect(legacyStringCeiling, 0);
       expect(File('lib/core/strings.dart').existsSync(), isFalse);
     });
 

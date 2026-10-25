@@ -1,4 +1,4 @@
-import '../../core/copy.dart';
+import '../copy.dart';
 import '../../domain/ladder.dart';
 import '../../domain/ledger_entry.dart';
 

@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:align/core/store.dart';
+import '../support/memory_store.dart';
 import 'package:align/data/v4_ledger_store.dart';
 import 'package:align/data/v4_store.dart';
 import 'package:align/domain/age_profile.dart';

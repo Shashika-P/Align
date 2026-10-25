@@ -1,8 +1,8 @@
 import 'dart:io';
 
-import 'package:align/core/audio.dart';
-import 'package:align/core/motion.dart';
-import 'package:align/core/theme.dart';
+import 'package:align/platform/audio_service.dart';
+import 'package:align/ui/motion.dart';
+import 'package:align/ui/theme.dart';
 import 'package:align/domain/screen_spec.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -141,7 +141,7 @@ void main() {
 
     test('Settings offers no palette and stores none', () {
       for (final path in [
-        'lib/core/settings.dart',
+        'lib/ui/settings.dart',
         'lib/data/layered_settings_store.dart',
         'lib/ui/session/settings_screen.dart',
       ]) {

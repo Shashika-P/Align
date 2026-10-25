@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'support/legacy_lists.dart';
 import 'support/scan.dart';
 
 /// ARC-01, ARC-02, NFR-PRF-02, CL-09. Layers point inward; time goes through
@@ -63,7 +62,7 @@ void main() {
 
     test('the copy registry is pure Dart', () {
       final offences = [
-        for (final i in importsOf(File('lib/core/copy.dart')))
+        for (final i in importsOf(File('lib/ui/copy.dart')))
           if (i.startsWith('package:flutter') || i.startsWith('dart:ui')) i,
       ];
       expect(offences, isEmpty);
@@ -94,32 +93,15 @@ void main() {
   });
 
   group('NFR-PRF-02: time goes through the clock', () {
-    test('no DateTime.now() or Timer outside the clock and the exclusion list',
+    test('no DateTime.now() or Timer outside the clock',
         () {
       final offences = <String>[];
       for (final f in dartFilesUnder('lib')) {
         final rel = relativePath(f);
-        if (rel == 'lib/core/clock.dart') continue;
-        if (legacyTimeViolators.contains(rel)) continue;
+        if (rel == 'lib/platform/system_clock.dart') continue;
         if (usesWallClockOrTimer(f.readAsStringSync())) offences.add(rel);
       }
       expect(offences, isEmpty, reason: offences.join('\n'));
-    });
-
-    test('every excluded file still violates, so the list shrinks as they are '
-        'fixed', () {
-      final stale = <String>[];
-      for (final rel in legacyTimeViolators) {
-        final f = File(rel);
-        if (!f.existsSync() || !usesWallClockOrTimer(f.readAsStringSync())) {
-          stale.add(rel);
-        }
-      }
-      expect(stale, isEmpty, reason: 'remove from legacy_lists.dart: $stale');
-      expect(
-        legacyTimeViolators.length,
-        lessThanOrEqualTo(legacyTimeCeiling),
-      );
     });
 
     test('the detector finds seeded violations and ignores comments', () {

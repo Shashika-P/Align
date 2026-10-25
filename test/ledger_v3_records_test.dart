@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:align/data/v3_records.dart';
-import 'package:align/core/copy.dart';
+import 'package:align/ui/copy.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// The v1 to v3 record formats of the legacy Ledger (`lib/data/v3_records.dart`).

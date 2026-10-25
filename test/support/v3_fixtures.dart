@@ -1,4 +1,4 @@
-import 'package:align/core/store.dart';
+import 'memory_store.dart';
 import 'package:align/data/v3_records.dart';
 
 import 'v3_keys.dart';

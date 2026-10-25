@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:align/core/theme.dart';
+import 'package:align/ui/theme.dart';
 import 'package:align/ui/fx/atmosphere.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

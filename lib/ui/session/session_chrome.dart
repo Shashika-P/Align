@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme.dart';
+import '../theme.dart';
 import '../fx/atmosphere.dart';
 import '../fx/effects.dart';
 

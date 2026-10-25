@@ -2,9 +2,9 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../../core/haptics.dart';
-import '../../core/motion.dart';
-import '../../core/theme.dart';
+import '../../platform/haptics.dart';
+import '../motion.dart';
+import '../theme.dart';
 
 /// A widget that answers the finger.
 ///

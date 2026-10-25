@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../core/copy.dart';
+import '../copy.dart';
 import '../../domain/session_controller.dart';
 import '../../domain/session_flow.dart';
 import 'session_chrome.dart';

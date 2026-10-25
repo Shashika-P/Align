@@ -1,6 +1,6 @@
 import 'package:flutter/services.dart';
 
-import '../core/settings.dart';
+import '../ui/settings.dart';
 import '../domain/cue_ports.dart';
 
 /// Haptic cues through the platform, gated by the person's setting (EI-05).

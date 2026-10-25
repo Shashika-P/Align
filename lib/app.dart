@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'core/theme.dart';
+import 'ui/theme.dart';
 import 'domain/session_controller.dart';
 import 'ui/session/session_host.dart';
 import 'ui/session/settings_deps.dart';

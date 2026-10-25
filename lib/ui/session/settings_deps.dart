@@ -1,4 +1,4 @@
-import '../../core/settings.dart';
+import '../settings.dart';
 import '../../domain/cue_service.dart';
 
 /// What the Settings screen needs besides the session controller: the stored

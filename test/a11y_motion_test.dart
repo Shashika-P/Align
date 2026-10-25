@@ -1,5 +1,5 @@
 import 'package:flutter/rendering.dart';
-import 'package:align/core/theme.dart';
+import 'package:align/ui/theme.dart';
 import 'package:align/domain/screen_spec.dart';
 import 'package:align/ui/fx/atmosphere.dart';
 import 'package:flutter/material.dart';

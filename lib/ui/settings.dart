@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../domain/age_band.dart';
-import 'store.dart';
+import '../domain/key_value_store.dart';
 
 /// Persisted preferences (FR-SET-01): sound, vibration, reduced motion and the
 /// age band. Deliberately short. It reads and writes through the store it is

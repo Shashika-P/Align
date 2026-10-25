@@ -1,6 +1,6 @@
-import 'package:align/core/audio.dart';
-import 'package:align/core/settings.dart';
-import 'package:align/core/store.dart';
+import 'package:align/platform/audio_service.dart';
+import 'package:align/ui/settings.dart';
+import '../support/memory_store.dart';
 import 'package:align/domain/cue_ports.dart';
 import 'package:align/platform/audio_adapter.dart';
 import 'package:align/platform/haptics_adapter.dart';

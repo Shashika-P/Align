@@ -1,7 +1,7 @@
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
-import 'settings.dart';
+import '../ui/settings.dart';
 
 /// Every sound the app can make. Synthesised by `tool/make_audio.py`, all
 /// drawn from one pentatonic scale so nothing can clash with anything else.

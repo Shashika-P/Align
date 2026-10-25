@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../core/copy.dart';
-import '../../core/theme.dart';
+import '../copy.dart';
+import '../theme.dart';
 import '../../domain/session_controller.dart';
 import '../fx/effects.dart';
 import 'session_chrome.dart';

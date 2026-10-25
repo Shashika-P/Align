@@ -1,6 +1,6 @@
-import 'package:align/core/copy.dart';
-import 'package:align/core/settings.dart';
-import 'package:align/core/store.dart';
+import 'package:align/ui/copy.dart';
+import 'package:align/ui/settings.dart';
+import 'memory_store.dart';
 import 'package:align/data/layered_settings_store.dart';
 import 'package:align/domain/cue_service.dart';
 import 'package:align/domain/plan.dart';

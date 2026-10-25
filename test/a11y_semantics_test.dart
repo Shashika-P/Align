@@ -1,4 +1,4 @@
-import 'package:align/core/theme.dart';
+import 'package:align/ui/theme.dart';
 import 'package:align/ui/session/session_chrome.dart';
 import 'package:align/ui/session/spec_control.dart';
 import 'package:flutter/material.dart';

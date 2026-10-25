@@ -1,5 +1,5 @@
-import 'package:align/core/copy.dart';
-import 'package:align/core/theme.dart';
+import 'package:align/ui/copy.dart';
+import 'package:align/ui/theme.dart';
 import 'package:align/domain/age_profile.dart';
 import 'package:align/domain/cue_service.dart';
 import 'package:align/domain/plan.dart';

@@ -1,6 +1,6 @@
-import 'package:align/core/copy.dart';
-import 'package:align/core/flags.dart';
-import 'package:align/core/theme.dart';
+import 'package:align/ui/copy.dart';
+import 'package:align/domain/flags.dart';
+import 'package:align/ui/theme.dart';
 import 'package:align/domain/age_band.dart';
 import 'package:align/domain/age_profile.dart';
 import 'package:align/domain/screen_spec.dart';
@@ -228,8 +228,8 @@ void main() {
     // band type itself may even name it.
     const allowed = {
       'lib/domain/age_band.dart',
-      'lib/core/settings.dart',
-      'lib/core/flags.dart',
+      'lib/ui/settings.dart',
+      'lib/domain/flags.dart',
       'lib/domain/session_controller.dart',
       'lib/domain/session_flow.dart',
       'lib/domain/screen_spec.dart',

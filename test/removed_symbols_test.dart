@@ -22,7 +22,7 @@ void main() {
 
   test('theme.dart declares one palette, the neutral one', () {
     final code = stripComments(
-      dartFilesUnder('lib/core')
+      dartFilesUnder('lib/ui')
           .firstWhere((f) => f.path.endsWith('theme.dart'))
           .readAsStringSync(),
     );
@@ -34,8 +34,6 @@ void main() {
   });
 
   test('no grain is painted by the app (FR-VIS-03)', () {
-    // `lib/ui/ledger_export.dart` is the film-strip export: nothing imports it
-    // (OD-07 is decided in WP8), and its own grain stays out of this scan.
     final offences = <String>[];
     for (final f in [
       ...dartFilesUnder('lib/ui/fx'),

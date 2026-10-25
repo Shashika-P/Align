@@ -1,4 +1,4 @@
-import 'package:align/core/copy.dart';
+import 'package:align/ui/copy.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

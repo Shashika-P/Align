@@ -1,6 +1,7 @@
 import 'dart:convert';
 
-import 'package:align/core/store.dart';
+import 'package:align/domain/key_value_store.dart';
+import '../support/memory_store.dart';
 import 'package:align/data/migration_v3_to_v4.dart';
 import 'package:align/data/v3_records.dart';
 import 'package:align/data/v4_ledger_store.dart';

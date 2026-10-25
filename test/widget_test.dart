@@ -1,5 +1,5 @@
-import 'package:align/core/copy.dart';
-import 'package:align/core/theme.dart';
+import 'package:align/ui/copy.dart';
+import 'package:align/ui/theme.dart';
 import 'package:align/domain/screen_spec.dart';
 import 'package:align/ui/session/why_screen.dart';
 import 'package:flutter/material.dart';

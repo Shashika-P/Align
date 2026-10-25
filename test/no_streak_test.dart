@@ -1,8 +1,6 @@
-import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'support/legacy_lists.dart';
 import 'support/scan.dart';
 
 /// NFR-TST-10 / CON-10: no streak, XP, coin, league, badge or leaderboard
@@ -11,27 +9,12 @@ void main() {
   test('no denylisted identifier in lib/', () {
     final offences = <String>[];
     for (final f in dartFilesUnder('lib')) {
-      if (legacyIdentifierViolators.contains(relativePath(f))) continue;
       offences.addAll(
         denylistedIdentifiers(f.readAsStringSync())
             .map((id) => '${relativePath(f)}: $id'),
       );
     }
     expect(offences, isEmpty, reason: offences.join('\n'));
-  });
-
-  test('every excluded file still violates, so the list shrinks', () {
-    final stale = [
-      for (final rel in legacyIdentifierViolators)
-        if (!File(rel).existsSync() ||
-            denylistedIdentifiers(File(rel).readAsStringSync()).isEmpty)
-          rel,
-    ];
-    expect(stale, isEmpty, reason: 'remove from legacy_lists.dart: $stale');
-    expect(
-      legacyIdentifierViolators.length,
-      lessThanOrEqualTo(legacyIdentifierCeiling),
-    );
   });
 
   test('the scanner finds seeded identifiers', () {

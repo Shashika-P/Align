@@ -1,4 +1,4 @@
-import 'package:align/core/store.dart';
+import '../support/memory_store.dart';
 import 'package:align/data/app_data_eraser.dart';
 import 'package:flutter_test/flutter_test.dart';
 

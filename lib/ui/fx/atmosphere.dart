@@ -2,8 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../../core/motion.dart';
-import '../../core/theme.dart';
+import '../motion.dart';
+import '../theme.dart';
 
 /// The background the whole app sits on.
 ///

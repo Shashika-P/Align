@@ -1,4 +1,4 @@
-import 'package:align/core/store.dart';
+import '../support/memory_store.dart';
 import 'package:align/data/v3_read_only_store.dart';
 import 'package:align/data/v4_store.dart';
 import 'package:align/domain/plan.dart';

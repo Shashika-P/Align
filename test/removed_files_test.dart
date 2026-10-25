@@ -155,7 +155,7 @@ void main() {
   test('the drill-era instance haptics are gone (WP6)', () {
     // tick, settle, enter, latch, close and commit had no caller outside
     // haptics.dart itself once the drills went.
-    final code = stripComments(File('lib/core/haptics.dart').readAsStringSync());
+    final code = stripComments(File('lib/platform/haptics.dart').readAsStringSync());
     for (final name in [
       'tick',
       'settle',
@@ -174,7 +174,7 @@ void main() {
     }
     final callers = <String>[];
     for (final f in dartFilesUnder('lib')) {
-      if (relativePath(f) == 'lib/core/haptics.dart') continue;
+      if (relativePath(f) == 'lib/platform/haptics.dart') continue;
       final c = stripComments(f.readAsStringSync());
       if (RegExp(r'\b[hH]aptics\.(tick|settle|enter|latch|close|commit)\(')
           .hasMatch(c)) {

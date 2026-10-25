@@ -1,4 +1,4 @@
-import 'package:align/core/local_zone.dart';
+import 'package:align/platform/local_zone.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;

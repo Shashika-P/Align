@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
-import '../../core/copy.dart';
-import '../../core/theme.dart';
+import '../copy.dart';
+import '../theme.dart';
 import '../../domain/reentry.dart';
 import '../../domain/session_controller.dart';
 import 'session_chrome.dart';

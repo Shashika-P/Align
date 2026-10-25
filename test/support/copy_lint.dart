@@ -1,4 +1,4 @@
-import 'package:align/core/copy.dart';
+import 'package:align/ui/copy.dart';
 
 /// The copy-lint (NFR-CPY-01, ARC-04). Rules and tags are defined in
 /// `docs/COPY_STATEMENTS.md`.

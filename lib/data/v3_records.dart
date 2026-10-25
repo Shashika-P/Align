@@ -1,5 +1,5 @@
 /// The v1 to v3 Ledger record formats, kept so the WP5 migration can read what
-/// older builds wrote. Moved here from `core/ledger.dart` (the data layer may
+/// older builds wrote. Moved here from the removed `core/ledger.dart` (the data layer may
 /// not import `core`); the decoding is unchanged.
 library;
 

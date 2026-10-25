@@ -16,7 +16,7 @@ List<File> dartFilesUnder(String dir) {
     ..sort((a, b) => a.path.compareTo(b.path));
 }
 
-/// `lib/core/clock.dart` whatever the platform separator.
+/// `lib/platform/system_clock.dart` whatever the platform separator.
 String relativePath(File f) => f.path.replaceAll(r'\', '/');
 
 /// Source with `//` and `/* */` comments removed. String literals are kept

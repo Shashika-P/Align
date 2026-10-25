@@ -3,7 +3,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:align/app.dart';
-import 'package:align/core/copy.dart';
+import 'package:align/ui/copy.dart';
 import 'package:align/domain/age_profile.dart';
 import 'package:align/domain/ledger_entry.dart';
 import 'package:align/domain/plan.dart';

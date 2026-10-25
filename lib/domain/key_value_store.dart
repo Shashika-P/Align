@@ -2,7 +2,7 @@
 /// is testable without a platform channel. There is no network, no account and
 /// no analytics in this app: this is the entire storage layer.
 ///
-/// `PrefsStore` and `MemoryStore` (in `core/store.dart`) implement it, and that
+/// `PrefsStore` and `MemoryStore` (in `platform/prefs_store.dart` and `test/support/memory_store.dart`) implement it, and that
 /// file still exports this name for the legacy code.
 abstract class KeyValueStore {
   int? getInt(String key);

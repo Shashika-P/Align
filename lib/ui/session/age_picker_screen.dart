@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 
-import '../../core/copy.dart';
-import '../../core/theme.dart';
+import '../copy.dart';
+import '../theme.dart';
 import '../../domain/session_controller.dart';
 import '../fx/effects.dart';
 import 'session_chrome.dart';
 import 'spec_control.dart';
 
 /// The first-run age picker (FR-AGE-03, FR-AGE-04). It exists only behind a flag
-/// that ships off; see `core/flags.dart` and `docs/AGE_PICKER.md`.
+/// that ships off; see `domain/flags.dart` and `docs/AGE_PICKER.md`.
 ///
 /// No option is selected and nothing here is required: a band can be chosen or
 /// the screen left alone with "Skip". Only the band label is saved, on the

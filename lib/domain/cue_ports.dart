@@ -56,7 +56,7 @@ class CuePayload {
   bool get exactAlarm => false;
 }
 
-/// The daily cue (FR-CUE-01..03). The real adapter is `lib/core/cue.dart`, the
+/// The daily cue (FR-CUE-01..03). The real adapter is `lib/platform/cue.dart`, the
 /// only file that touches the notifications plugin.
 abstract class NotificationsPort {
   /// Asks the OS for the notification permission. Called only after the person
