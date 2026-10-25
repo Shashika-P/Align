@@ -11,6 +11,7 @@ Align is an offline Android study-session companion (Flutter/Dart). Before a stu
 - **Subtract as often as you add.** Every work package names what it removes. The top `CHANGELOG.md` entry must have a "Removed" line (a test checks this).
 - **Never claim what you did not check.** Say what was run, what was not, and what could not be verified.
 - **Commit once per work package and tag it** `srs-wp<N>`. No force-push, no history rewrites, no pushing unless asked.
+- Commit messages carry no co-author or attribution lines.
 
 ## Definition of done (every work package)
 
